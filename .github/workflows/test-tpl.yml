@@ -1,0 +1,25 @@
+# Einmaliger Test: Minutenwerte-Vorlage der Meteobridge (Kennungen werden nicht ausgegeben)
+name: Test Minutenwerte
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR_TOKENS: ${{ secrets.WR_TOKENS }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.parse, time
+          T = '[epoch];[th0temp-act.1:--];[th0hum-act.0:--];[thb0seapress-act.1:--];[wind0avgwind-act.1:--];[wind0wind-act.1:--];[wind0dir-act.0:--];[wind0wind-max10.1:--];[wind0avgwind-avg10.1:--]'
+          for x in os.environ['WR_TOKENS'].split(','):
+              if '=' not in x: continue
+              sid, tok = x.split('=', 1); tok = tok.strip()
+              if not tok: continue
+              url = 'https://admin.meteobridge.com/%s/public/template.cgi?template=%s' % (tok, urllib.parse.quote(T, safe=''))
+              t0 = time.time()
+              try:
+                  b = urllib.request.urlopen(url, timeout=20).read().decode('utf-8', 'replace').replace(tok, 'KENNUNG')
+                  print('MB', sid.strip(), round(time.time() - t0, 2), 's', repr(b[:120]), 'jetzt', int(time.time()))
+              except Exception as e:
+                  print('MB', sid.strip(), 'Fehler', str(e).replace(tok, 'KENNUNG')[:80])
+          PY
