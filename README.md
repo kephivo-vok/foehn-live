@@ -4,6 +4,8 @@ Diese Ablage betreibt die Föhn-Seite von wetterring.li zum Testen auf GitHub, o
 
 - **alle 10 Minuten** holt `foehn_update.py` die Wetterring-Stationen (Meteobridge) und die MeteoSchweiz-Daten
   und veröffentlicht die Seite neu (Workflow «Messdaten und Seite»)
+- danach zeichnet `foehn_faelle.py` die Föhnfälle auf; abgeschlossene Fälle landen in `faelle/foehnfaelle.json`
+  (der Workflow speichert sie selbst im Repository, Commit «Föhnfall aufgezeichnet»)
 - **alle 3 Stunden** wertet `icon_foehn_profile.py` das Modell ICON-CH1 aus (Workflow «Modell ICON-CH1»)
 
 Die Seite: **https://kephivo-vok.github.io/foehn-live/**
@@ -20,7 +22,10 @@ Die Seite: **https://kephivo-vok.github.io/foehn-live/**
 
 ## Gut zu wissen
 
-- Der Föhnindex braucht etwa eine Stunde Daten, der volle 36-Stunden-Verlauf entsteht nach anderthalb Tagen.
+- Fehlen bei einer Wetterring-Station Werte der letzten 24 Stunden, trägt `foehn_update.py` sie aus den
+  Minutenwerten der Meteobridge-Grafikseite nach (höchstens einmal pro Stunde und Station).
+- Föhnfall: Beginn nach 30 Minuten Föhn (Index 2) in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring),
+  Ende nach 2 Stunden ohne Föhn an beiden. Grenzen oben in `foehn_faelle.py` (START_SLOTS, END_GAP, LEAD).
 - GitHub startet geplante Läufe teils einige Minuten verspätet.
 - Gibt es 60 Tage lang keine Änderung an der Ablage, schaltet GitHub die geplanten Läufe ab.
   Dann unter **Actions** wieder einschalten.

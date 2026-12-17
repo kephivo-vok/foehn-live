@@ -11,7 +11,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write      # abgeschlossene Föhnfälle werden in faelle/foehnfaelle.json gespeichert
   pages: write
   id-token: write
   actions: write
@@ -53,11 +53,25 @@ jobs:
           WR_TOKENS: ${{ secrets.WR_TOKENS }}
         run: python3 foehn_update.py --out site || echo "Einige Quellen waren nicht erreichbar."
 
+      - name: Föhnfälle aufzeichnen
+        run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json || echo "Föhnfälle: Auswertung fehlgeschlagen."
+
+      - name: Abgeschlossene Föhnfälle im Repository speichern
+        run: |
+          if [ -n "$(git status --porcelain faelle/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add faelle/foehnfaelle.json
+            git commit -q -m "Föhnfall aufgezeichnet"
+            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          fi
+
       - name: Seite zusammenstellen
         run: |
           cp foehn-live.html site/index.html
           cp foehn-live.html site/foehn-live.html
           cp model/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten."
+          cp faelle/foehnfaelle.json site/foehnfaelle.json
           rm -f site/wetterring-data/.*.lock
           touch site/.nojekyll
 

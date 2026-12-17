@@ -57,16 +57,6 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .fig .l{font-size:14px;opacity:.92;margin-top:4px}
 #msg{margin-top:16px;background:rgba(0,0,0,.22);border-radius:10px;padding:12px 14px;font-size:15px;display:none}
 #msg button{margin-top:8px;background:#fff;color:#0f1d2b;border:0}
-#caseBar{background:#eef3f8;border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
-#caseBar.on{background:#fff4d6;border-bottom-color:#e5c66a}
-.caseRow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-#caseSel{font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);max-width:100%}
-.caseMom{display:flex;flex-wrap:wrap;gap:6px}
-.caseMom button{font:inherit;min-height:40px;padding:4px 12px;border-radius:20px;border:1px solid #c9a63c;background:#fff;cursor:pointer}
-.caseMom button[aria-pressed=true]{background:#0f1d2b;color:#fff;border-color:#0f1d2b}
-.caseWarn{margin:8px 0 0;color:#5a4300}
-.caseFacts{margin-top:6px}.caseFacts summary{cursor:pointer;font-weight:600;min-height:32px}
-.caseFacts ul{margin:6px 0 4px 20px}.caseFacts p{margin:4px 0}
 details.sgrp{border-top:1px solid var(--line)}
 details.sgrp:last-of-type{border-bottom:1px solid var(--line)}
 details.sgrp>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:16px 34px 16px 0;position:relative;min-height:44px}
@@ -80,7 +70,6 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .roseH button{font:inherit;min-height:40px;min-width:52px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .roseH button[aria-pressed=true]{background:#0f1d2b;color:#fff;border-color:#0f1d2b}
 </style>
-<div id="caseBar"></div>
 <header id="hero">
  <div class="wrap">
   <div class="top"><h1>Föhn live: Chur bis Bodensee</h1><div id="stamp">Lade Livedaten …</div></div>
@@ -219,7 +208,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
-  <p class="note" style="margin-top:14px">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas bzw. Säntis, im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Güllerföhn nach der Beschreibung des Wetterrings.</p>
+  <p class="note" style="margin-top:14px">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Güllerföhn nach der Beschreibung des Wetterrings.</p>
  </div>
 </section>
 
@@ -260,6 +249,25 @@ details.how{margin-top:18px;font-size:15px}
 .how th,.how td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .how th:first-child,.how td:first-child{text-align:left}
 </style>
+<style>
+#faelle .fall{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;background:var(--card)}
+#faelle .fall summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;list-style:none;min-height:44px}
+#faelle .fall summary::-webkit-details-marker{display:none}
+#faelle .fall summary b{font-size:17px}
+#faelle .fall .k{color:var(--mut);font-size:15px}
+#faelle .fall .body{padding:0 16px 14px}
+#faelle .fall.live{border-color:#d9372b;box-shadow:0 0 0 2px rgba(217,55,43,.15)}
+#faelle .kz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin:4px 0 12px}
+#faelle .kz div{font-size:14px;color:var(--mut)}#faelle .kz b{display:block;font-size:18px;color:var(--ink)}
+</style>
+<section id="faelle">
+ <div class="wrap">
+  <h2>Aufgezeichnete Föhnfälle</h2>
+  <p class="lead">Seit dem 17. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
+  <div id="faelleBox"><p class="note">Lade …</p></div>
+ </div>
+</section>
+
 <section id="stationen">
  <div class="wrap">
   <h2>Einzelstationen</h2>
@@ -330,7 +338,7 @@ details.how{margin-top:18px;font-size:15px}
 <details class="sgrp" id="rose-sec">
  <summary><span class="grpT">Windrose</span><span class="grpS">Windrichtung der letzten 1 bis 24 Stunden</span></summary>
  <div class="grpB">
-  <p class="lead">Aus welcher Richtung kam der Wind in den letzten Stunden wie oft und wie stark? Der orange Bogen markiert den Föhnsektor der Windbird-Schätzung.</p>
+  <p class="lead">Aus welcher Richtung kam der Wind in den letzten Stunden wie oft und wie stark? Für alle Stationen von MeteoSchweiz, Wetterring und Windbird. Der orange Bogen markiert den Föhnsektor der gewählten Station. Die Wetterring-Daten werden aus den Meteobridge-Aufzeichnungen bis 24 Stunden zurück ergänzt.</p>
   <div id="roseBox">
    <svg id="rose" viewBox="-210 -210 420 420" role="img" aria-label="Windrose"></svg>
    <div>
@@ -353,7 +361,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 <details class="sgrp" id="tabelle">
  <summary><span class="grpT">Alle Stationen</span><span class="grpS">alle Messwerte in einer Liste</span></summary>
  <div class="grpB">
-  <p class="lead">MeteoSchweiz-Stationen und Windbird- bzw. Pioupiou-Stationen aus dem OpenWindMap-Netz zwischen Chur und Bodensee.</p>
+  <p class="lead">MeteoSchweiz-Stationen, Wetterring-Stationen, die Kammstationen Piz Martegnas und Gütsch sowie Windbird- bzw. Pioupiou-Stationen aus dem OpenWindMap-Netz zwischen Chur und Bodensee.</p>
   <div class="scroll"><table class="list stack"><thead><tr><th>Station</th><th>Netz</th><th>Richtung</th><th>Mittel km/h</th><th>Böe km/h</th><th>Föhn</th><th>Meldung</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
 </details>
 
@@ -400,6 +408,7 @@ const CFG = {
   sectionUrl: 'foehn-section.json',
   // Höhenföhn aus ICON-CH1 (Datei von icon_foehn_profile.py)
   profileUrl: 'foehn-profile.json',
+  faelleUrl: 'foehnfaelle.json',
   // Föhntyp im Rheintal (Wetterring, angelehnt an Jansing et al. 2022)
   ft: {
     shallowSpeed: 5,         // Kammwind höchstens so stark → seichter Föhn, m/s
@@ -407,7 +416,7 @@ const CFG = {
     southSector: [135, 240], // Kammwind aus SO bis SW → Südföhn / Dimmerföhn
     dimmerSpeed: 12,         // «sehr starker» Südwind auf Kammhöhe für Dimmerföhn, m/s (≈ 43 km/h)
     precMin: 0.1,            // Niederschlag zählt ab dieser Rate im aktuellen Intervall, mm/h (10 min: jede Messung über 0)
-    upper: ['PMA', 'SAE'],   // gemessener Kammwind: Piz Martegnas, sonst Säntis
+    upper: ['PMA', 'GUE'],   // gemessener Kammwind: nur Stationen südlich von Balzers – Piz Martegnas, sonst Gütsch
     south: ['SBE', 'GRO'],   // Stauniederschlag Alpensüdseite
     crestN: ['VLS'],         // Niederschlag knapp nördlich des Kamms
     valley: ['CHU', 'RAG', 'VAD'],   // Niederschlag im Rheintal (Wetterring-Stationen kommen automatisch dazu)
@@ -641,82 +650,9 @@ function foehnIndexWR(rows, gue, w) {
 }
 /*FI-END*/
 
-/* ===================== Fallbeispiele (dokumentierte Föhnfälle) =====================
-   Jeder Fall beschreibt den Verlauf mit Stützwerten (Stunden relativ zur Fallzeit t0, UTC).
-   Daraus werden Messreihen, Modellprofil und Querschnitt erzeugt. Die Stützwerte stammen,
-   wo angegeben, aus den zitierten Berichten; alles andere ist plausibel ergänzt.        */
-const CASES = [
-  { id: '2023-10-20', title: 'Föhnsturm mit Starkregen im Süden', date: '19./20. Oktober 2023', t0: '2023-10-20T02:00Z', start: 1,
-    moments: [{ h: -14, l: 'Do 14 Uhr: Föhn kommt auf' }, { h: 0, l: 'Fr 4 Uhr: Föhnsturm' }, { h: 10, l: 'Fr 14 Uhr: Föhn hält an' }],
-    facts: ['Vaduz: Böe 113 km/h, Temperatur 25,1 °C', 'Glarus, Vaduz und Altenrhein 25,0 bis 25,2 °C', 'Alpensüdseite über 100 mm Regen in 18 Stunden', 'Alpen: Böen bis 190 km/h; in den Föhntälern 100 bis 120 km/h'],
-    src: [['SRF Meteo: Orkanböen, Sommertemperaturen und Starkregen', 'https://www.srf.ch/meteo/meteo-stories/stuermisches-herbstwetter-orkanboeen-sommertemperaturen-und-starkregen'], ['plattformj: Dynamisches Herbstwetter, 20. Oktober 2023', 'https://www.plattformj.ch/artikel/214686/'], ['MeteoSchweiz: Klimabulletin Oktober 2023', 'https://www.meteoschweiz.admin.ch/dam/jcr:c28b7967-8631-47e9-abf5-e185c1113cde/Klimabulletin-202310_de.pdf']],
-    note: 'Die genauen Uhrzeiten, die Druckdifferenz und die Modellfelder sind rekonstruiert.',
-    env: [[-30, 0], [-18, 0], [-12, .6], [-6, .9], [0, 1], [10, .9], [16, .5], [20, 0]], reach: [[-18, 110], [-12, 150], [-6, 185], [12, 185], [18, 140], [20, 100]],
-    pool: 600, top: [[-18, 0], [-12, 3500], [-4, 5200], [14, 5200], [20, 2500]], jet: [[-12, 18], [0, 28], [10, 25], [18, 12]],
-    crestSp: [[-24, 10], [-12, 22], [0, 32], [10, 30], [20, 15]], crestDir: 200, upDir: 215, upSp: 35,
-    thF: [[-30, 294], [-12, 299.4], [0, 301.0], [12, 300.4], [24, 296]], thN: .8, Tc: [[-30, 13], [-24, 10], [-12, 16], [0, 12], [12, 15]], RHf: 30,
-    dp: [[-30, 2], [-18, 4], [-12, 8], [0, 13], [10, 12], [18, 6], [24, 2]], gust: [[-14, 50], [-12, 75], [-4, 110], [0, 120], [10, 110], [16, 70], [20, 20]], gf: { VAD: .94 },
-    rain: { south: [[-24, 0], [-14, 4], [-6, 7], [6, 8], [16, 5], [22, 1]], nw: [[17, 0], [19, 2], [24, 1]], valley: [[18, 0], [20, 1.5], [24, .5]] } },
-  { id: '2022-10-31', title: 'Kaltluftsee und Föhndurchbruch in Vaduz', date: '31. Oktober 2022', t0: '2022-10-31T18:20Z', start: 1,
-    moments: [{ h: -5.33, l: '14 Uhr: Föhn in Chur, Vaduz kühl' }, { h: 0, l: '19:20 Uhr: Kaltluftsee' }, { h: 1, l: '20:20 Uhr: Föhn durchgebrochen' }],
-    facts: ['Chur: bis 24,5 °C mit mässigem Föhn', 'Vaduz: tagsüber mit Nordwind höchstens 15 °C', 'Vaduz: 9,3 °C um 18:50 Uhr, 10,3 °C um 19:20 Uhr', 'Vaduz: 19,9 °C um 19:30 Uhr, 22,9 °C um 20:20 Uhr, bis etwa 4 Uhr 20 bis 23 °C; Böen bis 55 km/h'],
-    src: [['SRF Meteo: Föhn bringt Wärme – wer hat die Heizung aufgedreht?', 'https://www.srf.ch/meteo/meteo-stories/foehn-bringt-waerme-wer-hat-die-heizung-aufgedreht']],
-    note: 'Die Werte von Vaduz folgen dem SRF-Bericht; die übrigen Stationen und die Modellfelder sind rekonstruiert.',
-    env: [[-30, 0], [-20, .4], [-10, .7], [0, .75], [8.7, .7], [10, .3], [12, 0]], reach: [[-20, 112], [0, 125], [0.1, 125], [0.17, 150], [8.7, 150], [10, 120], [12, 100]],
-    pool: 400, poolDT: 14, top: [[-22, 0], [-20, 2800], [-6, 3300], [10, 3200], [13, 0]], jet: 14, crestSp: 16, crestDir: 190, upDir: 262, upSp: 16,
-    thF: [[-20, 300.5], [-6, 302.2], [0, 300.5], [2, 300.3], [10, 299.5]], thN: -.9, Tc: [[-30, 8], [-24, 6], [-18, 6], [-12, 10], [-6, 14.5], [-5, 15], [-3, 12.5], [-1.5, 10.5], [-.5, 9.3], [0, 9.8], [10, 8]], RHc: 80,
-    dp: [[-24, 2], [-16, 5], [-6, 6], [6, 6], [14, 2]], gust: 60,
-    over: { VAD: { T: [[-30, 8], [-24, 6], [-18, 6], [-12, 10], [-6, 14.5], [-5, 15], [-3, 12.5], [-1.5, 10.5], [-.5, 9.3], [0, 10.3], [.17, 19.9], [.5, 21.2], [1, 22.9], [4, 21.5], [8.7, 20.4], [10, 13], [14, 10]],
-      on: [[0, 0], [.17, 1], [8.7, 1], [10, .2], [11, 0]], FX: [[0, 12], [.17, 40], [1, 55], [5, 48], [8.7, 44], [10, 14]] } } },
-  { id: '2026-01', title: 'Föhnsturm in Balzers, Föhnschicht um 3000 m', date: 'Januar 2026', t0: '2026-01-16T03:00Z', start: 1,
-    moments: [{ h: -10, l: 'Abend: Föhn setzt ein' }, { h: 0, l: 'Nacht: Föhnsturm in Balzers' }, { h: 8, l: 'Vormittag: Föhn lässt nach' }],
-    facts: ['Balzers (Station K. Vogt): Böe 109 km/h', 'Flammenegg AI 126 km/h, Meiringen 86 km/h, Altdorf 79 km/h', 'hohe Temperatur und geringe relative Feuchte', 'Obergrenze der Föhnschicht um 3000 m, eher tief'],
-    src: [['MeteoSchweiz-Blog: Südliche Winde bewirken völlig unterschiedliche Wetterverhältnisse', 'https://www.meteoschweiz.admin.ch/ueber-uns/meteoschweiz-blog/de/2026/01/suedliche-winde-bewirken-voellig-unterschiedliche-wetterverhaeltnisse-in-der-schweiz.html']],
-    note: 'Der genaue Tag ist im Blog nicht gesichert (vermutlich Mitte Januar); Uhrzeiten, Temperaturen und Modellfelder sind rekonstruiert.',
-    env: [[-24, 0], [-12, .3], [-8, .8], [0, 1], [6, .8], [12, .2], [16, 0]], reach: [[-12, 120], [-8, 150], [0, 165], [8, 150], [14, 110]],
-    pool: 500, top: [[-14, 0], [-12, 2600], [-4, 3000], [4, 3050], [12, 2500], [16, 0]], jet: 24, crestSp: [[-12, 15], [0, 24], [10, 18]], crestDir: 170, upDir: 262, upSp: 20,
-    thF: [[-24, 286], [-12, 288], [0, 290.5], [10, 289]], Tc: [[-24, 0], [0, -1], [10, 2]], RHf: 25,
-    dp: [[-14, 3], [0, 10], [8, 8], [14, 3]], gust: [[-10, 55], [-4, 100], [0, 109], [6, 95], [12, 50], [16, 15]], gf: { 'balzers-maels': 1, 'balzers-oksaboda': .97 },
-    rain: { south: [[-10, 1], [0, 2], [10, 1.5], [16, 0]] } },
-  { id: '2022-11-21', title: 'Kurzer Föhn vor einer Okklusion', date: '21. November 2022', t0: '2022-11-21T19:00Z', start: 1,
-    moments: [{ h: -6, l: '14 Uhr: Föhn baut sich auf' }, { h: 0, l: '20 Uhr: Föhnspitze' }, { h: 5, l: 'Nacht: Okklusion durch' }],
-    facts: ['Vaduz, Altdorf, Evionnaz: Böen um 70 km/h', 'Gütsch: 107 km/h', 'Balzers (Wetterring Vorarlberg): 107 km/h', 'danach Nordwind auf der Alpensüdseite; Südwest 70 bis 90 km/h im Jura und in den Voralpen'],
-    src: [['MeteoSchweiz-Blog: Gestern Abend kräftiger Föhn am Alpennordhang', 'https://www.meteoschweiz.admin.ch/ueber-uns/meteoschweiz-blog/de/2022/11/in-der-hoehe-winterlich.html']],
-    note: 'Die genauen Uhrzeiten, Temperaturen, Niederschläge und Modellfelder sind rekonstruiert.',
-    env: [[-12, 0], [-6, .4], [-2, .9], [0, 1], [2, .7], [3.5, 0]], reach: [[-6, 130], [-2, 150], [0, 160], [2, 140], [3.5, 100]],
-    pool: 500, top: [[-8, 0], [-6, 2600], [0, 3200], [3, 2000], [4, 0]], jet: 20, crestSp: [[-8, 15], [0, 28], [3, 15], [5, 8]], crestDir: [[-6, 195], [0, 205], [3, 235], [5, 340]], upDir: [[0, 258], [4, 265], [6, 330]], upSp: 25,
-    thF: [[-12, 284], [0, 286], [4, 282]], Tc: 5, dp: [[-12, 2], [-4, 6], [0, 8], [3, 2], [6, -4]], gust: [[-6, 60], [-1, 100], [0, 107], [2, 70], [3.5, 25]], gf: { VAD: .63 },
-    rain: { south: [[-6, 1], [0, 3], [3, 2], [5, 0]], valley: [[2, 0], [3, 1.5], [6, 1]], nw: [[1, 0], [2, 2], [6, 1]] } },
-  { id: '2025-01-25', title: 'Föhn und Südweststurm (Orkantief Éowyn)', date: '25. Januar 2025', t0: '2025-01-25T10:00Z', start: 1,
-    moments: [{ h: -8, l: '3 Uhr: Föhn in den Tälern' }, { h: 0, l: '11 Uhr: Föhnböe in St. Gallen' }, { h: 6, l: '17 Uhr: Regen von Westen' }],
-    facts: ['Föhn in den Alpen und stürmischer Südwestwind über dem Jura', 'Sevelen: 18,3 °C am Mittag', 'St. Gallen: 16,2 °C um 11 Uhr durch eine Föhnböe', 'der Südwestwind war stärker als der Föhn'],
-    src: [['SRF Meteo: Mehr als 18 Grad – Éowyn bringt lokal neue Januarrekorde', 'https://www.srf.ch/meteo/meteo-stories/mehr-als-18-grad-eowyn-bringt-lokal-neue-januarrekorde']],
-    note: 'Beispiel für Föhn unter westlicher Höhenströmung. Die Einordnung als Güllerföhn ist unsere Klassierung, keine offizielle. Der Regen am Nachmittag und die Modellfelder sind rekonstruiert.',
-    env: [[-16, 0], [-10, .5], [-4, .8], [0, .9], [4, .8], [8, .4], [12, 0]], reach: [[-10, 140], [-4, 175], [0, 180], [6, 160], [12, 110]],
-    pool: 300, top: [[-12, 0], [-10, 2200], [0, 2600], [8, 2200], [12, 0]], jet: 18, crestSp: [[-10, 15], [0, 22], [8, 18]], crestDir: 238, upDir: 255, upSp: 30,
-    thF: 294.6, Tc: [[-16, 4], [0, 9], [8, 8]], RHf: 40, dp: [[-12, 3], [0, 7], [8, 5], [14, 1]], gust: 85,
-    rain: { south: [[-6, .5], [4, 1]], nw: [[4, 0], [6, 1], [12, 2]], valley: [[4.5, 0], [6, .6], [12, 1]] },
-    over: { STG: { T: [[-16, 6], [-8, 9], [-2, 13], [0, 16.2], [1, 15.5], [4, 13], [10, 9]] } } },
-  { id: 'muster-dimmer', title: 'Musterfall Dimmerföhn (erfunden)', date: 'heute (Musterfall)', t0: null, start: 0, muster: true,
-    moments: [{ h: 0, l: 'jetzt' }],
-    facts: ['kein dokumentierter Fall: zeigt das Muster aus Stauniederschlag im Süden, sehr starkem Südwind auf Kammhöhe und übergreifendem Niederschlag im Rheintal'],
-    src: [],
-    note: 'Für einen Dimmerföhn im Rheintal haben wir keinen dokumentierten Fall mit Messwerten gefunden. Alle Werte sind erfunden.',
-    env: [[-30, 0], [-22, .7], [-12, 1], [10, 1], [20, .4]], reach: [[-22, 150], [-12, 185], [12, 185]], pool: 600, top: [[-22, 4000], [-10, 5500], [16, 5000]],
-    jet: 26, crestSp: [[-24, 18], [-12, 30], [12, 30]], crestDir: 192, upDir: 205, upSp: 35, thF: 293, Tc: 9, RHf: 45, dp: [[-24, 6], [-10, 13], [12, 12]], gust: 105,
-    rain: { south: [[-24, 2], [-12, 8], [12, 7]], crestN: [[-14, 0], [-6, 2], [12, 2]], valley: [[-6, 0], [-3, .8], [12, 1]] } }
-];
 const QS = new URLSearchParams(location.search);
-const CASE = (() => {
-  const id = QS.get('fall') || (QS.has('demo') ? CASES[0].id : null), c = CASES.find(x => x.id === id);
-  if (!c) return null;
-  c.mi = Math.max(0, Math.min(c.moments.length - 1, QS.has('t') ? +QS.get('t') : c.start));
-  c.T0 = c.t0 ? Date.parse(c.t0) : Math.floor(Date.now() / 36e5) * 36e5;
-  c.now = c.T0 + c.moments[c.mi].h * 36e5;
-  return c;
-})();
-const DEMO = !!CASE;
-const NOW = () => CASE ? CASE.now : Date.now();
+const DEMO = false;
+const NOW = () => Date.now();
 
 const st = new Map();          // OpenWindMap-Stationen
 const smn = new Map();         // MeteoSchweiz: abbr -> {meta, rows, fi}
@@ -727,7 +663,6 @@ async function getText(url) { const r = await fetch(url, { cache: 'no-store' });
 async function getJSON(url) { return JSON.parse(await getText(url)); }
 async function smnFile(m) {
   const abbr = m.abbr, a = abbr.toLowerCase(), f = `${a}/ogd-smn_${a}_t_now.csv`;
-  if (DEMO) return caseSMN(abbr);
   if (m.wr) return getText(CFG.wrBase + abbr + '.csv');
   // zuerst die Kopie auf dem eigenen Server; ist sie älter als 40 Minuten oder fehlt sie, direkt bei MeteoSchweiz
   let local = null;
@@ -789,167 +724,6 @@ async function loadHist() {
   await Promise.all([...st.values()].filter(s => s.foehn || s.ref).map(async s => {
     try { s.hist = parseHist(await getJSON(CFG.owm + '/archive/' + s.id + '?start=last-day&stop=now')); } catch (e) { s.hist = s.hist || []; }
   }));
-}
-
-/* ===================== Fallbeispiele: Daten erzeugen ===================== */
-const kf = (a, h) => { if (a == null || typeof a === 'number') return a; if (h <= a[0][0]) return a[0][1]; for (let i = 0; i < a.length - 1; i++) if (h <= a[i + 1][0]) { const f = (h - a[i][0]) / (a[i + 1][0] - a[i][0]); return a[i][1] + f * (a[i + 1][1] - a[i][1]); } return a[a.length - 1][1]; };
-const caseH = t => (t - CASE.T0) / 36e5;
-const rnd = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
-const seedOf = s => [...s].reduce((a, ch) => a + ch.charCodeAt(0) * 7, 0) % 997;
-const thAt = (th, p) => th * Math.pow(p / 1000, .286) - 273.15;           // Temperatur (°C) aus θ (K) und Druck (hPa)
-const pAlt = alt => 1013.25 * Math.pow(1 - 2.25577e-5 * alt, 5.25588);
-// Schnittlinie Lugano – Bodensee: Name, Distanz (km), Gelände (m), Breite, Länge
-const WAY = [['Lugano', 0, 270, 46.004, 8.960], ['Bellinzona', 22, 240, 46.195, 9.023], ['Mesocco', 48, 780, 46.394, 9.233], ['S. Bernardino', 56, 1610, 46.462, 9.185], ['', 60, 2070, 46.495, 9.170], ['Hinterrhein', 64, 1620, 46.533, 9.198], ['Splügen', 74, 1460, 46.551, 9.322], ['Thusis', 92, 700, 46.698, 9.440], ['Chur', 110, 590, 46.850, 9.530], ['Bad Ragaz', 127, 500, 47.003, 9.502], ['Balzers', 134, 480, 47.066, 9.503], ['Vaduz', 143, 455, 47.141, 9.521], ['Oberriet', 163, 420, 47.322, 9.567], ['Altstätten', 169, 430, 47.377, 9.548], ['Altenrhein', 181, 400, 47.487, 9.555], ['Bodensee', 189, 396, 47.520, 9.560]];
-const wayAt = (d, col) => { for (let i = 0; i < WAY.length - 1; i++) if (d <= WAY[i + 1][1]) { const f = (d - WAY[i][1]) / (WAY[i + 1][1] - WAY[i][1]); return WAY[i][col] + f * (WAY[i + 1][col] - WAY[i][col]); } return WAY[WAY.length - 1][col]; };
-const alongD = lat => { if (lat <= 46.698) return 92; for (let i = 7; i < WAY.length - 1; i++) if (lat <= WAY[i + 1][3]) return WAY[i][1] + (lat - WAY[i][3]) / (WAY[i + 1][3] - WAY[i][3]) * (WAY[i + 1][1] - WAY[i][1]); return 189; };
-const DEF = { env: 0, reach: 0, pool: 0, poolDT: 6, top: 0, jet: 0, crestSp: 8, crestDir: 250, upDir: 250, upSp: 12, thF: 290, thN: 0, Tc: 8, RHc: 85, RHf: 35, dp: 0, gust: 60 };
-function cs(h) {
-  const o = {}; for (const k in DEF) o[k] = kf(CASE[k] ?? DEF[k], h);
-  o.rain = {}; for (const g of ['south', 'crestN', 'valley', 'nw']) o.rain[g] = Math.max(0, kf(CASE.rain && CASE.rain[g], h) || 0);
-  return o;
-}
-const thAlong = (c, d) => c.thF + c.thN * (Math.min(d, 145) - 110) / 30;
-// Böenfaktor der Station gegenüber Balzers Mäls (Bezug des Falls)
-const GF = { 'balzers-maels': 1, 'balzers-oksaboda': .95, 'triesen-langgasse': .85, triesenberg: .7, steg: .55, 'vaduz-landes-gymn': .8, mauren: .6, gamprin: .62, ruggell: .55, schellenberg: .6, VAD: .8, CHU: .65, RAG: .75, OBR: .6, ARH: .7, STG: .5, GUT: .45, VLS: .5 };
-const rainGroup = a => ['south', 'crestN', 'valley', 'nw'].find(g => CFG.ft[g].includes(a)) || (a === 'LUG' ? 'south' : null);
-function stationOn(m, h, c) {
-  const ov = CASE.over && CASE.over[m.abbr];
-  if (ov && ov.on) return kf(ov.on, h);
-  if (c.env <= 0 || m.lat < 46.7) return 0;
-  let g = Math.max(0, Math.min(1, (c.reach - alongD(m.lat)) / 6 + .5));
-  if (g < 1 && (m.alt || 450) > 460 + c.pool) g = 1;           // Hangstation über der Kaltluft
-  if (m.abbr === 'VLS') g *= .6;
-  return c.env * g;
-}
-function caseSMN(abbr) {
-  const m = SMN.find(x => x.abbr === abbr) || (abbr === 'GUE' ? GUE : { abbr, lat: 46.65, alt: 1000 });
-  const ov = (CASE.over && CASE.over[abbr]) || {}, sd = seedOf(abbr), n = 36 * 6, t1 = Math.floor(NOW() / TEN) * TEN;
-  const alt = m.alt ?? 450, top3 = ['GUE', 'PMA', 'SAE'].includes(abbr), south = m.lat < 46.6;
-  const out = ['station_abbr;reference_timestamp;tre200s0;ure200s0;prestas0;fkl010z1;fkl010z0;dkl010z0;rre150z0;pp0qffs0;wcc006s0'];
-  for (let i = 0; i < n; i++) {
-    const t = t1 - (n - 1 - i) * TEN, h = caseH(t), c = cs(h), z = rnd(i, sd), z2 = rnd(i + 999, sd);
-    const P = pAlt(alt) - c.dp * .15 + .3 * z2;
-    let T, U, FF, FX, DD;
-    if (top3) {
-      const above = alt > c.top || c.env <= 0, sp = above ? c.upSp : c.crestSp, dir = above ? c.upDir : c.crestDir;
-      T = thAt(c.thF + .5 + 3.5 * (alt - 2300) / 1000, P); U = c.rain.south > .5 ? 96 : 80;
-      FF = sp * (abbr === 'GUE' ? .7 : .8); DD = dir - (abbr === 'GUE' ? 15 : 0) + 8 * z; FX = FF * 1.5;
-    } else if (south) {
-      T = thAt(c.thF + 3.5 * (alt - 2200) / 1000, P); U = c.rain.south > .3 ? 96 : 72;
-      FF = 1.5 + c.crestSp * (alt > 1000 ? .3 : .1); FX = FF * 2; DD = alt > 1000 ? c.crestDir : 160 + 30 * z;
-    } else {
-      const on = stationOn(m, h, c), Tc = c.Tc - .0065 * (alt - 450), Tf = thAt(thAlong(c, alongD(m.lat)), P);
-      const tOn = Math.min(1, on / .5);      // Föhnluft verdrängt die Kaltluft schon bei mässigem Föhn
-      T = Tc + (Tf - Tc) * tOn; U = c.RHc - (c.RHc - c.RHf) * tOn;
-      const gf = (CASE.gf && CASE.gf[abbr]) ?? GF[abbr] ?? .6;
-      const fxk = (8 + (c.gust - 8) * gf) * on + 12 * (1 - on);
-      FX = fxk / 3.6; FF = FX / 1.8; DD = on > .25 ? (m.th ? m.th.ddm : 175) + 15 * z : 340 + 25 * z;
-    }
-    if (ov.T) T = kf(ov.T, h);
-    if (ov.FX) { FX = kf(ov.FX, h) / 3.6; FF = FX / 1.8; }
-    T += .2 * z; FX *= .95 + .05 * z; FF *= 1 + .1 * z2;   // Böen höchstens so stark wie dokumentiert
-    const g = rainGroup(abbr), RR = g ? Math.max(0, c.rain[g] * (1 + .35 * z2)) / 6 : 0;
-    const Q = abbr === 'LUG' ? 1013 + c.dp / 2 : (abbr === 'SMA' || abbr === 'KLO') ? 1013 - c.dp / 2 : P / Math.pow(1 - 0.0065 * alt / (T + 0.0065 * alt + 273.15), 5.255);
-    const f1x = x => x.toFixed(1), d = new Date(t);
-    const ts = `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-    out.push([abbr, ts, f1x(T), f1x(Math.max(8, Math.min(100, U + 3 * z2))), f1x(P), f1x(Math.max(0, FX)), f1x(Math.max(0, FF)), Math.round(((DD % 360) + 360) % 360), RR.toFixed(1), f1x(Q + .2 * z), ''].join(';'));
-  }
-  // offizieller Föhnindex: im Fallbeispiel nach demselben Verfahren berechnet (letzter Wert fehlt wie live)
-  if (m.th) {
-    const rows = parseSMN(out.join('\n')), g = gueHourly(parseSMN(caseSMN('GUE'))), fi = foehnIndex(rows, g, m.th);
-    return out.map((l, i) => i && i < out.length - 1 && fi[i - 1].idx != null ? l.replace(/;$/, ';' + fi[i - 1].idx) : l).join('\n');
-  }
-  return out.join('\n');
-}
-function caseOWM() {
-  const base = [[1732, 'Föhn-Messstation Churerstrasse', 47.0628, 9.5091, 1, 1], [1398, 'Föhn-Messstation St. Katrinabrunna', 47.0588, 9.5118, 1, .95], [1801, 'Föhn-Messstation Palduinstrasse', 47.0655, 9.5005, 1, .9],
-    [1500, 'Chur 80m AGL', 46.8608, 9.5287, 0, .75], [1533, 'Wangs Landeplatz 486m', 47.0383, 9.4310, 0, .5], [1509, 'Startplatz Foppa', 47.1374, 9.5429, 0, .55], [2027, 'LP Walenstadt', 47.1271, 9.3113, 0, .35], [1461, 'Burst', 47.2090, 9.3016, 0, .35], [1900, 'Hoher Kasten', 47.283, 9.485, 0, .6], [1901, 'Gebhardsberg', 47.489, 9.758, 0, .45]];
-  const t1 = Math.floor(NOW() / TEN) * TEN, N = 7 * 144;
-  for (const [id, name, lat, lon, f, k] of base) {
-    const all = [];
-    for (let i = 0; i <= N; i++) {
-      const t = t1 - (N - i) * TEN, h = caseH(t), c = cs(h), z = rnd(i, id), on = stationOn({ abbr: 'owm', lat, alt: 480 }, h, c);
-      const max = Math.max(3, (8 + (c.gust - 8) * k) * on + (6 + 6 * Math.abs(z)) * (1 - on)) * (.95 + .05 * z), avg = max / 1.75;
-      all.push({ t: new Date(t), min: avg * .55, avg, max, dir: on > .25 ? (180 + 22.5 * Math.round(z)) % 360 : (315 + 22.5 * Math.round(z * 2) + 360) % 360 });
-    }
-    const hist = all.slice(-145), L = hist[hist.length - 1];
-    st.set(id, { id, name, lat, lon, state: 'on', foehn: !!f, ref: id === 1500, live: { date: L.t, ...L }, hist, week: all.slice().reverse() });
-  }
-}
-// Modellspalte an einem Punkt der Schnittlinie: θ (K), Windrichtung (°), Wind (m/s)
-function caseCol(c, d, ground, z) {
-  if (d < 60) {                                   // Luvseite
-    const topS = (c.top || 2500) + 300, th = c.thF + 3.5 * (z - 2200) / 1000;
-    return z <= topS ? { th, dir: 185 + 8 * Math.min(1, z / 3000), sp: c.crestSp * (.3 + .7 * Math.min(1, z / 3000)) } : { th, dir: c.upDir, sp: c.upSp };
-  }
-  const thd = thAlong(c, d), foehn = c.env > 0 && c.top > ground;
-  if (!foehn) {
-    const th = c.thF + 3.5 * (z - 2200) / 1000 - (c.pool ? c.poolDT * Math.max(0, 1 - (z - ground) / Math.max(400, c.pool)) : 0);
-    return { th, dir: z < 1800 ? 20 : c.upDir, sp: z < 1800 ? 2 : c.upSp };
-  }
-  const poolD = d <= c.reach ? 0 : c.pool, zb = ground + poolD;
-  const topS = Math.max(zb + 200, c.top * (1 - .12 * Math.max(0, (d - 135) / 55)));
-  const thTop = thd + .8 * (topS - ground) / 1000;
-  if (z > topS) return { th: thTop + 4.5 * (z - topS) / 1000, dir: c.upDir, sp: c.upSp };
-  if (z >= zb) {
-    const f = Math.min(1, (z - ground) / Math.max(300, topS - ground));
-    return { th: thd + .8 * (z - ground) / 1000, dir: 172 + (c.crestDir - 172) * f, sp: Math.max(c.jet * c.env, 6) * (.65 + .35 * Math.sin(Math.PI * Math.min(1, (z - zb + 300) / (topS - zb + 600)))) };
-  }
-  return { th: thd - c.poolDT * (1 - (z - ground) / Math.max(1, poolD)), dir: 15, sp: 2 };
-}
-const uvOf = (dir, sp) => { const a = dir * Math.PI / 180; return [+(-sp * Math.sin(a)).toFixed(2), +(-sp * Math.cos(a)).toFixed(2)]; };
-const caseRef = () => Math.floor((NOW() - 3 * 36e5) / 108e5) * 108e5;
-function caseProfile() {
-  const H = []; for (let h = 500; h <= 5000; h += 250) H.push(h);
-  const ref = caseRef(), times = [], U = [], V = [], TH = [];
-  const PT = { balzers: 'valley', chur: 'valley', vals: 'crestN', sanbernardino: 'south', grono: 'south', stgallen: 'nw' };
-  const acc = {}, run = {}; for (const p in PT) { acc[p] = []; run[p] = 0; }
-  const pm = { lugano: [], zuerich: [] };
-  for (let k = 0; k <= 33; k++) {
-    const t = ref + k * 36e5, c = cs(caseH(t)), uu = [], vv = [], th = [];
-    times.push(new Date(t).toISOString().slice(0, 16) + 'Z');
-    for (const z of H) {
-      if (z < 480) { uu.push(null); vv.push(null); th.push(null); continue; }
-      const q = caseCol(c, 134, 480, z), [u, v] = uvOf(q.dir, q.sp); uu.push(u); vv.push(v); th.push(+q.th.toFixed(1));
-    }
-    U.push(uu); V.push(vv); TH.push(th);
-    if (k) { const c0 = cs(caseH(t - 18e5)); for (const p in PT) run[p] += c0.rain[PT[p]] * (p === 'chur' ? .8 : 1); }
-    for (const p in PT) acc[p].push(+run[p].toFixed(2));
-    pm.lugano.push(+(1013 + c.dp / 2).toFixed(1)); pm.zuerich.push(+(1013 - c.dp / 2).toFixed(1));
-  }
-  return { theta: TH, pmsl: pm, prec: { names: {}, acc }, source: 'Fallbeispiel', ref_time: new Date(ref).toISOString().slice(0, 16) + 'Z', complete: true, site: { name: 'Balzers', cell_dist_km: 0.4, ground_m: 480 }, heights: H, times, u: U, v: V };
-}
-function caseSection() {
-  const pts = []; for (let d = 0; d <= 189; d += 2.5) { const w = WAY.find(x => Math.abs(x[1] - d) < 1.25 && x[0]); pts.push({ d, lat: +wayAt(d, 3).toFixed(4), lon: +wayAt(d, 4).toFixed(4), ground: Math.round(wayAt(d, 2) + (d > 40 && d < 90 ? 500 * Math.abs(Math.sin(d)) : 0)), name: w ? w[0] : null }); }
-  const Hs = []; for (let h = 200; h <= 6000; h += 200) Hs.push(h);
-  const ref = caseRef(), times = [], TH = [], U = [], V = [];
-  for (let k = 0; k <= 33; k++) {
-    const t = ref + k * 36e5, c = cs(caseH(t)), T = [], Uu = [], Vv = [];
-    times.push(new Date(t).toISOString().slice(0, 16) + 'Z');
-    for (const q of pts) {
-      const th = [], uu = [], vv = [];
-      for (const z of Hs) {
-        if (z < q.ground) { th.push(null); uu.push(null); vv.push(null); continue; }
-        const r = caseCol(c, q.d, q.ground, z), [u, v] = uvOf(r.dir, r.sp); th.push(+r.th.toFixed(1)); uu.push(u); vv.push(v);
-      }
-      T.push(th); Uu.push(uu); Vv.push(vv);
-    }
-    TH.push(T); U.push(Uu); V.push(Vv);
-  }
-  return { source: 'Fallbeispiel', ref_time: new Date(ref).toISOString().slice(0, 16) + 'Z', points: pts, heights: Hs, times, theta: TH, u: U, v: V };
-}
-// Auswahlleiste der Fallbeispiele
-function renderCaseBar() {
-  const b = $('#caseBar'), sel = CASES.map(c => `<option value="${c.id}"${CASE && c.id === CASE.id ? ' selected' : ''}>${esc(c.date)} – ${esc(c.title)}</option>`).join('');
-  if (!CASE) { b.innerHTML = `<div class="wrap caseRow"><label for="caseSel">Dokumentierte Föhnfälle ansehen:</label><select id="caseSel"><option value="">Live-Daten (jetzt)</option>${sel}</select></div>`; }
-  else b.innerHTML = `<div class="wrap"><div class="caseRow"><label for="caseSel"><b>Fallbeispiel</b></label><select id="caseSel"><option value="">Zurück zu den Live-Daten</option>${sel}</select>
-    <div class="caseMom">${CASE.moments.map((m, i) => `<button type="button" data-i="${i}" aria-pressed="${i === CASE.mi}">${esc(m.l)}</button>`).join('')}</div></div>
-    <p class="caseWarn">Rekonstruktion aus dokumentierten Eckwerten, keine originalen Messreihen. ${esc(CASE.note)}</p>
-    <details class="caseFacts"><summary>Dokumentierte Werte${CASE.src.length ? ' und Quellen' : ''}</summary><ul>${CASE.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-    ${CASE.src.length ? `<p>Quellen: ${CASE.src.map(s => `<a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join(' · ')}</p>` : ''}</details></div>`;
-  b.classList.toggle('on', !!CASE);
-  $('#caseSel').addEventListener('change', e => { const v = e.target.value; location.search = v ? '?fall=' + v : ''; });
-  b.querySelectorAll('.caseMom button').forEach(x => x.addEventListener('click', () => { location.search = `?fall=${CASE.id}&t=${x.dataset.i}`; }));
 }
 
 /* ===================== Kopfbereich ===================== */
@@ -1295,7 +1069,7 @@ function airMass(foehn, dth, aloft) {
 }
 async function loadProfile() {
   try {
-    PROF = DEMO ? caseProfile() : JSON.parse(await getText(CFG.profileUrl));
+    PROF = JSON.parse(await getText(CFG.profileUrl));
     PROF.an = PROF.times.map((_, k) => profAnalyse(k));
     profErr = null;
   } catch (e) { profErr = e; }
@@ -1379,7 +1153,7 @@ const dayHm = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, week
 /* ===================== Querschnitt und gemessenes θ-Profil ===================== */
 let SEC = null, secTimer = null, secErr = null;
 async function loadSection() {
-  try { SEC = DEMO ? caseSection() : JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
+  try { SEC = JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
 }
 const TH_STOPS = ['#2c3e8f', '#2a7fbf', '#5fb3d9', '#a8dbc5', '#f2e394', '#f2b45a', '#e8743b', '#c63a2f', '#7d1d3f'];
 function thColor(f) { f = Math.max(0, Math.min(1, f)); const x = f * (TH_STOPS.length - 1), i = Math.min(TH_STOPS.length - 2, Math.floor(x)); return mix(TH_STOPS[i], TH_STOPS[i + 1], x - i); }
@@ -1444,7 +1218,7 @@ function renderSection() {
     const am = airMass(false, tc != null ? t0 - tc : null, true);
     $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc != null && t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : tc != null && t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
   }
-  $('#secNote').textContent = `${DEMO ? 'Fallbeispiel: rekonstruierte Modellfelder im Format von ICON-CH1, Lauf' : 'Quelle: MeteoSchweiz, ICON-CH1-EPS Kontrolllauf von'} ${hm(Date.parse(SEC.ref_time))} Uhr. ${Pn.length} Modellsäulen im Abstand von rund ${f1((d1 - d0) / (Pn.length - 1))} km, Strecke ${r0(d1 - d0)} km.`;
+  $('#secNote').textContent = `Quelle: MeteoSchweiz, ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref_time))} Uhr. ${Pn.length} Modellsäulen im Abstand von rund ${f1((d1 - d0) / (Pn.length - 1))} km, Strecke ${r0(d1 - d0)} km.`;
   renderThProfile();
 }
 function renderThProfile() {
@@ -1514,6 +1288,7 @@ const maxOf = a => { const v = a.filter(x => x != null); return v.length ? Math.
 function ftObserved() {
   const idx = {};
   for (const m of SMN) { const s = smn.get(m.abbr); if (s) idx[m.abbr] = { rows: new Map(s.rows.map(r => [r.t, r])), fi: new Map((s.fi || []).map(r => [r.t, r])) }; }
+  if (gueRows) idx.GUE = { rows: new Map(gueRows.map(r => [r.t, r])), fi: new Map() };
   // Nur der aktuelle Zeitpunkt zählt: Niederschlag des 10-Minuten-Intervalls bis t (als mm/h), Kammwind dieses Intervalls.
   // Weil MeteoSchweiz die Stationen unterschiedlich schnell liefert, gilt je Station ihr neuester 10-Minuten-Wert
   // der letzten 20 Minuten (keine Summen, keine Mittel).
@@ -1577,7 +1352,7 @@ function ftCard(title, sub, cur, series, t0, span, cell) {
   const pr = v => v == null ? '–' : `${f1(v)} mm/h`;
   const rows = [
     ['Föhn im Tal', x.foehn == null ? '–' : x.foehn ? 'ja' : 'nein'],
-    [`Kammwind (${x.src === 'PMA' ? 'Piz Martegnas' : x.src === 'SAE' ? 'Säntis' : x.src || '–'})`, x.dir == null ? '–' : `${Math.round(x.dir)}° ${dirTxt(x.dir)}, ${r0(x.sp * 3.6)} km/h`],
+    [`Kammwind (${x.src === 'PMA' ? 'Piz Martegnas' : x.src === 'GUE' ? 'Gütsch' : x.src || '–'})`, x.dir == null ? '–' : `${Math.round(x.dir)}° ${dirTxt(x.dir)}, ${r0(x.sp * 3.6)} km/h`],
     ['Niederschlag Alpensüdseite (jetzt)', pr(x.south)], ['Niederschlag Nordseite Kamm (jetzt)', pr(x.crestN)],
     ['Niederschlag Rheintal (jetzt)', pr(x.valley)], ['Niederschlag unteres Rheintal / Nordwesten (jetzt)', pr(x.nw)]
   ];
@@ -1643,26 +1418,53 @@ function drawSm(svg, s, ymax) {
 const RC = [[0, '#cfe0ee', 'unter 10'], [10, '#8fb3cf', '10–20'], [20, '#e0b400', '20–40'], [40, '#f08a24', '40–60'], [60, '#e0442b', 'über 60']];
 let roseH = 3;                       // Zeitraum der Windrose in Stunden
 const ROSE_H = [1, 3, 6, 12, 24];
+// Quellen der Windrose: Windbird/Pioupiou (OpenWindMap, km/h), MeteoSchweiz und Wetterring (m/s, 10-Minuten-Werte), Gütsch
+function roseSrc(key) {
+  const [kind, id] = [key.slice(0, 1), key.slice(2)];
+  if (kind === 'o') {
+    const s = st.get(+id); if (!s) return null;
+    return { name: s.name, net: 'Windbird / Pioupiou', sec: secOf(s), pts: (s.hist || []).map(p => ({ t: +p.t, avg: p.avg, max: p.max, dir: p.dir, f: level(p.avg, p.max, p.dir, s) >= 2 })), how: 'erfüllen die Windbird-Föhnschätzung' };
+  }
+  const isG = id === 'GUE', m = isG ? GUE : SMN.find(x => x.abbr === id), S = isG ? { rows: gueRows || [], fi: null } : smn.get(id);
+  if (!m || !S) return null;
+  const th = m.wr ? m.wc : m.th, fiAt = new Map((S.fi || []).map(q => [q.t, q.idx]));
+  const hasIdx = !!th || (S.rows || []).some(q => q.FI != null);
+  const sec = isG ? GUE.sec : th ? th.sec : CFG.sector;
+  const pts = (S.rows || []).filter(q => q.DD != null && q.FF != null).map(q => {
+    const v = q.FI != null ? q.FI : fiAt.get(q.t);
+    return { t: q.t, avg: q.FF * 3.6, max: q.FX != null ? q.FX * 3.6 : null, dir: q.DD, f: hasIdx ? (v != null && v >= 1) : (inSector(q.DD, sec) && q.FF * 3.6 >= 5) };
+  });
+  return { name: isG ? 'Gütsch ob Andermatt' : m.name, net: isG || m.mountain ? 'MeteoSchweiz, Kammstation' : m.wr ? 'Wetterring' : 'MeteoSchweiz', sec, pts,
+    how: hasIdx ? `zeigen Föhn oder Föhnmischluft (${m.wr ? 'Föhnindex Wetterring' : 'Föhnindex MeteoSchweiz'})` : `kamen aus dem Südsektor ${sec[0]}–${sec[1]}° (mindestens 5 km/h); für diese Station gibt es keinen Föhnindex` };
+}
 function renderRose() {
   $('.roseH').innerHTML = ROSE_H.map(h => `<button type="button" data-h="${h}" aria-pressed="${h === roseH}">${h} h</button>`).join('');
-  const s = st.get(+$('#roseSel').value); if (!s) return;
-  const t0 = NOW() - roseH * 36e5, d = (s.hist || []).filter(p => +p.t > t0 && +p.t <= NOW()), n = d.length, bins = Array.from({ length: 16 }, () => RC.map(() => 0));
+  const src = roseSrc($('#roseSel').value); if (!src) { $('#rose').innerHTML = ''; $('#roseInfo').innerHTML = '<p class="note">Keine Daten für diese Station.</p>'; return; }
+  const t0 = NOW() - roseH * 36e5, d = src.pts.filter(p => p.t > t0 && p.t <= NOW()), n = d.length, bins = Array.from({ length: 16 }, () => RC.map(() => 0));
   for (const p of d) { if (p.dir == null) continue; let c = 0; RC.forEach((r, k) => { if (p.avg >= r[0]) c = k; }); bins[Math.round(p.dir / 22.5) % 16][c]++; }
   const tot = bins.map(b => b.reduce((a, x) => a + x, 0)), mx = Math.max(1, ...tot), R = 170;
   const arc = (a0, a1, q0, q1) => { const p = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r]; const [x0, y0] = p(a0, q1), [x1, y1] = p(a1, q1), [x2, y2] = p(a1, q0), [x3, y3] = p(a0, q0); return `M${x0},${y0}A${q1},${q1} 0 0 1 ${x1},${y1}L${x2},${y2}A${q0},${q0} 0 0 0 ${x3},${y3}Z`; };
   let o = [.25, .5, .75, 1].map(f => `<circle r="${R * f}" fill="none" stroke="var(--line)"/>`).join('');
-  o += `<path d="${arc(secOf(s)[0], secOf(s)[1], R + 8, R + 16)}" fill="#f08a24"/>`;
+  const [a0, a1] = src.sec, a1u = a1 < a0 ? a1 + 360 : a1;
+  for (let a = a0; a < a1u; a += 45) o += `<path d="${arc(a, Math.min(a + 45, a1u), R + 8, R + 16)}" fill="#f08a24"/>`;
   bins.forEach((b, i) => { let acc = 0; b.forEach((v, k) => { if (!v) return; const q0 = acc / mx * R, q1 = (acc + v) / mx * R; acc += v; o += `<path d="${arc(i * 22.5 - 9, i * 22.5 + 9, q0, q1)}" fill="${RC[k][1]}"/>`; }); });
   ['N', 'O', 'S', 'W'].forEach((t, i) => { const a = i * Math.PI / 2; o += `<text x="${Math.sin(a) * (R + 30)}" y="${-Math.cos(a) * (R + 30) + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${t}</text>`; });
   $('#rose').innerHTML = o;
-  const fo = d.filter(p => level(p.avg, p.max, p.dir, s) >= 2).length, top = tot.indexOf(Math.max(...tot));
-  $('#roseInfo').innerHTML = n ? `<div class="big">${(fo / n * 100).toFixed(0)} %</div><p>der Messungen der letzten ${roseH === 1 ? 'Stunde' : roseH + ' Stunden'} an <b>${esc(s.name)}</b> erfüllen die Windbird-Föhnschätzung. Am häufigsten kam der Wind aus <b>${DIRS[top]}</b>.</p><p class="note">${n} Messungen</p>` : `<p class="note">${s.hist ? `Für diese Station gibt es keine Daten der letzten ${roseH === 1 ? 'Stunde' : roseH + ' Stunden'}.` : 'Lade Verlauf …'}</p>`;
+  const fo = d.filter(p => p.f).length, top = tot.indexOf(Math.max(...tot)), first = d.length ? d[0].t : null;
+  const span = roseH === 1 ? 'Stunde' : roseH + ' Stunden';
+  $('#roseInfo').innerHTML = n ? `<div class="big">${(fo / n * 100).toFixed(0)} %</div><p>der Messungen der letzten ${span} an <b>${esc(src.name)}</b> <small>(${esc(src.net)})</small> ${src.how}. Am häufigsten kam der Wind aus <b>${DIRS[top]}</b>.</p><p class="note">${n} Messungen${first && first - t0 > 40 * 60e3 ? `, Daten erst ab ${hm(first)} Uhr` : ''}</p>`
+    : `<p class="note">Für ${esc(src.name)} gibt es keine Winddaten der letzten ${span}.</p>`;
   $('#roseLeg').innerHTML = '<b>Mittelwind (km/h)</b>' + RC.map(r => `<div><i style="background:${r[1]}"></i>${r[2]}</div>`).join('');
 }
 function fillRoseSel() {
-  const sel = $('#roseSel'), cur = sel.value;
-  sel.innerHTML = [...st.values()].sort((a, b) => (b.foehn - a.foehn) || a.name.localeCompare(b.name)).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
-  if (cur && st.has(+cur)) sel.value = cur;
+  const sel = $('#roseSel'), cur = sel.value, opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;
+  const wr = SMN.filter(m => m.wr && smn.get(m.abbr) && smn.get(m.abbr).rows.length), ms = SMN.filter(m => !m.wr && !m.nomap && ['VLS', 'SBE', 'GRO'].indexOf(m.abbr) < 0 && smn.get(m.abbr) && smn.get(m.abbr).rows.length);
+  sel.innerHTML = `<optgroup label="Wetterring">${wr.map(m => opt('s:' + m.abbr, m.name)).join('')}</optgroup>`
+    + `<optgroup label="MeteoSchweiz">${ms.filter(m => !m.mountain).map(m => opt('s:' + m.abbr, m.name)).join('')}</optgroup>`
+    + `<optgroup label="MeteoSchweiz, Kamm und Gipfel">${ms.filter(m => m.mountain).map(m => opt('s:' + m.abbr, m.name)).join('')}${gueRows && gueRows.length ? opt('s:GUE', 'Gütsch ob Andermatt') : ''}</optgroup>`
+    + (st.size ? `<optgroup label="Windbird / Pioupiou">${[...st.values()].sort((a, b) => (b.foehn - a.foehn) || a.name.localeCompare(b.name)).map(s => opt('o:' + s.id, s.name)).join('')}</optgroup>` : '');
+  if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+  else if ([...sel.options].some(o => o.value === 's:balzers-oksaboda')) sel.value = 's:balzers-oksaboda';
 }
 
 /* ===================== Tabelle ===================== */
@@ -1672,6 +1474,11 @@ function renderTable() {
     const n = smnNow(m.abbr), L = n.L || {}, fi = n.off ? n.off.FI : n.calc ? n.calc.idx : null;
     return `<tr class="${n.fresh ? '' : 'old'}"><td>${esc(m.name)}</td><td>${m.wr ? 'Wetterring' : 'MeteoSchweiz'}</td><td>${dirTxt(L.DD)}</td><td class="n">${r0(L.FF != null ? L.FF * 3.6 : null)}</td><td class="n" style="color:${n.fresh ? gustCol(L.FX * 3.6) : ''}">${r0(L.FX != null ? L.FX * 3.6 : null)}</td><td>${fi != null ? labelChip(foehnLabel(fi, L.FX != null ? L.FX * 3.6 : 0)) + ((smn.get(m.abbr) || {}).prov ? ' <small>vorläufig</small>' : '') : ''}</td><td>${age(L.t)}</td></tr>`;
   });
+  // Kammstationen südlich von Balzers (Kammwind für die Föhntyp-Bestimmung, Gütsch zusätzlich für den Föhnindex)
+  for (const [name, rws] of [['Piz Martegnas (Kamm)', (smn.get('PMA') || {}).rows || []], ['Gütsch ob Andermatt (Kamm)', gueRows || []]]) {
+    const L = lastVal(rws, 'FF') || {}, ok = L.t != null && NOW() - L.t < 60 * 60e3;
+    rows.push(`<tr class="${ok ? '' : 'old'}"><td>${esc(name)}</td><td>MeteoSchweiz</td><td>${dirTxt(L.DD)}</td><td class="n">${r0(L.FF != null ? L.FF * 3.6 : null)}</td><td class="n" style="color:${ok ? gustCol(L.FX * 3.6) : ''}">${r0(L.FX != null ? L.FX * 3.6 : null)}</td><td><small>Kammwind</small></td><td>${age(L.t)}</td></tr>`);
+  }
   for (const s of [...st.values()].sort((a, b) => (b.foehn - a.foehn) || (a.lat - b.lat))) {
     const L = s.live || {}, ok = fresh(s), l = ok ? level(L.avg, L.max, L.dir, s) : -1;
     rows.push(`<tr class="${ok ? '' : 'old'}"><td>${esc(s.name)}</td><td>OpenWindMap</td><td>${dirTxt(L.dir)}</td><td class="n">${r0(L.avg)}</td><td class="n" style="color:${ok ? gustCol(L.max) : ''}">${r0(L.max)}</td><td>${l >= 0 ? labelChip(foehnLabel(wbIdx(l), L.max)) + ' <small>geschätzt</small>' : ''}</td><td>${age(L.date)}</td></tr>`);
@@ -1679,12 +1486,44 @@ function renderTable() {
   $('#tbody').innerHTML = rows.join('') + '<tr><td colspan="7" class="note" style="white-space:normal">Windbird: Schätzung nur aus Windrichtung und -stärke, kein Föhnindex. Föhnsturm ab Böen über ' + STORM.sturm + ' km/h, orkanartiger Föhn über ' + STORM.orkan + ' km/h.</td></tr>';
 }
 
+/* ===================== Aufgezeichnete Föhnfälle (foehn_faelle.py) ===================== */
+let FAELLE = null, FALL_LAUF = null, faelleErr = null;
+async function loadFaelle() {
+  try { FAELLE = await getJSON(CFG.faelleUrl); faelleErr = null; } catch (e) { FAELLE = FAELLE || []; faelleErr = e; }
+  try { const z = await getJSON(CFG.wrBase + '_fall.json'); FALL_LAUF = z && z.laufend ? z : null; } catch (e) { FALL_LAUF = null; }
+}
+const dLong = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const dShort = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function fallHtml(c, live) {
+  const g = c.spitzenboe, L = g ? foehnLabel(2, g.kmh) : null;
+  const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${L && !live ? labelChip(L) : live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}`;
+  const kz = [
+    g ? `<div>Spitzenböe<b>${g.kmh} km/h</b>${esc(g.station)}, ${hm(Date.parse(g.zeit))} Uhr</div>` : '',
+    c.dp_max_hpa != null ? `<div>Druckdifferenz Lugano–Zürich, höchstens<b>${c.dp_max_hpa > 0 ? '+' : ''}${f1(c.dp_max_hpa)} hPa</b></div>` : '',
+    c.vaduz && c.vaduz.tmax != null ? `<div>Vaduz, höchste Temperatur<b>${f1(c.vaduz.tmax)} °C</b></div>` : '',
+    c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
+    c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
+    c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : ''].join('');
+  const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td></tr>`).join('');
+  return `<details class="fall${live ? ' live' : ''}"${live ? ' open' : ''}><summary>${head}</summary><div class="body"><div class="kz">${kz}</div>
+    ${rows ? `<div class="scroll"><table class="list stack"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${c.beginn_unsicher ? '<p class="note">Der Föhn wehte schon beim Start der Aufzeichnung; der tatsächliche Beginn liegt früher.</p>' : ''}</div></details>`;
+}
+function renderFaelle() {
+  const box = $('#faelleBox'); if (!box) return;
+  const list = FAELLE || [];
+  let o = FALL_LAUF ? fallHtml(FALL_LAUF.laufend, true) : '';
+  o += list.map(c => fallHtml(c, false)).join('');
+  if (!o) o = `<p class="note">${faelleErr && !(faelleErr.message || '').includes('404') ? 'Die Liste der Föhnfälle konnte nicht geladen werden.' : 'Seit Beginn der Aufzeichnung gab es noch keinen abgeschlossenen Föhnfall.'}${FALL_LAUF === null ? '' : ''}</p>`;
+  else if (!list.length) o += '<p class="note">Noch kein abgeschlossener Föhnfall. Der laufende Fall erscheint nach seinem Ende hier in der Liste.</p>';
+  box.innerHTML = o;
+}
+
 /* ===================== Ablauf ===================== */
-function renderAll() { renderFoehnType(); renderHero(); renderDruck(); renderIndex(); renderMap(); renderCombined(); renderMulti(); renderTable(); if (st.size) renderRose(); }
+function renderAll() { renderFoehnType(); renderHero(); renderDruck(); renderIndex(); renderMap(); renderCombined(); renderMulti(); renderTable(); renderRose(); renderFaelle(); }
 function showErr(msg) {
   const m = $('#msg'); m.style.display = 'block';
-  m.innerHTML = `${esc(msg)}<br><button type="button" id="tryDemo">Dokumentierten Föhnfall ansehen</button>`;
-  $('#tryDemo').addEventListener('click', () => { location.search = '?fall=' + CASES[0].id; });
+  m.innerHTML = esc(msg);
 }
 $('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)`;
 $('#roseSel').addEventListener('change', renderRose);
@@ -1713,21 +1552,19 @@ if (window.parent !== window) {
 }
 initMap();
 (async () => {
-  renderCaseBar(); if (DEMO) caseOWM();
+  
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
   if (errs.length) showErr('Nicht alle Livedaten konnten geladen werden (' + errs.join('; ') + '). Die übrigen Daten werden angezeigt.');
   fillRoseSel();
-  const pref = foehnSt()[0]; if (pref) $('#roseSel').value = pref.id;
   renderAll();
-  if (!DEMO && st.size) { await loadHist(); renderAll(); }
-  if (st.size) renderRose();
+  if (st.size) { await loadHist(); renderAll(); }
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection()]); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle()]); fillRoseSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }

@@ -5,6 +5,8 @@ foehn_update.py – holt alle 10 Minuten die Messdaten für die Föhn-Seite (foe
   1. Wetterring-Stationen: aktuelle Werte über die öffentliche Template-Schnittstelle der Meteobridge
      (admin.meteobridge.com/<Kennung>/public/template.cgi). Gespeichert als 10-Minuten-Reihe der letzten
      36 Stunden in  <out>/wetterring-data/<station>.csv  (Format wie die MeteoSchweiz-Opendaten).
+     Fehlen in den letzten 24 Stunden Werte (neue Station, Ausfall), werden sie aus den Minutenwerten der
+     Meteobridge-Grafikseite (chart.cgi) zu 10-Minuten-Werten zusammengefasst und nachgetragen.
   2. MeteoSchweiz: die «now»-Dateien der benötigten SMN-Stationen, unverändert kopiert nach
      <out>/smn-data/<abk>/ogd-smn_<abk>_t_now.csv. Die Seite liest diese Kopien vom eigenen Server
      und fällt nur auf data.geo.admin.ch zurück, wenn eine Kopie fehlt oder veraltet ist.
@@ -24,6 +26,7 @@ Aufruf
   python3 foehn_update.py --out ORDNER --nur smn  nur MeteoSchweiz
 """
 import argparse
+import math
 import calendar
 import concurrent.futures as cf
 import fcntl
@@ -60,6 +63,10 @@ SMN_STATIONS = ['gut', 'arh', 'stg', 'obr', 'sae', 'vad', 'rag', 'chu', 'gue',
                 'pma', 'vls', 'sbe', 'gro', 'lug', 'sma', 'klo']
 
 MB_URL = 'https://admin.meteobridge.com/{token}/public/template.cgi?template={tpl}'
+# Grafikseite der Meteobridge: enthält die Minutenwerte der letzten Tage (zum rückwirkenden Auffüllen)
+CHART_URL = 'https://admin.meteobridge.com/{token}/public/chart.cgi?chart=allinone-iso.chart&res=min&start={start}&stop=D0&lang=de'
+BACKFILL_H = 26          # so weit zurück auffüllen (Stunden)
+BACKFILL_EVERY = 3600    # höchstens so oft je Station versuchen (Sekunden)
 SMN_URL = 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/{a}/ogd-smn_{a}_t_now.csv'
 # Zeit; Temperatur, Feuchte (Mittel 10 min); Stationsdruck; reduzierter Druck; Mittelwind, Böe (max. 10 min), Richtung (Mittel 10 min) in m/s bzw. °;
 # Regen der letzten 10 min; Tagessumme. «--» = Sensor fehlt oder Daten zu alt.
@@ -147,6 +154,130 @@ def store(out, sid, slot, v):
         write_atomic(path, body.encode('utf-8'))
 
 
+def read_rows(path, keep_from):
+    rows = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            for line in f.read().splitlines():
+                c = line.split(';')
+                m = re.match(r'^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)$', c[1]) if len(c) > 1 else None
+                if not m:
+                    continue
+                ts = calendar.timegm((int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), 0))
+                if ts > keep_from:
+                    rows[ts] = line
+    return rows
+
+
+def parse_chart(html):
+    """Minutenwerte aus der Meteobridge-Grafikseite (var mbdata1=[{date:"YYYY-MM-DD HH:MM",t:..,h:..,p:..,w:..,g:..,wd:..,r:..},...])."""
+    i = html.find('mbdata1=[')
+    if i < 0:
+        raise RuntimeError('keine Minutenwerte in der Grafikseite')
+    out = []
+    for m in re.finditer(r'\{date:"(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)",([^}]*)\}', html[i:]):
+        v = {}
+        for kv in m.group(6).split(','):
+            k, _, x = kv.partition(':')
+            try:
+                v[k.strip()] = float(x)
+            except ValueError:
+                pass
+        naive = calendar.timegm((int(m[1]), int(m[2]), int(m[3]), int(m[4]), int(m[5]), 0))
+        out.append((naive, v))
+    return out
+
+
+def chart_to_slots(points, now):
+    """Minutenwerte -> 10-Minuten-Werte (Intervall bis zum Slot, wie MeteoSchweiz). Die Zeitangaben der Grafik
+    sind Ortszeit der Station; der Versatz zu UTC wird am letzten Wert erkannt (0, 1 oder 2 Stunden)."""
+    if not points:
+        return {}, None
+    off = round((points[-1][0] - now) / 3600)
+    if off not in (0, 1, 2):
+        raise RuntimeError('Zeitzone der Grafik nicht erkennbar')
+    acc = {}
+    for naive, v in points:
+        t = naive - off * 3600
+        slot = ((t - 1) // 600 + 1) * 600
+        acc.setdefault(slot, []).append(v)
+    res = {}
+    for slot, vs in acc.items():
+        if len(vs) < 5:
+            continue
+        def mean(k):
+            xs = [v[k] for v in vs if k in v]
+            return sum(xs) / len(xs) if xs else None
+        u = vv = 0.0
+        nd = 0
+        for v in vs:
+            if 'wd' in v:
+                w = max(v.get('w', 0.0), 0.1)
+                a = v['wd'] * 3.141592653589793 / 180
+                u += w * math.sin(a); vv += w * math.cos(a); nd += 1
+        dd = (math.degrees(math.atan2(u, vv)) + 360) % 360 if nd else None
+        ff, gx = mean('w'), max([v['g'] for v in vs if 'g' in v], default=None)
+        rr = [v['r'] for v in vs if 'r' in v]
+        res[slot] = {'T': mean('t'), 'U': mean('h'), 'QFF': mean('p'),
+                     'FF': None if ff is None else ff / 3.6, 'FX': None if gx is None else gx / 3.6,   # km/h -> m/s
+                     'DD': dd, 'R10': sum(rr) if rr else None}
+    return res, off
+
+
+def backfill(out, sid, token, url):
+    """Fehlende 10-Minuten-Werte der letzten 24 Stunden aus der Grafikseite nachtragen."""
+    d = os.path.join(out, 'wetterring-data')
+    path = os.path.join(d, sid + '.csv')
+    now = int(time.time())
+    have = read_rows(path, now - 24 * 3600)
+    filled = sum(1 for line in have.values() if len(line.split(';')) > 6 and line.split(';')[6] != '')
+    if filled >= 140:
+        return None
+    mark = os.path.join(d, '.backfill-' + sid)
+    try:
+        if now - os.path.getmtime(mark) < BACKFILL_EVERY:
+            return None
+    except OSError:
+        pass
+    os.makedirs(d, exist_ok=True)
+    open(mark, 'w').close()
+    start = time.strftime('%Y%m%d%H%M', time.gmtime(now - (BACKFILL_H + 1) * 3600))
+    status, raw = fetch(url.format(token=token, start=start), timeout=90, tries=2)
+    if status != 200:
+        raise RuntimeError(f'Grafikseite nicht erreichbar (HTTP {status})')
+    slots, off = chart_to_slots(parse_chart(raw.decode('utf-8', 'replace')), now)
+    with open(os.path.join(d, '.' + sid + '.lock'), 'w') as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        rows = read_rows(path, now - KEEP)
+        added, cmp = 0, []
+        for slot in sorted(slots):
+            if slot <= now - BACKFILL_H * 3600 or slot > now:
+                continue
+            v = slots[slot]
+            old = rows.get(slot)
+            c = old.split(';') if old else None
+            if c and len(c) > 6 and c[6] != '':
+                try:      # Vergleich mit dem live geholten Wert (Kontrolle von Einheiten und Zeitzone)
+                    cmp.append((float(c[2]) - v['T'] if c[2] and v['T'] is not None else None,
+                                float(c[6]) - v['FF'] if c[6] and v['FF'] is not None else None))
+                except ValueError:
+                    pass
+                continue
+            rows[slot] = ';'.join([sid, time.strftime('%d.%m.%Y %H:%M', time.gmtime(slot)),
+                                   num(v['T'], -50, 50), num(v['U'], 0, 100), '',
+                                   num(v['FX'], 0, 90), num(v['FF'], 0, 70), num(v['DD'], 0, 360),
+                                   '', num(v['R10'], 0, 200), '', num(v['QFF'], 900, 1100)])
+            added += 1
+        if added:
+            body = HEAD + '\n' + '\n'.join(rows[k] for k in sorted(rows)) + '\n'
+            write_atomic(path, body.encode('utf-8'))
+    dT = [x[0] for x in cmp if x[0] is not None]
+    dF = [x[1] for x in cmp if x[1] is not None]
+    chk = (f', Abweichung zu Livewerten: T {sum(dT) / len(dT):+.1f} K, Wind {sum(dF) / len(dF):+.1f} m/s ({len(cmp)} Werte)'
+           if dT and dF else '')
+    return f'{added} Werte nachgetragen (Ortszeit UTC+{off}){chk}'
+
+
 def pull_station(sid, token, base):
     url = base.format(token=token, tpl=urllib.parse.quote(TEMPLATE, safe=''))
     status, raw = fetch(url)
@@ -157,7 +288,7 @@ def pull_station(sid, token, base):
     return dict(zip(FIELDS, body.split(';')))
 
 
-def pull_wr(out, base):
+def pull_wr(out, base, chart_url=CHART_URL):
     todo = {s: t for s, t in WR_STATIONS.items() if re.fullmatch(r'[0-9a-f]{32}', t or '')}
     now = int(time.time())
     ok = 0
@@ -174,6 +305,12 @@ def pull_wr(out, base):
                 store(out, sid, slot, v)
                 ok += 1
                 print(f'{sid}: ok {time.strftime("%H:%M", time.gmtime(slot))} UTC')
+                try:
+                    msg = backfill(out, sid, todo[sid], chart_url)
+                    if msg:
+                        print(f'{sid}: {msg}')
+                except Exception as e:
+                    print(f'{sid}: Auffüllen nicht möglich: {e}')
             except Exception as e:
                 print(f'{sid}: {e}')
     return ok, len(todo)
@@ -209,11 +346,12 @@ def main():
     ap.add_argument('--nur', choices=['wr', 'smn'], help='nur Wetterring oder nur MeteoSchweiz holen')
     ap.add_argument('--mb-url', default=MB_URL, help=argparse.SUPPRESS)     # für Tests
     ap.add_argument('--smn-url', default=SMN_URL, help=argparse.SUPPRESS)   # für Tests
+    ap.add_argument('--chart-url', default=CHART_URL, help=argparse.SUPPRESS)   # für Tests
     a = ap.parse_args()
     print(time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime()))
     fails = 0
     if a.nur in (None, 'wr'):
-        ok, n = pull_wr(a.out, a.mb_url)
+        ok, n = pull_wr(a.out, a.mb_url, a.chart_url)
         print(f'Wetterring: {ok} von {n} Stationen')
         fails += ok == 0 and n > 0
     if a.nur in (None, 'smn'):

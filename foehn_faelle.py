@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""Föhnfälle aufzeichnen.
+
+Läuft nach foehn_update.py alle 10 Minuten. Liest die gespeicherten Messdaten
+(smn-data/, wetterring-data/), bestimmt für jeden neuen 10-Minuten-Wert den
+Föhnindex und führt Buch über den laufenden Föhnfall. Ist ein Föhnfall zu Ende,
+kommt er mit seinen Kennzahlen in die Liste der abgeschlossenen Fälle.
+
+Föhnfall (Leitstationen Vaduz MeteoSchweiz und Balzers Oksaboda Wetterring):
+  Beginn: an einer Leitstation mindestens 30 Minuten ununterbrochen Föhn (Index 2)
+  Ende:   2 Stunden lang an keiner Leitstation mehr Föhn; Ende = letzter Föhnwert
+Föhnindex: MeteoSchweiz nach Dürr (2008) – der offizielle Wert, sonst die eigene
+Berechnung; Wetterring nach dem Notebook des Wetterrings. Beide Verfahren sind
+gleich umgesetzt wie in foehn-live.html.
+
+Nur Python-Standardbibliothek. Aufruf:
+  python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json
+"""
+import argparse
+import calendar
+import json
+import math
+import os
+import re
+import sys
+import time
+
+TEN = 600
+H = 3600
+START_SLOTS = 3            # 30 Minuten Föhn am Stück eröffnen einen Fall
+END_GAP = 2 * H            # 2 Stunden ohne Föhn beenden ihn
+
+# ---- Stationen (wie in foehn-live.html) ----
+SMN = {  # abbr: (Name, Grenzwerte Dürr 2008 oder None)
+    'GUT': ('Güttingen', dict(ddm=150, sec=(90, 190), uu=58, dth=-3.1, ff=2.8, fx=4.9)),
+    'ARH': ('Altenrhein', None),
+    'STG': ('St. Gallen', dict(ddm=155, sec=(90, 200), uu=61, dth=-2.7, ff=3.3, fx=5.5)),
+    'OBR': ('Oberriet / Kriessern', None),
+    'VAD': ('Vaduz', dict(ddm=170, sec=(60, 260), uu=48, dth=-2.8, ff=4.1, fx=7.6)),
+    'RAG': ('Bad Ragaz', None),
+    'CHU': ('Chur', dict(ddm=200, sec=(140, 260), uu=57, dth=-3.3, ff=2.8, fx=5.4)),
+}
+WRC = {
+    'VAD': dict(ddm=170, sec=(60, 260), uu=50, dth=-2.8, ff=3.3, fx=6),
+    'TRB': dict(ddm=170, sec=(60, 260), uu=55, dth=-2.0, ff=3.3, fx=6),
+    'MAU': dict(ddm=240, sec=(120, 280), uu=50, dth=-2.8, ff=3.0, fx=6),
+    'RUG': dict(ddm=200, sec=(100, 280), uu=55, dth=-2.8, ff=3.3, fx=6),
+    'BAL': dict(ddm=120, sec=(50, 220), uu=52, dth=-2.8, ff=3.3, fx=6),
+    'TRI': dict(ddm=170, sec=(60, 260), uu=50, dth=-2.8, ff=3.3, fx=6),
+}
+WR = {  # id: (Name, Höhe, Grenzwerte oder None)
+    'balzers-oksaboda': ('Balzers Oksaboda', 520, WRC['BAL']),
+    'balzers-maels': ('Balzers Mäls', 470, WRC['BAL']),
+    'triesen-langgasse': ('Triesen Langgasse', 530, WRC['TRI']),
+    'triesenberg': ('Triesenberg', 1040, WRC['TRB']),
+    'vaduz-landes-gymn': ('Vaduz Landes-Gymn.', 460, WRC['VAD']),
+    'mauren': ('Mauren', 450, WRC['MAU']),
+    'gamprin': ('Gamprin', 470, WRC['VAD']),
+    'ruggell': ('Ruggell', 433, WRC['RUG']),
+    'schellenberg': ('Schellenberg', 610, None),
+}
+LEAD = ['VAD', 'balzers-oksaboda']
+GUE_SEC = (90, 240)
+
+
+# ---- Einlesen ----
+def parse_csv(path):
+    """MeteoSchweiz-«now»-Datei oder Wetterring-Datei (gleiches Format) -> {t: Zeile}"""
+    try:
+        with open(path, encoding='utf-8') as f:
+            lines = f.read().strip().splitlines()
+    except OSError:
+        return {}
+    if not lines:
+        return {}
+    head = [h.strip() for h in lines[0].split(';')]
+    col = {k: (head.index(c) if c in head else -1) for k, c in
+           dict(T='tre200s0', U='ure200s0', P='prestas0', FF='fkl010z0', FX='fkl010z1', DD='dkl010z0',
+                FI='wcc006s0', R='rre150z0', Q='pp0qffs0').items()}
+    out = {}
+    for line in lines[1:]:
+        c = line.split(';')
+        m = re.match(r'(\d+)\.(\d+)\.(\d+) (\d+):(\d+)', c[1] if len(c) > 1 else '')
+        if not m:
+            continue
+        t = calendar.timegm((int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), 0))
+        r = {'t': t}
+        for k, i in col.items():
+            v = c[i].strip() if 0 <= i < len(c) else ''
+            try:
+                r[k] = float(v) if v != '' else None
+            except ValueError:
+                r[k] = None
+        out[t] = r
+    return out
+
+
+def smn_path(d, a):
+    a = a.lower()
+    return os.path.join(d, 'smn-data', a, 'ogd-smn_%s_t_now.csv' % a)
+
+
+# ---- Föhnindex (gleich wie im FI-Block von foehn-live.html) ----
+def theta(T, p):
+    if T is None or p is None or p <= 0:
+        return None
+    return (T + 273.15) * (1000 / p) ** 0.286
+
+
+def in_sector(d, s):
+    if d is None:
+        return False
+    return s[0] <= d <= s[1] if s[0] <= s[1] else (d >= s[0] or d <= s[1])
+
+
+def ang_diff(a, b):
+    return abs(((a - b) % 360 + 540) % 360 - 180)
+
+
+def js_round(x):
+    return math.floor(x + 0.5)
+
+
+def fill_gaps(rows, keys):
+    last, out = {}, []
+    for r in rows:
+        o = dict(r)
+        for k in keys:
+            if o.get(k) is not None:
+                last[k] = (o[k], o['t'])
+            elif k in last and o['t'] - last[k][1] <= 3 * TEN:
+                o[k] = last[k][0]
+        out.append(o)
+    return out
+
+
+def gue_hourly(rows):
+    g = fill_gaps(rows, ['T', 'P', 'FF', 'DD'])
+    by = {r['t']: r for r in g}
+    out = {}
+    for r in g:
+        sT = nT = sP = nP = u = v = nd = 0
+        for k in range(6):
+            q = by.get(r['t'] - k * TEN)
+            if not q:
+                continue
+            if q.get('T') is not None:
+                sT += q['T']; nT += 1
+            if q.get('P') is not None:
+                sP += q['P']; nP += 1
+            if q.get('DD') is not None:
+                w = q['FF'] if (q.get('FF') or 0) > 0 else 0.1
+                a = math.radians(q['DD'])
+                u += w * math.sin(a); v += w * math.cos(a); nd += 1
+        out[r['t']] = {'th': theta(sT / nT, sP / nP) if nT >= 4 and nP >= 4 else None,
+                       'dd': (math.degrees(math.atan2(u, v)) + 360) % 360 if nd >= 4 else None}
+    return out
+
+
+def gue_at(gue, t):
+    for k in range(4):
+        g = gue.get(t - k * TEN)
+        if g and g['th'] is not None and g['dd'] is not None:
+            return g
+    return {'th': None, 'dd': None}
+
+
+def foehn_index(rows, gue, th):
+    """Dürr (2008) -> {t: 0/1/2/None}"""
+    out, on = {}, False
+    for r in fill_gaps(rows, ['T', 'U', 'P', 'FF', 'FX', 'DD']):
+        g = gue_at(gue, r['t'])
+        tv = theta(r['T'], r['P'])
+        dth = tv - g['th'] if tv is not None and g['th'] is not None else None
+        if dth is None or r['U'] is None or r['DD'] is None or g['dd'] is None or (not on and r['FF'] is None and r['FX'] is None):
+            on = False
+            out[r['t']] = None
+            continue
+        cont = in_sector(g['dd'], GUE_SEC) and dth >= th['dth'] and r['U'] <= th['uu'] and in_sector(r['DD'], th['sec'])
+        wind = (r['FF'] is not None and r['FF'] >= th['ff']) or (r['FX'] is not None and r['FX'] >= th['fx'])
+        on = cont if on else (cont and wind)
+        if on:
+            F = dth + r['FF'] - 3 / 80 * ang_diff(r['DD'], th['ddm']) if r['FF'] is not None else None
+            out[r['t']] = 1 if F is None else (2 if F >= 2 else 1)
+        else:
+            out[r['t']] = 0
+    return out
+
+
+def qfe_from_qff(Q, T, h):
+    if Q is None or T is None:
+        return None
+    return Q * (1 - 0.0065 * h / (T + 0.0065 * h + 273.15)) ** 5.255
+
+
+def foehn_index_wr(rows, gue, w, h):
+    """Wetterring (Notebook foehn_projekt_hourly_data, gleitend alle 10 Minuten) -> {t: 0/1/2/None}"""
+    r2 = fill_gaps(rows, ['T', 'U', 'P', 'Q', 'FF', 'FX', 'DD'])
+    corr = (460 - h) / 1000 * 2
+    fx_at = {r['t']: r['FX'] for r in r2}
+    by, res_list = {}, []
+    for r in r2:
+        fg = None
+        for k in range(6):
+            v = fx_at.get(r['t'] - k * TEN)
+            if v is not None and (fg is None or v > fg):
+                fg = v
+        g = gue_at(gue, r['t'])
+        p = qfe_from_qff(r['Q'], r['T'], h) if r['Q'] is not None else r['P']
+        tv = theta(r['T'], p)
+        dth = js_round(tv * 10) / 10 + corr - g['th'] if tv is not None and g['th'] is not None else None
+        res = {'t': r['t'], 'on': False, 'valid': False, 'idx': None}
+        by[r['t']] = res
+        res_list.append(res)
+        if dth is None or r['U'] is None or r['DD'] is None or g['dd'] is None:
+            continue
+        cont = (90 < g['dd'] <= 240) and dth >= w['dth'] and r['U'] <= w['uu'] and (w['sec'][0] < r['DD'] <= w['sec'][1])
+        wind = (r['FF'] is not None and r['FF'] >= w['ff']) or (fg is not None and fg >= w['fx'])
+        res.update(cont=cont, onset=cont and wind, on=cont and wind, valid=True,
+                   F=dth + r['FF'] - 3 / 80 * abs(r['DD'] - w['ddm']) if r['FF'] is not None else None)
+    for res in res_list:
+        if not res['valid']:
+            continue
+        a, b = by.get(res['t'] - H), by.get(res['t'] - 2 * H)
+        if not res['on'] and ((a and a['on']) or (b and b['on'])) and (res['cont'] or (a and a.get('cont'))):
+            res['on'] = True
+        res['idx'] = (2 if res['F'] is not None and res['F'] >= 2 else 1) if res['on'] else 0
+    return {r['t']: r['idx'] for r in res_list}
+
+
+# ---- Kennzahlen eines Falles ----
+def new_stats():
+    return {'st': {}, 'gust': None, 'dp': None, 'vad': {'tmax': None, 'umin': None, 'rr': 0.0},
+            'bal_rr': 0.0, 'n': 0}
+
+
+def mx(a, b):
+    return b if a is None or (b is not None and b > a) else a
+
+
+def mn(a, b):
+    return b if a is None or (b is not None and b < a) else a
+
+
+def add_slot(S, t, data, idx):
+    """Messwerte zum Zeitpunkt t in die Kennzahlen S aufnehmen."""
+    S['n'] += 1
+    for sid, (name, net) in STNAMES.items():
+        r = data.get(sid, {}).get(t)
+        i = idx.get(sid, {}).get(t)
+        if r is None and i is None:
+            continue
+        s = S['st'].setdefault(sid, {'name': name, 'netz': net, 'f': 0, 'm': 0, 'fx': None, 'fxt': None, 'ff': None})
+        if i == 2:
+            s['f'] += 1
+        elif i == 1:
+            s['m'] += 1
+        if r:
+            if r.get('FX') is not None and (s['fx'] is None or r['FX'] > s['fx']):
+                s['fx'], s['fxt'] = r['FX'], t
+            s['ff'] = mx(s['ff'], r.get('FF'))
+            if r.get('FX') is not None and (S['gust'] is None or r['FX'] > S['gust'][0]):
+                S['gust'] = [r['FX'], sid, t]
+    lug = data.get('LUG', {}).get(t)
+    zrh = data.get('SMA', {}).get(t) or data.get('KLO', {}).get(t)
+    if lug and zrh and lug.get('Q') is not None and zrh.get('Q') is not None:
+        S['dp'] = mx(S['dp'], round(lug['Q'] - zrh['Q'], 1))
+    v = data.get('VAD', {}).get(t)
+    if v:
+        S['vad']['tmax'] = mx(S['vad']['tmax'], v.get('T'))
+        S['vad']['umin'] = mn(S['vad']['umin'], v.get('U'))
+        S['vad']['rr'] += v.get('R') or 0
+    b = data.get('balzers-oksaboda', {}).get(t)
+    if b:
+        S['bal_rr'] += b.get('R') or 0
+
+
+def merge(A, B):
+    A['n'] += B['n']
+    for sid, s in B['st'].items():
+        a = A['st'].setdefault(sid, dict(s, f=0, m=0, fx=None, fxt=None, ff=None))
+        a['f'] += s['f']; a['m'] += s['m']; a['ff'] = mx(a['ff'], s['ff'])
+        if s['fx'] is not None and (a['fx'] is None or s['fx'] > a['fx']):
+            a['fx'], a['fxt'] = s['fx'], s['fxt']
+    if B['gust'] and (not A['gust'] or B['gust'][0] > A['gust'][0]):
+        A['gust'] = B['gust']
+    A['dp'] = mx(A['dp'], B['dp'])
+    A['vad']['tmax'] = mx(A['vad']['tmax'], B['vad']['tmax'])
+    A['vad']['umin'] = mn(A['vad']['umin'], B['vad']['umin'])
+    A['vad']['rr'] += B['vad']['rr']
+    A['bal_rr'] += B['bal_rr']
+
+
+def iso(t):
+    return time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime(t))
+
+
+def kmh(ms):
+    return None if ms is None else round(ms * 3.6)
+
+
+def summary(case, end=None):
+    """Fall für die Liste aufbereiten (Zeiten UTC)."""
+    S = case['stats']
+    last = case['last_on'] + TEN
+    st = []
+    for sid, s in S['st'].items():
+        if s['f'] == 0 and s['m'] == 0 and s['fx'] is None:
+            continue
+        st.append({'id': sid, 'name': s['name'], 'netz': s['netz'], 'foehn_h': round(s['f'] / 6, 1),
+                   'mischluft_h': round(s['m'] / 6, 1), 'boe_kmh': kmh(s['fx']),
+                   'boe_zeit': iso(s['fxt']) if s['fxt'] else None, 'mittel_kmh': kmh(s['ff'])})
+    st.sort(key=lambda x: (-x['foehn_h'], -(x['boe_kmh'] or 0)))
+    g = S['gust']
+    return {
+        'id': iso(case['start']),
+        'beginn': iso(case['start']),
+        'ende': iso(last) if end else None,
+        'dauer_h': round((last - case['start']) / H, 1),
+        'beginn_unsicher': case.get('unsure', False),
+        'spitzenboe': {'kmh': kmh(g[0]), 'station': STNAMES[g[1]][0], 'zeit': iso(g[2])} if g else None,
+        'dp_max_hpa': S['dp'],
+        'vaduz': {'tmax': S['vad']['tmax'], 'umin': S['vad']['umin'], 'regen_mm': round(S['vad']['rr'], 1)},
+        'balzers_oksaboda_regen_mm': round(S['bal_rr'], 1),
+        'stationen': st,
+    }
+
+
+STNAMES = {**{a: (n, 'MeteoSchweiz') for a, (n, _) in SMN.items()},
+           **{i: (n, 'Wetterring') for i, (n, _, _) in WR.items()}}
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save_json(path, obj):
+    d = os.path.dirname(path)
+    if d:
+        os.makedirs(d, exist_ok=True)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    os.replace(tmp, path)
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Föhnfälle aufzeichnen')
+    ap.add_argument('--daten', default='site')
+    ap.add_argument('--liste', default='faelle/foehnfaelle.json')
+    ap.add_argument('--zustand', default='site/wetterring-data/_fall.json')
+    a = ap.parse_args()
+
+    data = {}
+    for ab in list(SMN) + ['GUE', 'LUG', 'SMA', 'KLO']:
+        data[ab] = parse_csv(smn_path(a.daten, ab))
+    for sid in WR:
+        data[sid] = parse_csv(os.path.join(a.daten, 'wetterring-data', sid + '.csv'))
+    gue = gue_hourly([data['GUE'][t] for t in sorted(data['GUE'])])
+    idx = {}
+    for ab, (_, th) in SMN.items():
+        rows = [data[ab][t] for t in sorted(data[ab])]
+        calc = foehn_index(rows, gue, th) if th else {}
+        # offizieller MeteoSchweiz-Wert, wenn vorhanden, sonst eigene Berechnung
+        idx[ab] = {r['t']: (int(r['FI']) if r.get('FI') is not None else calc.get(r['t'])) for r in rows}
+    for sid, (_, h, w) in WR.items():
+        rows = [data[sid][t] for t in sorted(data[sid])]
+        idx[sid] = foehn_index_wr(rows, gue, w, h) if w and rows else {}
+
+    # bis wohin auswerten: letzter Vaduz-Wert (MeteoSchweiz liefert verzögert), sonst letzter Oksaboda-Wert
+    vad_t = [t for t, v in idx['VAD'].items() if v is not None]
+    bal_t = [t for t, v in idx['balzers-oksaboda'].items() if v is not None]
+    if not vad_t and not bal_t:
+        print('Föhnfälle: keine Daten der Leitstationen')
+        return 0
+    t_end = max(vad_t) if vad_t and (not bal_t or max(bal_t) - max(vad_t) < 3 * H) else max(bal_t)
+    all_t = [t for ab in LEAD for t in idx[ab]]
+    t_first = min(all_t)
+
+    Z = load_json(a.zustand, {})
+    liste = load_json(a.liste, [])
+    first_run = 'last' not in Z
+    t = max(t_first, Z['last'] + TEN) if not first_run else t_first
+    t = t // TEN * TEN
+    case, cand, tail = Z.get('case'), Z.get('cand', []), Z.get('tail')
+    closed = []
+    while t <= t_end:
+        on = any(idx[ab].get(t) == 2 for ab in LEAD)
+        slot = new_stats()
+        add_slot(slot, t, data, idx)
+        if on:
+            if case:
+                if tail:
+                    merge(case['stats'], tail)
+                    tail = None
+                merge(case['stats'], slot)
+                case['last_on'] = t
+            else:
+                if cand and cand[-1]['t'] != t - TEN:
+                    cand = []
+                cand.append({'t': t, 's': slot})
+                if len(cand) >= START_SLOTS:
+                    case = {'start': cand[0]['t'], 'last_on': t, 'stats': new_stats(),
+                            'unsure': first_run and cand[0]['t'] == t_first}
+                    for c in cand:
+                        merge(case['stats'], c['s'])
+                    cand = []
+        else:
+            cand = []
+            if case:
+                if tail is None:
+                    tail = new_stats()
+                merge(tail, slot)
+                if t - case['last_on'] >= END_GAP:
+                    closed.append(summary(case, end=True))
+                    case, tail = None, None
+        t += TEN
+    Z = {'last': t_end, 'case': case, 'cand': cand, 'tail': tail, 'stand': iso(t_end),
+         'laufend': summary(case) if case else None}
+    save_json(a.zustand, Z)
+    if closed:
+        ids = {c['id'] for c in liste}
+        liste = [c for c in liste] + [c for c in closed if c['id'] not in ids]
+        liste.sort(key=lambda c: c['beginn'], reverse=True)
+        save_json(a.liste, liste)
+    print('Föhnfälle: ausgewertet bis %s UTC, %s, %d neu abgeschlossen, %d in der Liste'
+          % (iso(t_end), 'Föhnfall läuft seit ' + iso(case['start']) if case else 'kein laufender Fall',
+             len(closed), len(liste)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
