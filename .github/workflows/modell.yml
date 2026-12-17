@@ -1,15 +1,14 @@
 # Alle 3 Stunden: ICON-CH1 auswerten (Höhenwind über Balzers und Querschnitt Lugano–Bodensee).
-# ICON-CH1 rechnet alle 3 Stunden; ein Lauf ist etwa 2 Stunden nach dem Start verfügbar.
-# Das Ergebnis wird zwischengespeichert und beim nächsten 10-Minuten-Lauf veröffentlicht.
+# Start um 03:10, 06:10, 09:10 … Uhr Winterzeit (02:10, 05:10 … UTC; in der Sommerzeit eine Stunde später).
+# ICON-CH1 rechnet alle 3 Stunden, ein Lauf ist etwa 2 Stunden nach seinem Start verfügbar; ausgewertet wird der neueste.
+# Die Auswertung dauert rund 50 Minuten. Änderungen an Skripten oder Seite lösen keine neue Modellrechnung aus;
+# die Seite nimmt immer die zuletzt gerechneten Modelldaten aus dem Zwischenspeicher.
 name: Modell ICON-CH1
 
 on:
   schedule:
-    - cron: '20 2-23/3 * * *'
+    - cron: '10 2-23/3 * * *'
   workflow_dispatch:
-  push:                     # nach Änderungen am Modellskript sofort neu rechnen
-    branches: [main]
-    paths: ['icon_foehn_profile.py', '.github/workflows/modell.yml']
 
 permissions:
   contents: read
@@ -22,7 +21,7 @@ concurrency:
 jobs:
   modell:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
