@@ -1496,7 +1496,11 @@ function ftObserved() {
     return any;
   };
   const dps = new Map(dpSeries().map(p => [p.t, p.v]));
-  const t1 = Math.floor(NOW() / TEN) * TEN, out = [];
+  // «Jetzt» ist der neueste 10-Minuten-Termin, den MeteoSchweiz für Vaduz bzw. Chur schon geliefert hat
+  // (die Dateien kommen 10–30 Minuten verzögert); alle Grössen stammen von diesem einen Termin.
+  let tLast = null;
+  for (const a of CFG.ft.foehnAt) { const s = smn.get(a); if (s && s.rows.length) tLast = Math.max(tLast ?? 0, s.rows[s.rows.length - 1].t); }
+  const t1 = Math.min(Math.floor(NOW() / TEN) * TEN, tLast ?? Infinity), out = [];
   for (let t = t1 - 864e5 + TEN; t <= t1; t += TEN) {
     const up = upper(t), x = { foehn: foehn(t), dir: up && up.dir, sp: up && up.sp, src: up && up.src,
       south: maxOf(CFG.ft.south.map(a => rate(a, t))), crestN: maxOf(CFG.ft.crestN.map(a => rate(a, t))),
