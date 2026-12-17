@@ -16,9 +16,8 @@ jobs:
           b = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'wetterring.li foehn-monitor'}), timeout=60).read().decode('utf-8','replace')
           b = b.replace(tok, 'KENNUNG')
           print('LAENGE', len(b))
-          i = b.find('mbchartparms')
-          print('MB', repr(b[i-200:i+2500]))
-          j = b.find('"dataProvider"'); print('DPQ', repr(b[j-300:j+1500]) if j>=0 else 'keins')
-          for kw in ['wind0','th0','dataSets','fieldMappings','"time"','epoch']:
-              k=b.find(kw); print('==', kw, b.count(kw), repr(b[max(0,k-150):k+400]) if k>=0 else '')
+          import re as R
+          for m in R.finditer(r'var (mb\w+)\s*=', b): print('VAR', m.group(1), repr(b[m.start():m.start()+300]))
+          k=b.find('mbdata1'); print('D1', repr(b[k:k+1500]))
+          k=b.rfind('{"date"'); print('LAST', repr(b[k-600:k+300]))
           PY
