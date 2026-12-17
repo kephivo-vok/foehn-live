@@ -1124,7 +1124,7 @@ function outlookFrom(an, times, ref, where) {
 /* Ausblick je Station aus ICON-CH1, für alle Stationen gleich (auch Balzers und der Ausblick oben):
    die nächste Säule des Querschnitts Lugano–Bodensee (höchstens 7 km entfernt), bevorzugt eine Säule, deren Modellboden
    auf Stationshöhe liegt (Talboden statt Hang). Föhn an der Station: Südwind (Sektor wie oben, mindestens 18 km/h)
-   in der untersten Modellschicht über Stationshöhe (bis 300 m darüber); Mächtigkeit wie beim Höhenprofil. */
+   in der untersten Modellschicht auf Stationshöhe (Schichten alle 200 m); Mächtigkeit wie beim Höhenprofil. */
 const stOutCache = new Map();
 function stationOutlook(lat, lon, alt, name) {
   if (!SEC || !SEC.points || !SEC.times || !SEC.times.length) return null;
@@ -1143,7 +1143,7 @@ function stationOutlook(lat, lon, alt, name) {
         const sp = Math.hypot(u, v); lv.push({ h: H[j], south: inSecP(uvDir(u, v)) && sp >= P.minSpeed });
       }
       if (!lv.length) return { cat: null };
-      const near = lv.filter(l => l.h <= base + P.groundLayer + 1), b0 = near.length ? near : [lv[0]];
+      const b0 = [lv[0]];                                     // unterste Modellschicht auf Stationshöhe
       if (!b0.some(l => l.south)) return { cat: lv.some(l => l.h >= 1000 && l.south) ? 1 : 0 };
       let top = null, gap = 0; for (let i = lv.findIndex(l => l.south); i < lv.length; i++) { if (lv[i].south) { top = lv[i].h; gap = 0; } else if (++gap > 1) break; }
       return { cat: top < P.deepTop ? 2 : 3, top };
