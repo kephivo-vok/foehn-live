@@ -54,7 +54,7 @@ jobs:
         run: python3 foehn_update.py --out site || echo "Einige Quellen waren nicht erreichbar."
 
       - name: Föhnfälle aufzeichnen
-        run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json || echo "Föhnfälle: Auswertung fehlgeschlagen."
+        run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json || echo "Auswertung der Föhnfälle fehlgeschlagen."
 
       - name: Abgeschlossene Föhnfälle im Repository speichern
         run: |
