@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: '20 2-23/3 * * *'
   workflow_dispatch:
+  push:                     # nach Änderungen am Modellskript sofort neu rechnen
+    branches: [main]
+    paths: ['icon_foehn_profile.py', '.github/workflows/modell.yml']
 
 permissions:
   contents: read
