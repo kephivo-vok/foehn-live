@@ -6,7 +6,7 @@ Diese Ablage betreibt die Föhn-Seite von wetterring.li zum Testen auf GitHub, o
   und veröffentlicht die Seite neu (Workflow «Messdaten und Seite»)
 - **alle 3 Stunden** wertet `icon_foehn_profile.py` das Modell ICON-CH1 aus (Workflow «Modell ICON-CH1»)
 
-Die Seite ist danach erreichbar unter `https://BENUTZERNAME.github.io/foehn-live/`.
+Die Seite: **https://kephivo-vok.github.io/foehn-live/**
 
 ## Einmalige Einrichtung
 
