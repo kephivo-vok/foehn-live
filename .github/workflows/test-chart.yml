@@ -16,8 +16,9 @@ jobs:
           b = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'wetterring.li foehn-monitor'}), timeout=60).read().decode('utf-8','replace')
           b = b.replace(tok, 'KENNUNG')
           print('LAENGE', len(b))
-          for kw in ['dataProvider','chartData','dataLoader','valueField','categoryField','wind0','"date"','new Date','AmCharts.makeChart','graphs']:
-              i = b.find(kw); print('===', kw, b.count(kw), repr(b[max(0,i-200):i+600]) if i>=0 else '')
-          i = b.find('dataProvider')
-          if i>=0: print('DP', repr(b[i:i+3000]))
+          i = b.find('mbchartparms')
+          print('MB', repr(b[i-200:i+2500]))
+          j = b.find('"dataProvider"'); print('DPQ', repr(b[j-300:j+1500]) if j>=0 else 'keins')
+          for kw in ['wind0','th0','dataSets','fieldMappings','"time"','epoch']:
+              k=b.find(kw); print('==', kw, b.count(kw), repr(b[max(0,k-150):k+400]) if k>=0 else '')
           PY
