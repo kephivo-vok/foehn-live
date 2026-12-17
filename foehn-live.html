@@ -47,6 +47,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #lvlFc.on{color:#b3261e}
 #lvlFc small{display:block;font-weight:400;color:#5a6b7c;font-size:13px}
 #perSt{display:grid;gap:0;font-size:15px}
+.stNote{font-size:12px;color:#7a8896;margin:2px 0 8px}
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
 #perSt div>span{min-width:0}#perSt .nw{white-space:nowrap}#perSt .chip{flex-shrink:0}#perSt .fc::before{content:' · ';color:var(--mut)}#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
@@ -54,7 +55,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
-.fig{background:rgba(255,255,255,.12);border-radius:12px;padding:14px 16px}
+.fig{background:rgba(255,255,255,.12);border-radius:12px;padding:14px 16px}.fig.wide{grid-column:1/-1}
 .fig .v{font:700 clamp(30px,4vw,42px)/1 "Barlow Semi Condensed",sans-serif}
 .fig .v small{font-size:.5em;font-weight:600;margin-left:3px}
 .fig .l{font-size:14px;opacity:.92;margin-top:4px}
@@ -80,13 +81,15 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
    <div id="status">
     <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den MeteoSchweiz-Stationen</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
+    <div class="stNote">Böe: höchste Böe der letzten 10 Minuten · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
     <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
    </div>
    <div class="figs">
     <div class="fig"><div class="v" id="fGust">–</div><div class="l" id="fGustL">Stärkste Böe jetzt</div></div>
     <div class="fig"><div class="v" id="fDp">–</div><div class="l" id="fDpL">Druckdifferenz Lugano–Zürich</div></div>
     <div class="fig"><div class="v" id="fHrs">–</div><div class="l" id="fHrsL">Föhnstunden Vaduz, letzte 24 h</div></div>
-    <div class="fig"><div class="v" id="fPeak">–</div><div class="l" id="fPeakL">Spitzenböe letzte 24 h</div></div>
+    <div class="fig"><div class="v" id="fHrsB">–</div><div class="l" id="fHrsBL">Föhnstunden Balzers, letzte 24 h</div></div>
+    <div class="fig wide"><div class="v" id="fPeak">–</div><div class="l" id="fPeakL">Spitzenböe letzte 24 h</div></div>
    </div>
   </div>
   <div id="msg"></div>
@@ -147,7 +150,10 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 #secGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,270px);gap:18px;align-items:start}
 @media(max-width:900px){#secGrid{grid-template-columns:minmax(0,1fr)}}
 #bandSvg{width:100%;height:44px;display:block;cursor:pointer;touch-action:pan-y}
-#secSvg{width:100%;display:block;touch-action:pan-y}
+#secSvg{width:100%;display:block;touch-action:pan-y;cursor:grab}
+.secZoom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:14px;color:var(--mut)}
+.secZoom button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;min-height:36px}
+.secZoom button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .secBar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0}
 .secBar input[type=range]{flex:1 1 260px;min-width:0;height:44px;accent-color:var(--sky)}
 #secTime{font:600 18px "Barlow Semi Condensed",sans-serif;min-width:150px}
@@ -170,12 +176,15 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="querschnitt">
  <div class="wrap">
   <h2>Föhn im Querschnitt Lugano – Bodensee</h2>
-  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee: Die Farben zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse, Farbgrenzen = Isentropen), die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p>
+  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee: Die Farben zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
   <div class="secBar"><button type="button" id="secPlay">Abspielen</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
   <div id="secGrid">
-   <div><svg id="secSvg" role="img" aria-label="Querschnitt potenzielle Temperatur und Wind von Lugano bis zum Bodensee"></svg>
+   <div><div class="secZoom" id="secZoom"><span>Ausschnitt:</span>
+     <button type="button" data-z="all" aria-pressed="true">Lugano – Bodensee</button><button type="button" data-z="thusis">Thusis – Bodensee</button><button type="button" data-z="chur">Chur – Bodensee</button><button type="button" data-z="fl">Liechtenstein</button>
+     <button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button></div>
+    <svg id="secSvg" role="img" aria-label="Querschnitt potenzielle Temperatur und Wind von Lugano bis zum Bodensee"></svg>
     <div class="thLab" id="secScaleLab"></div><div class="thScale" id="secScale"></div>
     <div class="profLeg" id="profLeg"></div>
     <p id="secInfo"></p></div>
@@ -516,6 +525,7 @@ const GUST = [[0,'#8fb3cf','unter 20 km/h'],[20,'#e0b400','20–40 km/h'],[40,'#
 const DIRS = ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const tz = { timeZone: 'Europe/Zurich' };
 const hm = d => new Date(d).toLocaleTimeString('de-CH', { ...tz, hour: '2-digit', minute: '2-digit' });
@@ -749,6 +759,8 @@ async function loadHist() {
 function renderHero() {
   const rows = []; let best = -1, nOn = 0, nAll = 0, worst = null;
   const rank = L => L ? ['kein Föhn', 'Föhnmischluft', 'Föhn', 'Föhnsturm', 'orkanartiger Föhn'].indexOf(L.t) : -1;
+  // Böenspitze der letzten 10 Minuten und Zeit der Messung (bei Wetterring-Minutenwerten: gleitende 10 Minuten)
+  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? ` · <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g} · <span class="nw">${hm(n.L.t)}</span>`; };
   const hourGust = abbr => { const s = smn.get(abbr); if (!s) return null; let g = null; for (const r of s.rows) if (r.t > NOW() - 36e5 && r.FX != null) g = Math.max(g ?? 0, r.FX * 3.6); const lv = wrLive(abbr); if (lv && lv.FG != null) g = Math.max(g ?? 0, lv.FG * 3.6); return g; };
   for (const m of SMN.filter(m => !m.mountain && !m.aux)) {
     const n = smnNow(m.abbr), v = n.off ? n.off.FI : n.calc ? n.calc.idx : null;
@@ -757,7 +769,7 @@ function renderHero() {
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${hourGust(m.abbr) != null ? ` · <span class="nw">Böe ${r0(hourGust(m.abbr))} km/h</span>` : ''}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -766,7 +778,7 @@ function renderHero() {
   if (ok.calc && ok.fresh) {
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${okG != null ? ` · <span class="nw">Böe ${r0(okG)} km/h</span>` : ''}${fcSpan(outlookShort(so, measuredSmn('balzers-oksaboda')), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(outlookShort(so, measuredSmn('balzers-oksaboda')), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
@@ -807,6 +819,12 @@ function renderHero() {
     const src = off.length ? off.map(r => r.FI) : calc.map(r => r.idx);
     $('#fHrs').innerHTML = (src.filter(v => v > 0).length / 6).toFixed(1).replace('.', ',') + '<small>h</small>';
     $('#fHrsL').textContent = `Föhnstunden Vaduz, letzte 24 h (${off.length ? 'MeteoSchweiz' : 'berechnet'})`;
+  }
+  const bal = smn.get('balzers-oksaboda');
+  if (bal && bal.fi && bal.fi.length) {
+    const b = bal.fi.filter(r => r.t > t0 && r.idx != null), cover = b.length / 144;
+    $('#fHrsB').innerHTML = (b.filter(r => r.idx > 0).length / 6).toFixed(1).replace('.', ',') + '<small>h</small>';
+    $('#fHrsBL').textContent = `Föhnstunden Balzers Oksaboda, letzte 24 h (Wetterring${cover < .9 ? `, Daten für ${r0(cover * 24)} h` : ''})`;
   }
   let pk = null;
   for (const m of SMN.filter(m => !m.aux && !m.mountain)) for (const r of (smn.get(m.abbr) || { rows: [] }).rows) if (r.t > t0 && r.FX != null && (!pk || r.FX > pk.v)) pk = { v: r.FX, t: r.t, n: m.name };
@@ -1259,7 +1277,43 @@ function renderCombined() { renderProfile(); renderSection(); }
 const dayHm = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 /* ===================== Querschnitt und gemessenes θ-Profil ===================== */
-let SEC = null, secTimer = null, secErr = null;
+let SEC = null, secTimer = null, secErr = null, secView = null, secGeom = null;
+// Ausschnitte des Querschnitts (Kilometer entlang des Schnitts, aus den Ortsnamen der Modellsäulen)
+const secD = (name, dflt) => { const q = SEC && SEC.points.find(p => p.name === name); return q ? q.d : dflt; };
+const SEC_ZOOM = {
+  all: () => ({ a: SEC.points[0].d, b: SEC.points[SEC.points.length - 1].d }),
+  thusis: () => ({ a: secD('Thusis', 95) - 4, b: SEC.points[SEC.points.length - 1].d }),
+  chur: () => ({ a: secD('Chur', 115) - 6, b: SEC.points[SEC.points.length - 1].d }),
+  fl: () => ({ a: secD('Bad Ragaz', 130) - 6, b: secD('Oberriet', 165) + 4 }),
+};
+function secZoomBy(f, cx) {
+  if (!SEC || !secGeom) return;
+  const { d0, d1, D0, D1 } = secGeom, c = cx ?? (d0 + d1) / 2;
+  let w = Math.max(12, Math.min(D1 - D0, (d1 - d0) * f)), a = c - (c - d0) * w / (d1 - d0);
+  a = Math.max(D0, Math.min(D1 - w, a)); secView = { a, b: a + w }; renderSection();
+}
+function initSecZoom() {
+  $('#secZoom').addEventListener('click', e => {
+    const z = e.target.closest('button'); if (!z || !SEC) return;
+    if (z.dataset.z === 'in') return secZoomBy(.6); if (z.dataset.z === 'out') return secZoomBy(1 / .6);
+    secView = SEC_ZOOM[z.dataset.z](); renderSection();
+  });
+  // Verschieben mit Maus oder Finger (waagrecht), Zoomen mit Mausrad bei gedrückter Ctrl-Taste
+  const svg = $('#secSvg'); let drag = null;
+  svg.addEventListener('pointerdown', e => { if (!secGeom) return; drag = { x: e.clientX, a: secGeom.d0, b: secGeom.d1 }; svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointermove', e => {
+    if (!drag || !secGeom) return; const r = svg.getBoundingClientRect(), k = (drag.b - drag.a) / (secGeom.pw * r.width / (svg.viewBox.baseVal.width || r.width));
+    let a = drag.a - (e.clientX - drag.x) * k; a = Math.max(secGeom.D0, Math.min(secGeom.D1 - (drag.b - drag.a), a));
+    if (Math.abs(a - secGeom.d0) > .3) { secView = { a, b: a + drag.b - drag.a }; renderSection(); }
+  });
+  const end = () => { drag = null; svg.style.cursor = ''; };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.addEventListener('wheel', e => {
+    if (!e.ctrlKey || !secGeom) return; e.preventDefault();
+    const r = svg.getBoundingClientRect(), sx = (svg.viewBox.baseVal.width || r.width) / r.width, x = (e.clientX - r.left) * sx;
+    secZoomBy(e.deltaY > 0 ? 1.25 : .8, secGeom.d0 + (x - secGeom.pl) / secGeom.pw * (secGeom.d1 - secGeom.d0));
+  }, { passive: false });
+}
 async function loadSection() {
   try { SEC = JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
 }
@@ -1277,42 +1331,104 @@ function renderSection() {
   lo = Math.floor(lo - 273.15); hi = Math.ceil(hi - 273.15);
   const band = v => (Math.floor(v - 273.15) + .5 - lo) / Math.max(1, hi - lo);
   const svg = $('#secSvg'), W = svg.clientWidth || 900, H = W < 600 ? 300 : 400, pl = 40, pr = 8, pt = 22, pb = 26;
-  const d0 = Pn[0].d, d1 = Pn[Pn.length - 1].d, X = d => pl + (d - d0) / (d1 - d0) * (W - pl - pr), Y = h => pt + (6000 - h) / 6000 * (H - pt - pb);
+  const D0 = Pn[0].d, D1 = Pn[Pn.length - 1].d;
+  if (!secView || secView.b - secView.a < 5) secView = { a: D0, b: D1 };
+  const d0 = Math.max(D0, secView.a), d1 = Math.min(D1, secView.b);
+  // Höhe der Darstellung: so tief, dass das Gelände im Ausschnitt und 2500 m darüber Platz haben (3000 bis 6000 m)
+  let gMax = 0; for (const q of Pn) if (q.d >= d0 - 3 && q.d <= d1 + 3) gMax = Math.max(gMax, q.ground);
+  const top = Math.max(3000, Math.min(6000, Math.ceil((gMax + 2500) / 1000) * 1000));
+  const pw = W - pl - pr, ph = H - pt - pb;
+  const X = d => pl + (d - d0) / (d1 - d0) * pw, Y = h => pt + (top - h) / top * ph;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
-  let o = '';
-  for (let i = 0; i < Pn.length; i++) {
-    const xa = X(i ? (Pn[i - 1].d + Pn[i].d) / 2 : Pn[i].d), xb = X(i < Pn.length - 1 ? (Pn[i].d + Pn[i + 1].d) / 2 : Pn[i].d);
-    let first = true;
-    for (let j = 0; j < Hs.length; j++) {
-      const v = SEC.theta[k][i][j]; if (v == null) continue;
-      const yb = first ? Y(Math.min(Pn[i].ground, Hs[j] - dh / 2)) : Y(Hs[j] - dh / 2); first = false;   // unterste Zelle bis zum Gelände
-      o += `<rect x="${xa.toFixed(1)}" y="${Y(Hs[j] + dh / 2).toFixed(1)}" width="${(xb - xa + .6).toFixed(1)}" height="${(yb - Y(Hs[j] + dh / 2) + .6).toFixed(1)}" fill="${thColor(band(v))}"/>`;
+  const T = SEC.theta[k], nH = Hs.length, h0 = Hs[0];
+  // Säule i auf Höhe h (K), unterste gültige Schicht reicht bis zum Gelände
+  const colVal = (i, h) => {
+    const col = T[i]; let j = (h - h0) / dh; if (j < 0) j = 0; if (j > nH - 1) j = nH - 1;
+    const j0 = Math.floor(j), j1 = Math.min(nH - 1, j0 + 1), f = j - j0;
+    let a = col[j0], b = col[j1];
+    if (a == null && b == null) { for (let q = j1; q < nH; q++) if (col[q] != null) return col[q]; return null; }
+    if (a == null) return b; if (b == null) return a; return a + (b - a) * f;
+  };
+  const segAt = d => { let lo2 = 0, hi2 = Pn.length - 1; while (hi2 - lo2 > 1) { const m = (lo2 + hi2) >> 1; if (Pn[m].d <= d) lo2 = m; else hi2 = m; } const f = (d - Pn[lo2].d) / ((Pn[hi2].d - Pn[lo2].d) || 1); return [lo2, hi2, Math.max(0, Math.min(1, f))]; };
+  const groundAt = d => { const [i0, i1, f] = segAt(d); return Pn[i0].ground + (Pn[i1].ground - Pn[i0].ground) * f; };
+  const valAt = (d, h) => { const [i0, i1, f] = segAt(d); const a = colVal(i0, h), b = colVal(i1, h); return a == null ? b : b == null ? a : a + (b - a) * f; };
+  // Bild: jeder Bildpunkt bilinear interpoliert, Farben in 1-K-Bändern (Bandgrenzen = Isentropen)
+  const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(1, Math.round(pw * dpr)), chh = Math.max(1, Math.round(ph * dpr));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = img.data;
+  const pal = new Map(), rgb = v => { const key = Math.floor(v - 273.15); let c = pal.get(key); if (!c) { const hx = thColor(band(v)); c = [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16)); pal.set(key, c); } return c; };
+  const colIdx = Array.from({ length: cw }, (_, x) => segAt(d0 + (x + .5) / cw * (d1 - d0)));
+  const gnd = colIdx.map(([i0, i1, f]) => Pn[i0].ground + (Pn[i1].ground - Pn[i0].ground) * f);
+  for (let y = 0; y < chh; y++) {
+    const h = top - (y + .5) / chh * top;
+    for (let x = 0; x < cw; x++) {
+      if (h < gnd[x]) continue;
+      const [i0, i1, f] = colIdx[x], a = colVal(i0, h), b = colVal(i1, h), v = a == null ? b : b == null ? a : a + (b - a) * f;
+      if (v == null) continue;
+      const c = rgb(v), o4 = (y * cw + x) * 4; px[o4] = c[0]; px[o4 + 1] = c[1]; px[o4 + 2] = c[2]; px[o4 + 3] = 255;
     }
   }
+  ctx.putImageData(img, 0, 0);
+  let o = `<defs><clipPath id="secClip"><rect x="${pl}" y="${pt}" width="${pw}" height="${ph}"/></clipPath></defs><g clip-path="url(#secClip)">`;
+  o += `<image href="${cv.toDataURL()}" x="${pl}" y="${pt}" width="${pw}" height="${ph}" preserveAspectRatio="none"/>`;
+  // Isolinien der potenziellen Temperatur alle 2 K, beschriftet (Marching Squares auf einem 4-px-Raster)
+  const st4 = 4, nx = Math.ceil(pw / st4) + 1, ny = Math.ceil(ph / st4) + 1, G = [];
+  for (let yy = 0; yy < ny; yy++) { const h = top - Math.min(ph, yy * st4) / ph * top, row = []; for (let xx = 0; xx < nx; xx++) { const d = d0 + Math.min(pw, xx * st4) / pw * (d1 - d0); row.push(h < groundAt(d) ? null : valAt(d, h)); } G.push(row); }
+  const lab = [], iBal = Pn.reduce((b, q, i) => Math.abs(q.lat - 47.066) + Math.abs(q.lon - 9.503) < Math.abs(Pn[b].lat - 47.066) + Math.abs(Pn[b].lon - 9.503) ? i : b, 0);
+  const xBal = Pn[iBal].d >= d0 && Pn[iBal].d <= d1 ? X(Pn[iBal].d) : null;
+  for (let L = Math.ceil((lo + 273.15) / 2) * 2; L <= hi + 273.15; L += 2) {
+    let path = ''; const mids = [];
+    for (let yy = 0; yy < ny - 1; yy++) for (let xx = 0; xx < nx - 1; xx++) {
+      const a = G[yy][xx], b = G[yy][xx + 1], c = G[yy + 1][xx + 1], e = G[yy + 1][xx];
+      if (a == null || b == null || c == null || e == null) continue;
+      const idx = (a > L) | (b > L) << 1 | (c > L) << 2 | (e > L) << 3; if (idx === 0 || idx === 15) continue;
+      const x0 = pl + xx * st4, y0 = pt + yy * st4, t = (p, q) => (L - p) / (q - p);
+      const pT = [x0 + t(a, b) * st4, y0], pR = [x0 + st4, y0 + t(b, c) * st4], pB = [x0 + t(e, c) * st4, y0 + st4], pL = [x0, y0 + t(a, e) * st4];
+      const E = { 1: [pL, pT], 2: [pT, pR], 3: [pL, pR], 4: [pR, pB], 5: [pL, pT, pR, pB], 6: [pT, pB], 7: [pL, pB], 8: [pB, pL], 9: [pT, pB], 10: [pT, pR, pB, pL], 11: [pR, pB], 12: [pR, pL], 13: [pT, pR], 14: [pL, pT] }[idx];
+      for (let q = 0; q < E.length; q += 2) { path += `M${E[q][0].toFixed(1)},${E[q][1].toFixed(1)}L${E[q + 1][0].toFixed(1)},${E[q + 1][1].toFixed(1)}`; if (Math.abs(E[q][1] - E[q + 1][1]) < 2.5) mids.push([(E[q][0] + E[q + 1][0]) / 2, (E[q][1] + E[q + 1][1]) / 2]); }
+    }
+    if (!path) continue;
+    o += `<path d="${path}" stroke="#0f1d2b" stroke-opacity=".45" stroke-width=".9" fill="none"/>`;
+    // Beschriftung: wenige, gut verteilte Stellen mit flachem Linienverlauf
+    const mine = [];
+    const tgt = [pl + pw * .3, pl + pw * .72], dT = m => Math.min(...tgt.map(t => Math.abs(m[0] - t)));
+    for (const m of mids.sort((p, q) => dT(p) - dT(q))) {
+      if (m[0] < pl + 24 || m[0] > W - pr - 24 || m[1] < pt + 10 || m[1] > pt + ph - 6 || (xBal != null && Math.abs(m[0] - xBal) < 24) || m[1] > Y(groundAt(d0 + (m[0] - pl) / pw * (d1 - d0))) - 9) continue;
+      if (mine.some(q => Math.abs(q[0] - m[0]) < 170) || lab.some(q => Math.abs(q[0] - m[0]) < 34 && Math.abs(q[1] - m[1]) < 13)) continue;
+      mine.push(m); lab.push(m); if (mine.length >= Math.max(1, Math.floor(pw / 220))) break;
+    }
+    for (const m of mine) o += `<text x="${m[0].toFixed(1)}" y="${(m[1] + 3.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f1d2b" stroke="#fff" stroke-width="2.6" stroke-opacity=".8" paint-order="stroke">${L - 273}°</text>`;
+  }
   // Gelände
-  o += `<path d="M${X(d0)},${Y(0)} ${Pn.map(q => `L${X(q.d).toFixed(1)},${Y(q.ground).toFixed(1)}`).join(' ')} L${X(d1)},${Y(0)}Z" fill="#6b5d4f"/>`;
+  const inV = Pn.filter(q => q.d >= d0 && q.d <= d1);
+  o += `<path d="M${X(d0)},${Y(0)} L${X(d0).toFixed(1)},${Y(groundAt(d0)).toFixed(1)} ${inV.map(q => `L${X(q.d).toFixed(1)},${Y(q.ground).toFixed(1)}`).join(' ')} L${X(d1).toFixed(1)},${Y(groundAt(d1)).toFixed(1)} L${X(d1)},${Y(0)}Z" fill="#6b5d4f"/>`;
   // Wind entlang des Schnitts (positiv Richtung Bodensee = Föhnrichtung)
-  const every = Math.max(1, Math.ceil(26 / ((W - pl - pr) / Pn.length)));
+  const spanPx = pw / Math.max(1, inV.length), every = Math.max(1, Math.ceil(26 / spanPx)), jStep = top <= 4000 ? 1 : 2;
   for (let i = 0; i < Pn.length; i += every) {
+    if (Pn[i].d < d0 || Pn[i].d > d1) continue;
     const a = Pn[Math.max(0, i - 1)], b = Pn[Math.min(Pn.length - 1, i + 1)];
-    const ky = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), ex = (b.lon - a.lon) * ky, ny = b.lat - a.lat, n = Math.hypot(ex, ny) || 1;
-    for (let j = 1; j < Hs.length; j += 2) {
+    const ky = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), ex = (b.lon - a.lon) * ky, ny2 = b.lat - a.lat, n = Math.hypot(ex, ny2) || 1;
+    for (let j = 1; j < Hs.length; j += jStep) {
+      if (Hs[j] > top - 100) break;
       const u = SEC.u[k][i][j], v = SEC.v[k][i][j]; if (u == null || v == null) continue;
-      const along = (u * ex + v * ny) / n; if (Math.abs(along) < 1.5) continue;
+      const along = (u * ex + v * ny2) / n; if (Math.abs(along) < 1.5) continue;
       const L = Math.min(22, 4 + Math.abs(along) * .9) * Math.sign(along), x = X(Pn[i].d), y = Y(Hs[j]);
-      o += `<line x1="${(x - L / 2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + L / 2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0f1d2b" stroke-width="1.6"/><path d="M${(x + L / 2 + 3 * Math.sign(L)).toFixed(1)},${y} l${(-5 * Math.sign(L)).toFixed(1)},-3 v6Z" fill="#0f1d2b"/>`;
+      o += `<line x1="${(x - L / 2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + L / 2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0f1d2b" stroke-width="1.6"/><path d="M${(x + L / 2 + 3 * Math.sign(L)).toFixed(1)},${y.toFixed(1)} l${(-5 * Math.sign(L)).toFixed(1)},-3 v6Z" fill="#0f1d2b"/>`;
     }
   }
   // Balzers
   const iB = Pn.reduce((b, q, i) => Math.abs(q.lat - 47.066) + Math.abs(q.lon - 9.503) < Math.abs(Pn[b].lat - 47.066) + Math.abs(Pn[b].lon - 9.503) ? i : b, 0);
-  o += `<line x1="${X(Pn[iB].d)}" x2="${X(Pn[iB].d)}" y1="${pt}" y2="${Y(Pn[iB].ground)}" stroke="var(--sky)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(Pn[iB].d) + 4}" y="${pt + 26}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Balzers</text>`;
+  if (Pn[iB].d >= d0 && Pn[iB].d <= d1) o += `<line x1="${X(Pn[iB].d)}" x2="${X(Pn[iB].d)}" y1="${pt}" y2="${Y(Pn[iB].ground)}" stroke="var(--sky)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(Pn[iB].d) + 4}" y="${pt + 26}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Balzers</text>`;
+  o += '</g>';
   // Achsen und Orte
-  for (let h = 0; h <= 6000; h += 1000) o += `<text x="${pl - 6}" y="${Y(h) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${h}</text>`;
+  for (let h = 0; h <= top; h += 1000) o += `<text x="${pl - 6}" y="${Y(h) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${h}</text>`;
   o += `<text x="4" y="${pt - 8}" font-size="12" fill="var(--mut)">m ü. M.</text>`;
   let lastX = -99;
-  for (const q of Pn) if (q.name) { const x = X(q.d); if (x - lastX < (W < 600 ? 62 : 72)) continue; lastX = x; o += `<line x1="${x}" x2="${x}" y1="${Y(q.ground)}" y2="${H - pb + 4}" stroke="#fff" opacity=".5"/><text x="${x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--ink)">${esc(q.name)}</text>`; }
+  for (const q of inV) if (q.name) { const x = X(q.d); if (x - lastX < (W < 600 ? 62 : 72)) continue; lastX = x; o += `<line x1="${x}" x2="${x}" y1="${Y(q.ground)}" y2="${H - pb + 4}" stroke="#fff" opacity=".5"/><text x="${x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--ink)">${esc(q.name)}</text>`; }
   o += `<text x="${pl + 4}" y="${pt + 12}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Süd</text><text x="${W - pr - 4}" y="${pt + 12}" text-anchor="end" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Nord</text>`;
   svg.innerHTML = o;
+  secGeom = { pl, pw, d0, d1, D0, D1 };
+  $$('#secZoom button[data-z]').forEach(bn => { const z = SEC_ZOOM[bn.dataset.z]; if (z) { const v = z(); bn.setAttribute('aria-pressed', String(Math.abs(v.a - d0) < 1 && Math.abs(v.b - d1) < 1)); } });
   // Skala
   const nb = Math.max(1, hi - lo);
   $('#secScale').innerHTML = Array.from({ length: nb }, (_, i) => `<span style="background:${thColor((i + .5) / nb)}"></span>`).join('');
@@ -1659,6 +1775,7 @@ if (window.parent !== window) {
   new ResizeObserver(sendH).observe(document.body); addEventListener('load', sendH); sendH();
 }
 initMap();
+initSecZoom();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
