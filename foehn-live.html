@@ -49,7 +49,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #perSt{display:grid;gap:0;font-size:15px}
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
-#perSt .stOut{display:block;font-size:13px;color:#3d4f61;margin-top:2px}#perSt .stOut.on{color:#b3261e;font-weight:600}
+#perSt div>span{min-width:0}#perSt .nw{white-space:nowrap}#perSt .chip{flex-shrink:0}#perSt .fc::before{content:' · ';color:var(--mut)}#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
+@media(max-width:600px){#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
+.popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
 .fig{background:rgba(255,255,255,.12);border-radius:12px;padding:14px 16px}
@@ -738,7 +740,8 @@ function renderHero() {
     if (m.wr || (!m.th && !n.off)) continue;
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
-    rows.push(`<div><span><b>${esc(m.name)}</b><br><small>${n.off ? 'Föhnindex MeteoSchweiz' : 'Föhnindex berechnet'}${hourGust(m.abbr) != null ? ` · Böe ${r0(hourGust(m.abbr))} km/h` : ''}</small>${outlookLine(stationOutlook(m.lat, m.lon, m.alt, m.name), 'stOut')}</span>${labelChip(L)}</div>`);
+    const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
+    rows.push({ lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${hourGust(m.abbr) != null ? ` · <span class="nw">Böe ${r0(hourGust(m.abbr))} km/h</span>` : ''}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -746,12 +749,15 @@ function renderHero() {
   const ok = smnNow('balzers-oksaboda'), okG = hourGust('balzers-oksaboda');
   if (ok.calc && ok.fresh) {
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
-    rows.push(`<div><span><b>Balzers Oksaboda</b><br><small>Föhnindex Wetterring${okG != null ? ` · Böe ${r0(okG)} km/h` : ''}</small>${outlookLine(foehnOutlook(), 'stOut')}</span>${labelChip(L)}</div>`);
+    const so = foehnOutlook();
+    rows.push({ lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${okG != null ? ` · <span class="nw">Böe ${r0(okG)} km/h</span>` : ''}${fcSpan(outlookShort(so, measuredSmn('balzers-oksaboda')), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
-    rows.push(`<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}</small>${outlookLine(foehnOutlook(), 'stOut')}</span>${labelChip(L)}</div>`);
+    const so = foehnOutlook();
+    rows.push({ lat: 47.0675, h: `<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}${fcSpan(outlookShort(so, null), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
-  $('#perSt').innerHTML = rows.join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
+  rows.sort((a, b) => b.lat - a.lat);                      // oben die nördlichste, unten die südlichste Station
+  $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
   // Lage-Zusammenfassung unter der Tabelle (keine Stationen)
   const extra = [];
   { const o = [...FTOBS].reverse().find(p => p.r.t !== 'na'); if (o && o.r.t !== 'none') extra.push(`Föhntyp: <b>${FT[o.r.t].l}</b>`); if (o && o.x.am) extra.push(`Luftmasse: <b>${o.x.am.t}</b>`); }
@@ -763,9 +769,15 @@ function renderHero() {
   $('#lvlTxt').style.color = head ? (head.t === 'Föhnmischluft' ? '#b8860b' : head.c) : '#9aa6b1';
   $('#lvlDot').style.background = head ? head.c : '#e3e8ed';
   $('#lvlSub').textContent = best < 0 ? 'Föhnindex an den MeteoSchweiz-Stationen' : `Föhn an ${nOn} von ${nAll} MeteoSchweiz-Stationen im Tal`;
-  const fc = foehnOutlook();
-  $('#lvlFc').className = fc && fc.on ? 'on' : '';
-  $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s)}</small>` : (PROF ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
+  const fc = foehnOutlook(), bSince = measuredSmn('balzers-oksaboda');
+  if (bSince != null) {
+    const x = outlookShort(fc, bSince);
+    $('#lvlFc').className = 'on';
+    $('#lvlFc').innerHTML = `Balzers: ${esc(x.t.replace('lt. Modell', 'laut Modell'))}<small>gemessen an Balzers Oksaboda${fc ? ' · ' + esc(fc.s) : ''}</small>`;
+  } else {
+    $('#lvlFc').className = fc && fc.on ? 'on' : '';
+    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s)}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
+  }
 
   // Kennzahlen
   const cands = [];
@@ -946,7 +958,7 @@ function stationCat(m) {
 }
 // Windbird: Schätzung aus Wind, auf die drei Kategorien abgebildet
 const wbCat = l => wbIdx(l);
-const popOut = o => o ? `<div style="margin:6px 0;padding:6px 8px;border-radius:6px;background:${o.on ? '#fdecea' : '#eef3f8'};color:${o.on ? '#a1122a' : '#3d4f61'};font-size:13px"><b>Ausblick:</b> ${esc(o.k)}<br><span style="color:#5a6b7c">${esc(o.s)}</span></div>` : '';
+const popOut = (o, since) => { const x = outlookShort(o, since); return x ? `<div class="popFc${x.on ? ' on' : x.soon ? ' soon' : ''}"${o ? ` title="${esc(o.s)}"` : ''}>${esc(x.t)}</div>` : ''; };
 function renderMap() {
   if (!LM) return;
   mLayer.clearLayers();
@@ -959,7 +971,7 @@ function renderMap() {
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : c.v == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(c.v, gust || 0))}</div>
       <table>${ok ? row('Wind', `${r0(kmh)} km/h ${dirTxt(L0.DD)}`) + row('Böe', `${r0(gust)} km/h`) + row('Temperatur', `${f1(L0.T)} °C`) + row('Feuchte', `${r0(L0.U)} %`) : row('Daten', L0.t ? 'veraltet' : 'keine')}
       ${n.calc && n.calc.dth != null ? row('Δθ zum Gütsch', `${f1(n.calc.dth)} K`) : ''}</table>
-      ${m.mountain ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name))}
+      ${m.mountain ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name), measuredSmn(m.abbr))}
       <span style="color:#5a6b7c;font-size:13px">${c.src}${ok ? ' · ' + hm(L0.t) + ' Uhr' : ''}</span>`;
     L.marker([m.lat, m.lon], { icon: markerIcon(m.wr ? 'di' : 'sq', c.v, ok ? L0.DD : null, kmh, false, !ok, c.v != null ? foehnLabel(c.v, gust || 0).c : null), keyboard: true, title: m.name, zIndexOffset: m.wr ? 200 : 400 })
       .bindPopup(pop).bindTooltip(esc(m.name), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
@@ -969,7 +981,7 @@ function renderMap() {
     const pop = `<b>${esc(s.name)}</b><br><span style="color:#5a6b7c">OpenWindMap (Windbird/Pioupiou)</span>
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : cat == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0)) + ' <small>geschätzt</small>'}</div>
       <table>${ok ? row('Wind', `${r0(L0.avg)} km/h ${dirTxt(L0.dir)}`) + row('Böe', `${r0(L0.max)} km/h`) : row('Daten', 'keine aktuellen')}</table>
-      ${popOut(stationOutlook(s.lat, s.lon, null, isBalzers(s) ? 'Balzers' : s.name))}
+      ${popOut(isBalzers(s) ? foehnOutlook() : stationOutlook(s.lat, s.lon, null, s.name), ok ? measuredWb(s) : null)}
       <span style="color:#5a6b7c;font-size:13px">Schätzung nur aus Windrichtung und -stärke${ok ? ' · ' + hm(L0.date) + ' Uhr' : ''}</span>`;
     L.marker([s.lat, s.lon], { icon: markerIcon('ci', cat, ok ? L0.dir : null, L0.avg, true, !ok, cat != null ? foehnLabel(cat, L0.max || 0).c : null), title: s.name, zIndexOffset: s.foehn ? 300 : 0 })
       .bindPopup(pop).bindTooltip(esc(short(s.name)), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
@@ -1080,6 +1092,8 @@ async function loadProfile() {
 }
 // Ausblick aus ICON-CH1 für Balzers: wird Föhn bis zum Boden erwartet, ab wann und bis wann?
 function foehnOutlook() {
+  const o = stationOutlook(47.0675, 9.5060, 520, 'Balzers');      // wie alle Stationen: Talboden-Säule des Querschnitts
+  if (o) return o;
   if (!PROF || !PROF.an || !PROF.times.length) return null;
   return outlookFrom(PROF.an, PROF.times, PROF.ref_time, 'Balzers');
 }
@@ -1099,43 +1113,82 @@ function outlookFrom(an, times, ref, where) {
   let ks = -1; for (let k = k0; k <= last; k++) if (on(k)) { ks = k; break; }
   if (ks < 0) {
     const aloft = an.slice(k0).some(a => a && a.cat === 1);
-    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src, k: `bis ${when(T[last])} kein Föhn erwartet` };
+    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src, an, T, k0, last: T[last] };
   }
   let ke = ks; while (ke < last && on(ke + 1)) ke++;
   const end = ke < last ? `voraussichtlich bis ${when(T[ke])}` : `über ${when(T[last])} hinaus`;
-  if (ks === k0) return { on: true, now: true, t: `Laut Modell Föhn jetzt, ${end}`, s: `${depth(ks, ke)} · ${src}`, k: `laut Modell Föhn jetzt, ${end}` };
-  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}`, k: `Föhn erwartet ab ${when(T[ks])}` };
+  const raw = { an, T, k0, start: T[ks], end: ke < last ? T[ke] : null, last: T[last] };
+  if (ks === k0) return { on: true, now: true, t: `Laut Modell Föhn jetzt, ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
+  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
 }
-/* Ausblick je Station aus ICON-CH1. Balzers: die eigene Modellsäule (wie der Ausblick oben).
-   Übrige Stationen: nächste Säule des Querschnitts Lugano–Bodensee (höchstens 7 km entfernt).
-   Föhn an der Station: Südwind (Sektor wie oben, mindestens 18 km/h) in den untersten 300 m über Modellboden
-   bzw. über der Stationshöhe, wenn die Station am Hang höher liegt. */
+/* Ausblick je Station aus ICON-CH1, für alle Stationen gleich (auch Balzers und der Ausblick oben):
+   die nächste Säule des Querschnitts Lugano–Bodensee (höchstens 7 km entfernt), bevorzugt eine Säule, deren Modellboden
+   auf Stationshöhe liegt (Talboden statt Hang). Föhn an der Station: Südwind (Sektor wie oben, mindestens 18 km/h)
+   in der untersten Modellschicht über Stationshöhe (bis 300 m darüber); Mächtigkeit wie beim Höhenprofil. */
 const stOutCache = new Map();
 function stationOutlook(lat, lon, alt, name) {
-  if (/balzers/i.test(name || '')) return foehnOutlook();
   if (!SEC || !SEC.points || !SEC.times || !SEC.times.length) return null;
   const key = `${SEC.ref_time}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
   if (stOutCache.has(key)) return stOutCache.get(key);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 111.2 * Math.cos(a.lat * Math.PI / 180));
-  let iB = -1, dB = Infinity; SEC.points.forEach((q, i) => { const d = km(q, { lat, lon }); if (d < dB) { dB = d; iB = i; } });
+  let iB = -1, sB = Infinity, dB = null;
+  SEC.points.forEach((q, i) => { const d = km(q, { lat, lon }); if (d > 7) return; const sc = d + (alt != null ? Math.max(0, q.ground - alt) / 50 : 0); if (sc < sB) { sB = sc; iB = i; dB = d; } });
   let res = null;
-  if (iB >= 0 && dB <= 7) {
+  if (iB >= 0) {
     const P = CFG.prof, H = SEC.heights, q = SEC.points[iB], base = Math.max(q.ground, alt || 0);
     const an = SEC.times.map((_, k) => {
       const lv = [];
       for (let j = 0; j < H.length; j++) {
-        const u = SEC.u[k][iB][j], v = SEC.v[k][iB][j]; if (u == null || v == null || H[j] < q.ground) continue;
-        const sp = Math.hypot(u, v), d = uvDir(u, v); lv.push({ h: H[j], south: inSecP(d) && sp >= P.minSpeed });
+        const u = SEC.u[k][iB][j], v = SEC.v[k][iB][j]; if (u == null || v == null || H[j] < base - 60) continue;
+        const sp = Math.hypot(u, v); lv.push({ h: H[j], south: inSecP(uvDir(u, v)) && sp >= P.minSpeed });
       }
       if (!lv.length) return { cat: null };
-      let near = lv.filter(l => l.h >= base - 60 && l.h <= base + P.groundLayer + 1); if (!near.length) near = [lv.find(l => l.h >= base) || lv[lv.length - 1]];
-      return { cat: near.some(l => l.south) ? 2 : 0 };
+      const near = lv.filter(l => l.h <= base + P.groundLayer + 1), b0 = near.length ? near : [lv[0]];
+      if (!b0.some(l => l.south)) return { cat: lv.some(l => l.h >= 1000 && l.south) ? 1 : 0 };
+      let top = null, gap = 0; for (let i = lv.findIndex(l => l.south); i < lv.length; i++) { if (lv[i].south) { top = lv[i].h; gap = 0; } else if (++gap > 1) break; }
+      return { cat: top < P.deepTop ? 2 : 3, top };
     });
-    res = outlookFrom(an, SEC.times, SEC.ref_time, `${q.name || 'Modellsäule'} (Querschnitt, ${f1(dB)} km entfernt)`);
+    res = outlookFrom(an, SEC.times, SEC.ref_time, `${name || q.name || 'die Station'} (Modellsäule ${f1(dB)} km entfernt, Boden ${Math.round(q.ground)} m)`);
   }
   stOutCache.set(key, res); return res;
 }
-const outlookLine = (o, cls) => o ? `<span class="${cls}${o.on ? ' on' : ''}" title="${esc(o.s)}">${esc(o.k)}</span>` : '';
+// Gemessener Föhn: läuft er jetzt, seit wann? (Föhnindex ≥ 1 bzw. Windbird-Schätzung ≥ Föhn)
+function measuredSince(series) {          // series: [{t, on: true/false/null}] zeitlich aufsteigend
+  let i = series.length - 1; while (i >= 0 && series[i].on == null) i--;
+  if (i < 0 || !series[i].on || NOW() - series[i].t > 60 * 60e3) return null;
+  let first = series[i].t, miss = 0;
+  for (let j = i - 1; j >= 0; j--) { const x = series[j]; if (x.on == null) { if (++miss > 2) break; continue; } if (!x.on) break; first = x.t; miss = 0; }
+  return first - TEN;
+}
+function measuredSmn(abbr) {
+  const s = smn.get(abbr); if (!s) return null;
+  const fi = new Map((s.fi || []).map(q => [q.t, q.idx]));
+  return measuredSince(s.rows.map(q => { const v = q.FI != null ? q.FI : fi.get(q.t); return { t: q.t, on: v == null ? null : v >= 1 }; }));
+}
+const measuredWb = s => measuredSince((s.hist || []).map(p => ({ t: +p.t, on: p.avg == null ? null : level(p.avg, p.max, p.dir, s) >= 2 })));
+// kurze Zeitangabe für Modellstunden: «17 Uhr», «morgen 2 Uhr», «Sa 8 Uhr»
+function whenShort(t) {
+  const day = x => new Date(x).toLocaleDateString('en-CA', tz), d = Math.round((Date.parse(day(t)) - Date.parse(day(NOW()))) / 864e5);
+  const h = new Date(t).toLocaleTimeString('de-CH', { ...tz, hour: 'numeric', minute: '2-digit' }).replace(/:00$/, '') + ' Uhr';
+  return d === 0 ? h : d === 1 ? 'morgen ' + h : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) + ' ' + h;
+}
+// Ausblick-Text: Messung schlägt Modell; aus dem Modell kommt dann nur noch das Föhnende
+function outlookShort(o, since) {
+  if (since != null) {
+    if (!o) return { t: `Föhn seit ${hm(since)}`, p: [`Föhn seit ${hm(since)}`], on: true };
+    const on = k => o.an[k] && o.an[k].cat >= 2, n = o.an.length - 1;
+    let k = o.k0; while (k <= n && !on(k)) k++;
+    if (k > n) return { t: `Föhn seit ${hm(since)} · Modell ohne Föhn`, p: [`Föhn seit ${hm(since)}`, 'Modell ohne Föhn'], on: true };
+    while (k < n && on(k + 1)) k++;
+    const e = `Ende lt. Modell ${k < n ? whenShort(o.T[k]) : 'nach ' + whenShort(o.T[n])}`;
+    return { t: `Föhn seit ${hm(since)} · ${e}`, p: [`Föhn seit ${hm(since)}`, e], on: true };
+  }
+  if (!o) return null;
+  if (!o.on) return { t: `kein Föhn bis ${whenShort(o.last)}`, on: false };
+  if (o.now) return { t: `Föhn lt. Modell jetzt, gemessen noch nicht`, on: false, soon: true };
+  return { t: `Föhn ab ${whenShort(o.start)}`, on: false, soon: true };
+}
+const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).map(t => `<span class="nw">${esc(t)}</span>`).join(' · ')}</span>` : '';
 function profNowIdx() {
   if (!PROF) return -1;
   const now = NOW(); let best = 0, dmin = Infinity;
