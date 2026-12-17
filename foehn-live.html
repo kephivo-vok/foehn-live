@@ -1152,7 +1152,7 @@ function outlookFrom(an, times, ref, where) {
   let ke = ks; while (ke < last && on(ke + 1)) ke++;
   const end = ke < last ? `voraussichtlich bis ${when(T[ke])}` : `über ${when(T[last])} hinaus`;
   const raw = { an, T, k0, start: T[ks], end: ke < last ? T[ke] : null, last: T[last] };
-  if (ks === k0) return { on: true, now: true, t: `Laut Modell Föhn jetzt, ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
+  if (ks === k0) return { on: true, now: true, t: `Föhn erwartet ab sofort (laut Modell), ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
   return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
 }
 /* Ausblick je Station aus ICON-CH1, für alle Stationen gleich (auch Balzers und der Ausblick oben):
@@ -1187,17 +1187,20 @@ function stationOutlook(lat, lon, alt, name) {
   stOutCache.set(key, res); return res;
 }
 // Gemessener Föhn: läuft er jetzt, seit wann? (Föhnindex ≥ 1 bzw. Windbird-Schätzung ≥ Föhn)
-function measuredSince(series) {          // series: [{t, on: true/false/null}] zeitlich aufsteigend
+function measuredSince(series, maxAge = 60 * 60e3) {          // series: [{t, on: true/false/null}] zeitlich aufsteigend
   let i = series.length - 1; while (i >= 0 && series[i].on == null) i--;
-  if (i < 0 || !series[i].on || NOW() - series[i].t > 60 * 60e3) return null;
+  if (i < 0 || !series[i].on || NOW() - series[i].t > maxAge) return null;
   let first = series[i].t, miss = 0;
   for (let j = i - 1; j >= 0; j--) { const x = series[j]; if (x.on == null) { if (++miss > 2) break; continue; } if (!x.on) break; first = x.t; miss = 0; }
   return first - TEN;
 }
+// Gleiche Grundlage wie die Einstufung (Etikett): offizieller MeteoSchweiz-Föhnindex, solange er höchstens 90 Minuten alt ist,
+// sonst die eigene Berechnung (Dürr bzw. Wetterring). Nur Messwerte, nie das Modell.
 function measuredSmn(abbr) {
   const s = smn.get(abbr); if (!s) return null;
-  const fi = new Map((s.fi || []).map(q => [q.t, q.idx]));
-  return measuredSince(s.rows.map(q => { const v = q.FI != null ? q.FI : fi.get(q.t); return { t: q.t, on: v == null ? null : v >= 1 }; }));
+  const n = smnNow(abbr);
+  if (n.off) return measuredSince(s.rows.map(q => ({ t: q.t, on: q.FI == null ? null : q.FI >= 1 })), 90 * 60e3);
+  return measuredSince((s.fi || []).map(q => ({ t: q.t, on: q.idx == null ? null : q.idx >= 1 })));
 }
 const measuredWb = s => measuredSince((s.hist || []).map(p => ({ t: +p.t, on: p.avg == null ? null : level(p.avg, p.max, p.dir, s) >= 2 })));
 // kurze Zeitangabe für Modellstunden: «17 Uhr», «morgen 2 Uhr», «Sa 8 Uhr»
@@ -1219,7 +1222,7 @@ function outlookShort(o, since) {
   }
   if (!o) return null;
   if (!o.on) return { t: `kein Föhn bis ${whenShort(o.last)}`, on: false };
-  if (o.now) return { t: `Föhn lt. Modell jetzt, gemessen noch nicht`, on: false, soon: true };
+  if (o.now) return { t: `Föhn erwartet (Modell: ab sofort)`, on: false, soon: true };
   return { t: `Föhn ab ${whenShort(o.start)}`, on: false, soon: true };
 }
 const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).map(t => `<span class="nw">${esc(t)}</span>`).join(' · ')}</span>` : '';
