@@ -23,7 +23,7 @@ section{padding:36px 0;border-top:1px solid var(--line)}
 button,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
-.c0{background:var(--i0);color:#fff}.c1{background:var(--i1);color:#3a2c00}.c2{background:var(--i2);color:#fff}.cn{background:transparent;color:var(--mut);border:1px dashed var(--line)}
+.c0{background:var(--i0);color:#fff}.c1{background:var(--i1);color:#3a2c00}.c2{background:var(--i2);color:#fff}.cn{background:#fff;color:#3d4f61;border:1.5px solid #3d4f61}.nd{background:repeating-linear-gradient(45deg,#c3ccd5 0 3px,#f3f5f7 3px 8px);color:#3d4f61;border:1px solid #c3ccd5}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 </style>
@@ -268,7 +268,7 @@ details.how{margin-top:18px;font-size:15px}
  <summary><span class="grpT">Föhnindex nach MeteoSchweiz</span><span class="grpS">Föhnindex und Kriterien je Station</span></summary>
  <div class="grpB">
   <p class="lead">Berechnet alle 10 Minuten nach dem Verfahren von Dürr (2008) mit den Grenzwerten aus Tabelle 1. Daneben steht der offizielle Föhnindex von MeteoSchweiz zum Vergleich. Referenz ist die Station Gütsch ob Andermatt am Alpenkamm.</p>
-  <div class="fiKey"><span class="chip c0">kein Föhn</span><span class="chip c1">Föhnmischluft</span><span class="chip c2">Föhn</span><span class="chip cn">keine Daten</span><span>✓ Kriterium erfüllt · ✗ verletzt</span></div>
+  <div class="fiKey"><span class="chip c0">kein Föhn</span><span class="chip c1">Föhnmischluft</span><span class="chip c2">Föhn</span><span class="chip cn">ohne Föhneinstufung</span><span class="chip nd">keine Daten</span><span>✓ Kriterium erfüllt · ✗ verletzt</span></div>
   <div id="gueBox" class="note" style="margin-bottom:14px"></div>
   <div class="tools"><button type="button" id="openAll">Alle aufklappen</button><button type="button" id="closeAll">Alle zuklappen</button></div>
   <div id="fiGrid"><p class="note">Lade MeteoSchweiz-Daten …</p></div>
@@ -492,7 +492,7 @@ function foehnLabel(idx, gust) {
   if (idx >= 1 && gust > STORM.sturm) return { t: 'Föhnsturm', c: '#a1122a', fg: '#fff' };
   return { t: FI[idx], c: ['#2e9e5b', '#f2c14e', '#d9372b'][idx], fg: idx === 1 ? '#3a2c00' : '#fff' };
 }
-const labelChip = L => L ? `<span class="chip" style="background:${L.c};color:${L.fg}">${L.t}</span>` : '<span class="chip cn">keine Daten</span>';
+const labelChip = L => L ? `<span class="chip" style="background:${L.c};color:${L.fg}">${L.t}</span>` : '<span class="chip nd">keine Daten</span>';
 // Windbird-Schätzung → kein Föhn / Föhn
 const wbIdx = l => l < 0 ? null : l >= 2 ? 2 : 0;
 const FIC = ['#2e9e5b', '#f2c14e', '#d9372b'];     // grün kein Föhn, gelb Föhnmischluft, rot Föhn
@@ -1011,14 +1011,15 @@ function renderHero() {
 }
 
 /* ===================== Föhnindex-Karten ===================== */
-function strip(rows, key, t0) {
+function strip(rows, key, t0, noIndex) {
   let o = '';
   for (const r of rows) {
     if (r.t <= t0) continue;
     const v = r[key], x = (r.t - TEN - t0) / 864e5 * 1440;
-    o += `<rect x="${x.toFixed(1)}" y="0" width="11" height="20" shape-rendering="crispEdges" fill="${v == null ? 'none' : FIC[v]}"/>`;
+    if (v != null) o += `<rect x="${x.toFixed(1)}" y="0" width="11" height="20" shape-rendering="crispEdges" fill="${FIC[v]}"/>`;
   }
-  return `<svg viewBox="0 0 1440 20" preserveAspectRatio="none"><rect width="1440" height="20" fill="var(--bg)" stroke="var(--line)"/>${o}</svg>`;
+  // noIndex: Station hat gar keinen Föhnindex → weiss statt «keine Daten»
+  return `<svg viewBox="0 0 1440 20" preserveAspectRatio="none">${HATCH}<rect width="1440" height="20" fill="${noIndex ? '#fff' : 'url(#hatchND)'}" stroke="var(--line)"/>${o}</svg>`;
 }
 function axis(t0) {
   const out = [], step = 6 * 36e5, first = Math.ceil(t0 / step) * step;
@@ -1045,7 +1046,7 @@ function wrCard(m, s, t0) {
     <p class="note">${m.wc ? 'Der Föhnindex erscheint, sobald die Gütsch-Daten von MeteoSchweiz vorliegen.' : 'Für diese Station gibt es noch keine Wetterring-Grenzwerte, deshalb wird nur Δθ gezeigt.'}</p>`
     : `<p class="note" style="margin-top:12px">${esc(m.wait || 'Noch keine Daten. Die Station ist in foehn_update.py eingetragen; die Werte erscheinen nach dem nächsten Abruf (alle 10 Minuten). Ist ihre Meteobridge offline, bleibt die Karte leer.')}</p>`;
   return `<details class="fi" data-a="${m.abbr}"${openSet.has(m.abbr) ? ' open' : ''}>
-    <summary><span class="nm"><b>${esc(m.name)}</b><small>${sub}</small></span><span class="chips"><span class="chip cn">${m.wc ? 'Föhnindex folgt' : 'keine Grenzwerte'}</span>${d ? `<span class="chip cn">Δθ ${f1(d.dth)} K</span>` : ''}</span><span class="mini"></span><span class="arr" aria-hidden="true">›</span></summary>
+    <summary><span class="nm"><b>${esc(m.name)}</b><small>${sub}</small></span><span class="chips"><span class="chip ${m.wc || !L ? 'nd' : 'cn'}">${!L ? 'keine Daten' : m.wc ? 'Föhnindex folgt' : 'ohne Föhneinstufung'}</span>${d ? `<span class="chip cn">Δθ ${f1(d.dth)} K</span>` : ''}</span><span class="mini"></span><span class="arr" aria-hidden="true">›</span></summary>
     <div class="body">${body}<p class="note">Lage auf der Karte ungefähr (Ortsmitte).</p></div></details>`;
 }
 function renderIndex() {
@@ -1057,8 +1058,9 @@ function renderIndex() {
     if (m.wr && !s.fi) return wrCard(m, s, t0);
     const n = smnNow(m.abbr), th = s.th || m.th, c = n.calc;
     const bl = s.prov ? 'vorläufig' : m.wr ? 'Wetterring' : 'berechnet';
-    const chipC = th ? (c ? `<span class="chip c${c.idx}">${bl}: ${FI[c.idx]}</span>` : '<span class="chip cn">berechnet: –</span>') : '';
-    const chipO = m.wr ? '' : n.off ? `<span class="chip c${n.off.FI}">MeteoSchweiz: ${FI[n.off.FI]}</span>` : '<span class="chip cn">MeteoSchweiz: –</span>';
+    const chipC = th ? (c ? `<span class="chip c${c.idx}">${bl}: ${FI[c.idx]}</span>` : '<span class="chip nd">berechnet: keine Daten</span>') : '';
+    const hasOff = s.rows.some(r => r.FI != null);   // liefert MeteoSchweiz für diese Station überhaupt einen Föhnindex?
+    const chipO = m.wr ? '' : n.off ? `<span class="chip c${n.off.FI}">MeteoSchweiz: ${FI[n.off.FI]}</span>` : hasOff ? '<span class="chip nd">MeteoSchweiz: keine Daten</span>' : '<span class="chip cn">MeteoSchweiz: ohne Föhnindex</span>';
     const L = n.L || {};
     let crit = '';
     if (th && c) {
@@ -1081,10 +1083,10 @@ function renderIndex() {
     const sub = L.T != null ? `${m.wr ? 'Wetterring' : m.abbr} · ${f1(L.T)} °C · ${r0(L.U)} % · ${r0(L.FF != null ? L.FF * 3.6 : null)} km/h ${dirTxt(L.DD)}` : (m.wr ? 'Wetterring' : m.abbr);
     const phase = c && c.phase ? ` · Phase: <b>${c.phase}</b>` : '';
     return `<details class="fi" data-a="${m.abbr}"${openSet.has(m.abbr) ? ' open' : ''}>
-      <summary><span class="nm"><b>${esc(m.name)}</b><small>${sub}</small></span><span class="chips">${chipC}${chipO}</span><span class="mini" title="letzte 24 Stunden">${strip(th ? calcRows : offRows, 'v', t0)}</span><span class="arr" aria-hidden="true">›</span></summary>
+      <summary><span class="nm"><b>${esc(m.name)}</b><small>${sub}</small></span><span class="chips">${chipC}${chipO}</span><span class="mini" title="letzte 24 Stunden">${strip(th ? calcRows : offRows, 'v', t0, !th && !hasOff)}</span><span class="arr" aria-hidden="true">›</span></summary>
       <div class="body"><div class="now">${c ? `<span>Stand ${hm(c.t)} Uhr${phase}</span>` : ''}</div>${crit}
       ${th ? `<div class="strip"><div class="lab"><span>berechnet</span></div>${strip(calcRows, 'v', t0)}</div>` : ''}
-      ${m.wr ? '' : `<div class="strip"><div class="lab"><span>MeteoSchweiz</span></div>${strip(offRows, 'v', t0)}</div>`}${axis(t0)}${agree}
+      ${m.wr ? '' : `<div class="strip"><div class="lab"><span>MeteoSchweiz</span></div>${strip(offRows, 'v', t0, !hasOff)}</div>`}${axis(t0)}${agree}
       ${m.wr && th ? `<p class="note">${s.prov ? `Vorläufig mit den Wetterring-Grenzwerten von ${esc(th.prov)}, bis eigene Grenzwerte für diese Station vorliegen.` : 'Föhnindex nach der Methode und den Grenzwerten des Wetterrings.'} Lage auf der Karte ungefähr.</p>` : ''}</div></details>`;
   };
   const a = SMN.filter(m => !m.wr && !m.mountain && !m.aux).map(card).join(''), w = SMN.filter(m => m.wr).map(card).join('');
@@ -1097,22 +1099,29 @@ function renderIndex() {
 
 /* ===================== Karte ===================== */
 const CATC = ['#2e9e5b', '#f2c14e', '#d9372b'], CATN = ['kein Föhn', 'Föhnmischluft', 'Föhn'], GREY = '#9aa6b1';
+// «keine Daten» überall als graue Schraffur, damit es nicht mit «kein Föhn» (grün) oder «ohne Einstufung» (weiss) verwechselt wird
+const HATCH = '<defs><pattern id="hatchND" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f3f5f7"/><rect width="3" height="8" fill="#c3ccd5"/></pattern></defs>';
+const HATCH_CSS = 'repeating-linear-gradient(45deg,#c3ccd5 0 3px,#f3f5f7 3px 8px)';
 let LM = null, mLayer = null;
-function shapeSvg(shape, fill, dashed) {
-  const st = dashed ? 'stroke="#0f1d2b" stroke-width="1.6" stroke-dasharray="3 2"' : 'stroke="#fff" stroke-width="2.2"';
-  if (shape === 'sq') return `<rect x="-8" y="-8" width="16" height="16" rx="2" fill="${fill}" ${st}/>`;
-  if (shape === 'di') return `<rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="${fill}" ${st}/>`;
-  return `<circle r="7.5" fill="${fill}" ${st}/>`;
+function shapeSvg(shape, fill, dashed, mode) {
+  // mode: 'nocat' = Messwerte ohne Föhneinstufung (weiss, dunkler Rand), 'stale' = keine aktuellen Daten (blass, durchgestrichen)
+  const st = mode === 'nocat' ? 'stroke="#3d4f61" stroke-width="2.4"' : mode === 'stale' ? 'stroke="#9aa6b1" stroke-width="1.6" stroke-dasharray="2.5 2"'
+    : dashed ? 'stroke="#0f1d2b" stroke-width="1.6" stroke-dasharray="3 2"' : 'stroke="#fff" stroke-width="2.2"';
+  const x = mode === 'stale' ? '<path d="M-4.5,-4.5L4.5,4.5M4.5,-4.5L-4.5,4.5" stroke="#8795a3" stroke-width="1.8" stroke-linecap="round"/>' : '';
+  if (shape === 'sq') return `<rect x="-8" y="-8" width="16" height="16" rx="2" fill="${fill}" ${st}/>` + x;
+  if (shape === 'di') return `<rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="${fill}" ${st}/>` + x;
+  return `<circle r="7.5" fill="${fill}" ${st}/>` + x;
 }
 function markerIcon(shape, cat, dir, kmh, dashed, stale, col) {
-  const fill = stale || cat == null ? GREY : (col || CATC[cat]);
+  const mode = stale ? 'stale' : cat == null ? 'nocat' : null;
+  const fill = stale ? '#eef1f4' : cat == null ? '#ffffff' : (col || CATC[cat]);
   let arr = '';
   if (!stale && dir != null && kmh > 1) {
     const len = 12 + Math.min(kmh, 70) * 0.3;
     arr = `<g transform="rotate(${(dir + 180) % 360})"><line x1="0" y1="0" x2="0" y2="${-len}" stroke="#0f1d2b" stroke-width="2.6" stroke-linecap="round"/><path d="M0,${-len - 6} L4,${-len + 1} L-4,${-len + 1}Z" fill="#0f1d2b"/></g>`;
   }
   return L.divIcon({ className: 'mk', iconSize: [64, 64], iconAnchor: [32, 32], popupAnchor: [0, -10], tooltipAnchor: [4, 0],
-    html: `<svg width="64" height="64" viewBox="-32 -32 64 64">${arr}${shapeSvg(shape, fill, dashed)}</svg>` });
+    html: `<svg width="64" height="64" viewBox="-32 -32 64 64">${arr}${shapeSvg(shape, fill, dashed, mode)}</svg>` });
 }
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<p class="note" style="padding:16px">Die Kartenbibliothek konnte nicht geladen werden.</p>'; return; }
@@ -1169,7 +1178,7 @@ function renderMap() {
     const kmh = L0.FF != null ? L0.FF * 3.6 : null, gust = L0.FX != null ? L0.FX * 3.6 : null;
     const net = m.wr ? 'Wetterring' : 'MeteoSchweiz';
     const pop = `<b>${esc(m.name)}</b><br><span style="color:#5a6b7c">${net}${m.approx ? ', Lage ungefähr' : ''}${m.alt ? `, ${m.alt} m ü. M.${m.altP ? ' (aus Luftdruck)' : ''}` : ''}</span>
-      <div style="margin:6px 0">${c.v == null ? '<span class="chip cn">keine Einstufung</span>' : labelChip(foehnLabel(c.v, gust || 0))}</div>
+      <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : c.v == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(c.v, gust || 0))}</div>
       <table>${ok ? row('Wind', `${r0(kmh)} km/h ${dirTxt(L0.DD)}`) + row('Böe', `${r0(gust)} km/h`) + row('Temperatur', `${f1(L0.T)} °C`) + row('Feuchte', `${r0(L0.U)} %`) : row('Daten', L0.t ? 'veraltet' : 'keine')}
       ${n.calc && n.calc.dth != null ? row('Δθ zum Gütsch', `${f1(n.calc.dth)} K`) : ''}</table>
       <span style="color:#5a6b7c;font-size:13px">${c.src}${ok ? ' · ' + hm(L0.t) + ' Uhr' : ''}</span>`;
@@ -1179,14 +1188,14 @@ function renderMap() {
   for (const s of st.values()) {
     const ok = fresh(s), L0 = s.live || {}, l = ok ? level(L0.avg, L0.max, L0.dir, s) : -1, cat = wbCat(l);
     const pop = `<b>${esc(s.name)}</b><br><span style="color:#5a6b7c">OpenWindMap (Windbird/Pioupiou)</span>
-      <div style="margin:6px 0">${cat == null ? '<span class="chip cn">keine Einstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0)) + ' <small>geschätzt</small>'}</div>
+      <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : cat == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0)) + ' <small>geschätzt</small>'}</div>
       <table>${ok ? row('Wind', `${r0(L0.avg)} km/h ${dirTxt(L0.dir)}`) + row('Böe', `${r0(L0.max)} km/h`) : row('Daten', 'keine aktuellen')}</table>
       <span style="color:#5a6b7c;font-size:13px">Schätzung nur aus Windrichtung und -stärke${ok ? ' · ' + hm(L0.date) + ' Uhr' : ''}</span>`;
     L.marker([s.lat, s.lon], { icon: markerIcon('ci', cat, ok ? L0.dir : null, L0.avg, true, !ok, cat != null ? foehnLabel(cat, L0.max || 0).c : null), title: s.name, zIndexOffset: s.foehn ? 300 : 0 })
       .bindPopup(pop).bindTooltip(esc(short(s.name)), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
   }
-  const sw = (shape, fill, dashed) => `<svg viewBox="-10 -10 20 20">${shapeSvg(shape, fill, dashed).replace(/r="7.5"/, 'r="7"')}</svg>`;
-  $('#legend').innerHTML = CATN.map((t, i) => `<span>${sw('ci', CATC[i])}${t}</span>`).join('') + `<span>${sw('ci', '#a1122a')}Föhnsturm (Böen über ${STORM.sturm} km/h)</span><span>${sw('ci', '#4a0d3a')}orkanartiger Föhn (über ${STORM.orkan} km/h)</span>` + `<span>${sw('ci', GREY)}keine Einstufung / veraltet</span>` +
+  const sw = (shape, fill, dashed, mode) => `<svg viewBox="-10 -10 20 20">${shapeSvg(shape, fill, dashed, mode).replace(/r="7.5"/, 'r="7"')}</svg>`;
+  $('#legend').innerHTML = CATN.map((t, i) => `<span>${sw('ci', CATC[i])}${t}</span>`).join('') + `<span>${sw('ci', '#a1122a')}Föhnsturm (Böen über ${STORM.sturm} km/h)</span><span>${sw('ci', '#4a0d3a')}orkanartiger Föhn (über ${STORM.orkan} km/h)</span>` + `<span>${sw('ci', '#ffffff', false, 'nocat')}Messwerte, aber ohne Föhneinstufung</span><span>${sw('ci', '#eef1f4', false, 'stale')}keine aktuellen Daten</span>` +
     `<span>${sw('sq', '#5a6b7c')}MeteoSchweiz</span><span>${sw('di', '#5a6b7c')}Wetterring</span><span>${sw('ci', '#fff', true)}Windbird / Pioupiou (geschätzt)</span>`;
 }
 
@@ -1345,12 +1354,12 @@ function renderProfile() {
     // Zeitband: eine Zelle pro Stunde, Farbe = Föhnmächtigkeit über Balzers
     const svg = $('#bandSvg'), W = svg.clientWidth || 900, n = T.length, cw = W / n;
     let o = '';
-    PROF.an.forEach((a, k) => { o += `<rect x="${(k * cw).toFixed(1)}" y="4" width="${(cw + .5).toFixed(1)}" height="20" fill="${a.cat == null ? 'var(--line)' : PCAT[a.cat].c}"><title>${dayHm(T[k])}: ${desc(a)}</title></rect>`; });
+    PROF.an.forEach((a, k) => { o += `<rect x="${(k * cw).toFixed(1)}" y="4" width="${(cw + .5).toFixed(1)}" height="20" fill="${a.cat == null ? 'url(#hatchND)' : PCAT[a.cat].c}"><title>${dayHm(T[k])}: ${desc(a)}</title></rect>`; });
     o += `<rect x="${(nowK * cw).toFixed(1)}" y="2" width="${cw.toFixed(1)}" height="24" fill="none" stroke="#0f1d2b" stroke-width="1.5" stroke-dasharray="3 2"/>`;
     o += `<rect x="${(selK * cw).toFixed(1)}" y="1" width="${cw.toFixed(1)}" height="26" fill="none" stroke="var(--sky)" stroke-width="3"/>`;
     const step = Math.max(1, Math.ceil(52 / cw));
     for (let k = 0; k < n; k += step) o += `<text x="${Math.min(W - 18, Math.max(18, (k + .5) * cw))}" y="40" text-anchor="middle" font-size="11" fill="var(--mut)">${hm(Date.parse(T[k]))}</text>`;
-    svg.setAttribute('viewBox', `0 0 ${W} 44`); svg.innerHTML = o;
+    svg.setAttribute('viewBox', `0 0 ${W} 44`); svg.innerHTML = HATCH + o;
     svg.onclick = e => { const b = svg.getBoundingClientRect(), k = Math.floor((e.clientX - b.left) / b.width * n); if (k >= 0 && k < n) { selK = k; renderCombined(); } };
     // Profil Balzers zur gewählten Stunde
     const sA = PROF.an[selK];
@@ -1495,13 +1504,13 @@ function renderThProfile() {
 
 /* ===================== Föhntyp ===================== */
 const FT = {
-  none:    { l: 'kein Föhn', c: '#9aa6b1', d: 'Im Rheintal weht kein Föhn (Messung: Föhnindex Vaduz und Chur, Modell: kein bis zum Boden reichender Südwind).' },
+  none:    { l: 'kein Föhn', c: '#2e9e5b', d: 'Im Rheintal weht kein Föhn (Messung: Föhnindex Vaduz und Chur, Modell: kein bis zum Boden reichender Südwind).' },
   seicht:  { l: 'seichter Föhn', c: '#f2c14e', d: 'Föhn im Tal, aber die Südströmung reicht nicht hoch über den Kamm: schwacher Wind auf Kammhöhe bzw. Föhnschicht unter rund 3000 m.' },
   hoch:    { l: 'hochreichender Föhn', c: '#d9372b', d: 'Kräftige Südströmung über dem Alpenkamm, die Föhnschicht reicht über 3000 m. Stauniederschlag bleibt auf der Alpensüdseite oder fehlt.' },
   gueller: { l: 'Güllerföhn', c: '#2a9d8f', d: 'Föhn im Rheintal, darüber Westwind, oft im Vorfeld eines Sturmtiefs. Der Föhn reicht meist nicht hoch, Niederschlag gelangt von Westen ins Rheintal.' },
   dimmer:  { l: 'Dimmerföhn', c: '#5b2a86', d: 'Sehr starker Südwind trägt den Stauniederschlag der Alpensüdseite über den Hauptkamm bis ins Rheintal: trüb, nass, oft stürmisch.' },
   open:    { l: 'Föhn, Typ offen', c: '#c9a27e', d: 'Föhn im Tal, aber der Wind auf Kammhöhe fehlt.' },
-  na:      { l: 'keine Daten', c: 'transparent', d: '' }
+  na:      { l: 'keine Daten', c: 'url(#hatchND)', css: HATCH_CSS, d: 'Für diesen Zeitpunkt fehlen Messwerte oder Modelldaten.' }
 };
 // Entscheidungsbaum, nur mit Werten desselben Zeitpunkts:
 // x = { foehn, dir, sp (m/s), south, crestN, valley, nw (mm/h im aktuellen Intervall), top (m, nur Modell) }
@@ -1596,10 +1605,10 @@ function ftCard(title, sub, cur, series, t0, span, cell) {
   for (const p of series) { const xx = (p.t - t0) / span * 1440; bar += `<rect x="${(xx - cell).toFixed(1)}" y="0" width="${(cell + .6).toFixed(1)}" height="20" fill="${FT[p.r.t].c}" shape-rendering="crispEdges"><title>${dayHm(new Date(p.t).toISOString())}: ${FT[p.r.t].l}</title></rect>`; }
   const ax = []; const step = 6 * 36e5; for (let t = Math.ceil(t0 / step) * step; t < t0 + span; t += step) ax.push(`<span style="left:${((t - t0) / span * 100).toFixed(2)}%">${hm(t)}</span>`);
   return `<div class="ft"><h3>${title}</h3><div class="note">${sub}</div>
-    <div class="ftType" style="color:${cur.r.t === 'seicht' ? '#b8860b' : T.c === 'transparent' ? 'var(--mut)' : T.c}">${T.l}${cur.r.westRain ? ' mit Niederschlag von Westen' : ''}${cur.r.stau ? ' mit Stau im Süden' : ''}</div>
+    <div class="ftType" style="color:${cur.r.t === 'seicht' ? '#b8860b' : cur.r.t === 'na' ? 'var(--mut)' : T.c}">${T.l}${cur.r.westRain ? ' mit Niederschlag von Westen' : ''}${cur.r.stau ? ' mit Stau im Süden' : ''}</div>
     <p class="ftDesc">${T.d}</p>
     <table><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
-    <div class="strip" style="margin-top:12px"><svg viewBox="0 0 1440 20" preserveAspectRatio="none"><rect width="1440" height="20" fill="var(--bg)" stroke="var(--line)"/>${bar}</svg><div class="axis">${ax.join('')}</div></div></div>`;
+    <div class="strip" style="margin-top:12px"><svg viewBox="0 0 1440 20" preserveAspectRatio="none">${HATCH}<rect width="1440" height="20" fill="url(#hatchND)" stroke="var(--line)"/>${bar}</svg><div class="axis">${ax.join('')}</div></div></div>`;
 }
 let FTOBS = [], FTMOD = [];
 function renderFoehnType() {
@@ -1611,7 +1620,7 @@ function renderFoehnType() {
   const m0 = FTMOD.length ? FTMOD[0].t : 0, mSpan = FTMOD.length ? FTMOD[FTMOD.length - 1].t - m0 + 36e5 : 1;
   const cardB = ftCard('Vorhersage ICON-CH1', FTMOD.length ? `Jetzt laut Modell · Balken: ${FTMOD.length} Stunden ab ${hm(m0)} Uhr` : 'Noch keine Modelldaten', curMod, FTMOD.map(p => ({ ...p, t: p.t + 36e5 })), m0, mSpan, 1440 * 36e5 / mSpan);
   $('#ftGrid').innerHTML = cardA + cardB;
-  $('#ftKey').innerHTML = ['none', 'gueller', 'dimmer', 'hoch', 'seicht'].map(k => `<div><i style="background:${FT[k].c}"></i><span><b>${FT[k].l}</b> – ${FT[k].d}</span></div>`).join('');
+  $('#ftKey').innerHTML = ['none', 'gueller', 'dimmer', 'hoch', 'seicht', 'na'].map(k => `<div><i style="background:${FT[k].css || FT[k].c}"></i><span><b>${FT[k].l}</b> – ${FT[k].d}</span></div>`).join('');
 }
 
 /* ===================== Windbird-Verlauf ===================== */
