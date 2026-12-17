@@ -1,0 +1,23 @@
+# Einmaliger Test: Aufbau der Meteobridge-Grafikseite ansehen (Kennung wird aus dem Protokoll entfernt)
+name: Test Grafikseite
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          WR_TOKENS: ${{ secrets.WR_TOKENS }}
+        run: |
+          python3 - <<'PY'
+          import os, re, urllib.request, time
+          tok = dict(x.split('=',1) for x in os.environ['WR_TOKENS'].split(',') if '=' in x)['balzers-oksaboda'].strip()
+          st = time.strftime('%Y%m%d%H%M', time.gmtime(time.time()-26*3600))
+          url = 'https://admin.meteobridge.com/%s/public/chart.cgi?chart=allinone-iso.chart&res=min&start=%s&stop=D0&lang=de' % (tok, st)
+          b = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'wetterring.li foehn-monitor'}), timeout=60).read().decode('utf-8','replace')
+          b = b.replace(tok, 'KENNUNG')
+          print('LAENGE', len(b))
+          print(b[:2500])
+          for m in list(re.finditer(r'(name|data|series|pointStart|pointInterval|\.csv|\.cgi|ajax|getJSON|fetch)\W', b))[:60]:
+              print('---', m.start(), repr(b[max(0,m.start()-120):m.start()+260]))
+          print('ENDE', b[-1500:])
+          PY
