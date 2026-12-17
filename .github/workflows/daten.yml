@@ -1,10 +1,11 @@
 # Alle 10 Minuten: Messdaten holen (foehn_update.py) und die Seite auf GitHub Pages veröffentlichen.
-# GitHub startet geplante Läufe manchmal einige Minuten später als angegeben.
+# Läuft 3 Minuten nach jeder vollen 10-Minuten-Marke (dann ist der 10-Minuten-Wert fertig und
+# admin.meteobridge.com weniger ausgelastet). GitHub startet geplante Läufe teils einige Minuten später.
 name: Messdaten und Seite
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3-59/10 * * * *'
   workflow_dispatch:        # Knopf «Run workflow» zum Starten von Hand
   push:
     branches: [main]

@@ -14,7 +14,7 @@ Nur Python-Standardbibliothek, ab Python 3.8. Die Föhn-Seite braucht danach kei
 Einrichtung
   - Unten bei WR_STATIONS je Station die 32-stellige Kennung aus dem Meteobridge-Link eintragen.
   - Cronjob alle 10 Minuten, <out> ist der Webordner mit foehn-live.html:
-        */10 * * * *  python3 /opt/foehn/foehn_update.py --out /var/www/wetterring/foehn >> /var/log/foehn-update.log 2>&1
+        3-59/10 * * * *  python3 /opt/foehn/foehn_update.py --out /var/www/wetterring/foehn >> /var/log/foehn-update.log 2>&1
   - Läuft Python nicht auf dem Webserver: --out auf einen lokalen Ordner setzen und diesen danach
     auf den Webserver kopieren (z. B. rsync), oder den Ordner per Netzlaufwerk einbinden.
 
@@ -32,6 +32,7 @@ import re
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -70,16 +71,20 @@ KEEP = 36 * 3600
 UA = 'wetterring.li foehn-monitor'
 
 
-def fetch(url, timeout=20, tries=2):
+def fetch(url, timeout=20, tries=3):
     last = None
     for k in range(tries):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, r.read()
-        except Exception as e:      # Netzfehler: einmal wiederholen
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or e.code == 503:   # 503: Station offline – nicht wiederholen
+                raise
             last = e
-            time.sleep(2 * (k + 1))
+        except Exception as e:                  # Netzfehler (z. B. «Connection refused»): wiederholen
+            last = e
+        time.sleep(5 * (k + 1))
     raise last
 
 
