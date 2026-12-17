@@ -784,7 +784,15 @@ function renderHero() {
     const so = foehnOutlook();
     rows.push({ lat: 47.0675, h: `<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}${fcSpan(outlookShort(so, null), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
-  rows.sort((a, b) => b.lat - a.lat);                      // oben die nördlichste, unten die südlichste Station
+  // übrige Wetterring-Stationen mit eigenem Föhnindex (nur mit Grenzwerten und aktuellen Messwerten)
+  for (const m of WR.filter(m => m.wc && !m.mountain && m.abbr !== 'balzers-oksaboda')) {
+    const n = smnNow(m.abbr); if (!n.calc || !n.fresh) continue;
+    const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
+    const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
+    const src = `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
+    rows.push({ lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
+  }
+  rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
   // Lage-Zusammenfassung unter der Tabelle (keine Stationen)
   const extra = [];
