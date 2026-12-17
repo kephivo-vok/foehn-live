@@ -49,6 +49,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #perSt{display:grid;gap:0;font-size:15px}
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
+#perSt .stOut{display:block;font-size:13px;color:#3d4f61;margin-top:2px}#perSt .stOut.on{color:#b3261e;font-weight:600}
 #perSt small{color:#5a6b7c;font-size:13px}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
 .fig{background:rgba(255,255,255,.12);border-radius:12px;padding:14px 16px}
@@ -108,7 +109,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="karte">
  <div class="wrap">
   <h2>Föhnlage auf der Karte</h2>
-  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte.</p>
+  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte und den Ausblick, ab wann das Modell ICON-CH1 dort Föhn erwartet.</p>
   <div class="mapBar"><button type="button" id="vAll">Chur bis Bodensee</button><button type="button" id="vFL">Liechtenstein</button></div>
   <div id="map" role="region" aria-label="Zoombare Karte der Föhnlage zwischen Chur und Bodensee"></div>
   <div class="mapLeg" id="legend"></div>
@@ -737,7 +738,7 @@ function renderHero() {
     if (m.wr || (!m.th && !n.off)) continue;
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
-    rows.push(`<div><span><b>${esc(m.name)}</b><br><small>${n.off ? 'Föhnindex MeteoSchweiz' : 'Föhnindex berechnet'}${hourGust(m.abbr) != null ? ` · Böe ${r0(hourGust(m.abbr))} km/h` : ''}</small></span>${labelChip(L)}</div>`);
+    rows.push(`<div><span><b>${esc(m.name)}</b><br><small>${n.off ? 'Föhnindex MeteoSchweiz' : 'Föhnindex berechnet'}${hourGust(m.abbr) != null ? ` · Böe ${r0(hourGust(m.abbr))} km/h` : ''}</small>${outlookLine(stationOutlook(m.lat, m.lon, m.alt, m.name), 'stOut')}</span>${labelChip(L)}</div>`);
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -745,10 +746,10 @@ function renderHero() {
   const ok = smnNow('balzers-oksaboda'), okG = hourGust('balzers-oksaboda');
   if (ok.calc && ok.fresh) {
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
-    rows.push(`<div><span><b>Balzers Oksaboda</b><br><small>Föhnindex Wetterring${okG != null ? ` · Böe ${r0(okG)} km/h` : ''}</small></span>${labelChip(L)}</div>`);
+    rows.push(`<div><span><b>Balzers Oksaboda</b><br><small>Föhnindex Wetterring${okG != null ? ` · Böe ${r0(okG)} km/h` : ''}</small>${outlookLine(foehnOutlook(), 'stOut')}</span>${labelChip(L)}</div>`);
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
-    rows.push(`<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}</small></span>${labelChip(L)}</div>`);
+    rows.push(`<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}</small>${outlookLine(foehnOutlook(), 'stOut')}</span>${labelChip(L)}</div>`);
   }
   $('#perSt').innerHTML = rows.join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
   // Lage-Zusammenfassung unter der Tabelle (keine Stationen)
@@ -945,6 +946,7 @@ function stationCat(m) {
 }
 // Windbird: Schätzung aus Wind, auf die drei Kategorien abgebildet
 const wbCat = l => wbIdx(l);
+const popOut = o => o ? `<div style="margin:6px 0;padding:6px 8px;border-radius:6px;background:${o.on ? '#fdecea' : '#eef3f8'};color:${o.on ? '#a1122a' : '#3d4f61'};font-size:13px"><b>Ausblick:</b> ${esc(o.k)}<br><span style="color:#5a6b7c">${esc(o.s)}</span></div>` : '';
 function renderMap() {
   if (!LM) return;
   mLayer.clearLayers();
@@ -957,6 +959,7 @@ function renderMap() {
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : c.v == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(c.v, gust || 0))}</div>
       <table>${ok ? row('Wind', `${r0(kmh)} km/h ${dirTxt(L0.DD)}`) + row('Böe', `${r0(gust)} km/h`) + row('Temperatur', `${f1(L0.T)} °C`) + row('Feuchte', `${r0(L0.U)} %`) : row('Daten', L0.t ? 'veraltet' : 'keine')}
       ${n.calc && n.calc.dth != null ? row('Δθ zum Gütsch', `${f1(n.calc.dth)} K`) : ''}</table>
+      ${m.mountain ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name))}
       <span style="color:#5a6b7c;font-size:13px">${c.src}${ok ? ' · ' + hm(L0.t) + ' Uhr' : ''}</span>`;
     L.marker([m.lat, m.lon], { icon: markerIcon(m.wr ? 'di' : 'sq', c.v, ok ? L0.DD : null, kmh, false, !ok, c.v != null ? foehnLabel(c.v, gust || 0).c : null), keyboard: true, title: m.name, zIndexOffset: m.wr ? 200 : 400 })
       .bindPopup(pop).bindTooltip(esc(m.name), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
@@ -966,6 +969,7 @@ function renderMap() {
     const pop = `<b>${esc(s.name)}</b><br><span style="color:#5a6b7c">OpenWindMap (Windbird/Pioupiou)</span>
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : cat == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0)) + ' <small>geschätzt</small>'}</div>
       <table>${ok ? row('Wind', `${r0(L0.avg)} km/h ${dirTxt(L0.dir)}`) + row('Böe', `${r0(L0.max)} km/h`) : row('Daten', 'keine aktuellen')}</table>
+      ${popOut(stationOutlook(s.lat, s.lon, null, isBalzers(s) ? 'Balzers' : s.name))}
       <span style="color:#5a6b7c;font-size:13px">Schätzung nur aus Windrichtung und -stärke${ok ? ' · ' + hm(L0.date) + ' Uhr' : ''}</span>`;
     L.marker([s.lat, s.lon], { icon: markerIcon('ci', cat, ok ? L0.dir : null, L0.avg, true, !ok, cat != null ? foehnLabel(cat, L0.max || 0).c : null), title: s.name, zIndexOffset: s.foehn ? 300 : 0 })
       .bindPopup(pop).bindTooltip(esc(short(s.name)), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
@@ -1077,26 +1081,61 @@ async function loadProfile() {
 // Ausblick aus ICON-CH1 für Balzers: wird Föhn bis zum Boden erwartet, ab wann und bis wann?
 function foehnOutlook() {
   if (!PROF || !PROF.an || !PROF.times.length) return null;
-  const T = PROF.times.map(t => Date.parse(t)), last = T.length - 1, now = NOW();
+  return outlookFrom(PROF.an, PROF.times, PROF.ref_time, 'Balzers');
+}
+// an: je Modellstunde { cat } (cat ≥ 2: Föhn bis zum Boden bzw. bis zur Station)
+function outlookFrom(an, times, ref, where) {
+  const T = times.map(t => Date.parse(t)), last = T.length - 1, now = NOW();
   if (T[last] < now) return null;                                  // Modelllauf zu alt
-  const k0 = profNowIdx(), on = k => PROF.an[k] && PROF.an[k].cat >= 2;
+  let k0 = 0, dmin = Infinity; T.forEach((t, k) => { const d = Math.abs(t - now); if (d < dmin) { dmin = d; k0 = k; } });
+  const on = k => an[k] && an[k].cat >= 2;
   const dkey = t => new Date(t).toLocaleDateString('de-CH', tz);
   const when = t => { const d = Math.round((Date.parse(new Date(t).toLocaleDateString('en-CA', tz)) - Date.parse(new Date(now).toLocaleDateString('en-CA', tz))) / 864e5);
     const day = d === 0 ? 'heute' : d === 1 ? 'morgen' : d === 2 ? 'übermorgen' : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'long' });
     return `${day} ${new Date(t).toLocaleTimeString('de-CH', { ...tz, hour: '2-digit', minute: '2-digit' })} Uhr`; };
   const inH = t => { const h = (t - now) / 36e5; return h < 1 ? 'in weniger als einer Stunde' : `in rund ${Math.round(h)} Stunde${Math.round(h) === 1 ? '' : 'n'}`; };
-  const src = `Modell ICON-CH1, Lauf ${hm(Date.parse(PROF.ref_time))} Uhr, für Balzers`;
-  const depth = (a, b) => { let c = 0, top = null; for (let k = a; k <= b; k++) { const x = PROF.an[k]; if (x.cat > c) c = x.cat; if (x.top != null) top = Math.max(top ?? 0, x.top); } return PCAT[c].t + (top ? ` bis ${top} m` : ''); };
+  const src = `Modell ICON-CH1, Lauf ${hm(Date.parse(ref))} Uhr, für ${where}`;
+  const depth = (a, b) => { let c = 0, top = null; for (let k = a; k <= b; k++) { const x = an[k]; if (x.cat > c) c = x.cat; if (x.top != null) top = Math.max(top ?? 0, x.top); } return PCAT[c].t + (top ? ` bis ${top} m` : ''); };
   let ks = -1; for (let k = k0; k <= last; k++) if (on(k)) { ks = k; break; }
   if (ks < 0) {
-    const aloft = PROF.an.slice(k0).some(a => a && a.cat === 1);
-    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src };
+    const aloft = an.slice(k0).some(a => a && a.cat === 1);
+    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src, k: `bis ${when(T[last])} kein Föhn erwartet` };
   }
   let ke = ks; while (ke < last && on(ke + 1)) ke++;
   const end = ke < last ? `voraussichtlich bis ${when(T[ke])}` : `über ${when(T[last])} hinaus`;
-  if (ks === k0) return { on: true, t: `Laut Modell Föhn jetzt, ${end}`, s: `${depth(ks, ke)} · ${src}` };
-  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}` };
+  if (ks === k0) return { on: true, now: true, t: `Laut Modell Föhn jetzt, ${end}`, s: `${depth(ks, ke)} · ${src}`, k: `laut Modell Föhn jetzt, ${end}` };
+  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}`, k: `Föhn erwartet ab ${when(T[ks])}` };
 }
+/* Ausblick je Station aus ICON-CH1. Balzers: die eigene Modellsäule (wie der Ausblick oben).
+   Übrige Stationen: nächste Säule des Querschnitts Lugano–Bodensee (höchstens 7 km entfernt).
+   Föhn an der Station: Südwind (Sektor wie oben, mindestens 18 km/h) in den untersten 300 m über Modellboden
+   bzw. über der Stationshöhe, wenn die Station am Hang höher liegt. */
+const stOutCache = new Map();
+function stationOutlook(lat, lon, alt, name) {
+  if (/balzers/i.test(name || '')) return foehnOutlook();
+  if (!SEC || !SEC.points || !SEC.times || !SEC.times.length) return null;
+  const key = `${SEC.ref_time}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
+  if (stOutCache.has(key)) return stOutCache.get(key);
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 111.2 * Math.cos(a.lat * Math.PI / 180));
+  let iB = -1, dB = Infinity; SEC.points.forEach((q, i) => { const d = km(q, { lat, lon }); if (d < dB) { dB = d; iB = i; } });
+  let res = null;
+  if (iB >= 0 && dB <= 7) {
+    const P = CFG.prof, H = SEC.heights, q = SEC.points[iB], base = Math.max(q.ground, alt || 0);
+    const an = SEC.times.map((_, k) => {
+      const lv = [];
+      for (let j = 0; j < H.length; j++) {
+        const u = SEC.u[k][iB][j], v = SEC.v[k][iB][j]; if (u == null || v == null || H[j] < q.ground) continue;
+        const sp = Math.hypot(u, v), d = uvDir(u, v); lv.push({ h: H[j], south: inSecP(d) && sp >= P.minSpeed });
+      }
+      if (!lv.length) return { cat: null };
+      let near = lv.filter(l => l.h >= base - 60 && l.h <= base + P.groundLayer + 1); if (!near.length) near = [lv.find(l => l.h >= base) || lv[lv.length - 1]];
+      return { cat: near.some(l => l.south) ? 2 : 0 };
+    });
+    res = outlookFrom(an, SEC.times, SEC.ref_time, `${q.name || 'Modellsäule'} (Querschnitt, ${f1(dB)} km entfernt)`);
+  }
+  stOutCache.set(key, res); return res;
+}
+const outlookLine = (o, cls) => o ? `<span class="${cls}${o.on ? ' on' : ''}" title="${esc(o.s)}">${esc(o.k)}</span>` : '';
 function profNowIdx() {
   if (!PROF) return -1;
   const now = NOW(); let best = 0, dmin = Infinity;

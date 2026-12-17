@@ -188,14 +188,7 @@ def parse_chart(html):
     return out
 
 
-def chart_to_slots(points, now):
-    """Minutenwerte -> 10-Minuten-Werte (Intervall bis zum Slot, wie MeteoSchweiz). Die Zeitangaben der Grafik
-    sind Ortszeit der Station; der Versatz zu UTC wird am letzten Wert erkannt (0, 1 oder 2 Stunden)."""
-    if not points:
-        return {}, None
-    off = round((points[-1][0] - now) / 3600)
-    if off not in (0, 1, 2):
-        raise RuntimeError('Zeitzone der Grafik nicht erkennbar')
+def _aggregate(points, off):
     acc = {}
     for naive, v in points:
         t = naive - off * 3600
@@ -213,7 +206,7 @@ def chart_to_slots(points, now):
         for v in vs:
             if 'wd' in v:
                 w = max(v.get('w', 0.0), 0.1)
-                a = v['wd'] * 3.141592653589793 / 180
+                a = math.radians(v['wd'])
                 u += w * math.sin(a); vv += w * math.cos(a); nd += 1
         dd = (math.degrees(math.atan2(u, vv)) + 360) % 360 if nd else None
         ff, gx = mean('w'), max([v['g'] for v in vs if 'g' in v], default=None)
@@ -221,7 +214,28 @@ def chart_to_slots(points, now):
         res[slot] = {'T': mean('t'), 'U': mean('h'), 'QFF': mean('p'),
                      'FF': None if ff is None else ff / 3.6, 'FX': None if gx is None else gx / 3.6,   # km/h -> m/s
                      'DD': dd, 'R10': sum(rr) if rr else None}
-    return res, off
+    return res
+
+
+def chart_to_slots(points, now, live_T):
+    """Minutenwerte -> 10-Minuten-Werte (Intervall bis zum Slot, wie MeteoSchweiz). Die Zeitangaben der Grafik
+    sind Ortszeit der Station; die Verschiebung zu UTC (0, 1 oder 2 Stunden) wird durch Vergleich der Temperatur
+    mit den bereits live gespeicherten Werten bestimmt."""
+    if not points:
+        return {}, None
+    best = None
+    for off in (0, 1, 2):
+        sl = _aggregate(points, off)
+        d = [abs(sl[t]['T'] - T) for t, T in live_T.items() if t in sl and sl[t]['T'] is not None]
+        if len(d) >= 6:
+            sc = sum(d) / len(d)
+            if best is None or sc < best[0]:
+                best = (sc, off, sl)
+    if best and best[0] < 0.6:
+        return best[2], best[1]
+    span = time.strftime('%d.%m. %H:%M', time.gmtime(points[0][0])) + ' bis ' + time.strftime('%d.%m. %H:%M', time.gmtime(points[-1][0]))
+    raise RuntimeError(f'Zeitzone der Grafik nicht erkennbar (Grafik {span}, jetzt {time.strftime("%d.%m. %H:%M", time.gmtime(now))} UTC'
+                       + (f', beste Übereinstimmung UTC+{best[1]} mit {best[0]:.1f} K' if best else ', zu wenig Livewerte zum Vergleich') + ')')
 
 
 def backfill(out, sid, token, url):
@@ -233,7 +247,7 @@ def backfill(out, sid, token, url):
     filled = sum(1 for line in have.values() if len(line.split(';')) > 6 and line.split(';')[6] != '')
     if filled >= 140:
         return None
-    mark = os.path.join(d, '.backfill-' + sid)
+    mark = os.path.join(d, '.auffuellen-' + sid)
     try:
         if now - os.path.getmtime(mark) < BACKFILL_EVERY:
             return None
@@ -245,7 +259,15 @@ def backfill(out, sid, token, url):
     status, raw = fetch(url.format(token=token, start=start), timeout=90, tries=2)
     if status != 200:
         raise RuntimeError(f'Grafikseite nicht erreichbar (HTTP {status})')
-    slots, off = chart_to_slots(parse_chart(raw.decode('utf-8', 'replace')), now)
+    live_T = {}
+    for ts, line in have.items():
+        c = line.split(';')
+        if len(c) > 2 and c[2] != '':
+            try:
+                live_T[ts] = float(c[2])
+            except ValueError:
+                pass
+    slots, off = chart_to_slots(parse_chart(raw.decode('utf-8', 'replace')), now, live_T)
     with open(os.path.join(d, '.' + sid + '.lock'), 'w') as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         rows = read_rows(path, now - KEEP)
