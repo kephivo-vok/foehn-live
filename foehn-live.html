@@ -43,6 +43,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #lvlDot{width:60px;height:60px;border-radius:50%;flex:none;background:#c4ced7;box-shadow:0 0 0 6px rgba(0,0,0,.06)}
 #lvlTxt{font:700 clamp(30px,4.2vw,44px)/1 "Barlow Semi Condensed",sans-serif}
 #lvlSub{color:#5a6b7c;font-size:15px}
+#lvlFc{font-size:15px;font-weight:600;margin-top:6px;color:#1d3b57}
+#lvlFc.on{color:#b3261e}
+#lvlFc small{display:block;font-weight:400;color:#5a6b7c;font-size:13px}
 #perSt{display:grid;gap:0;font-size:15px}
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
@@ -83,7 +86,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <div class="top"><h1>Föhn live: Chur bis Bodensee</h1><div id="stamp">Lade Livedaten …</div></div>
   <div class="grid">
    <div id="status">
-    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den MeteoSchweiz-Stationen</div></div></div>
+    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den MeteoSchweiz-Stationen</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
     <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
    </div>
@@ -455,12 +458,12 @@ const WRC = {
   TRI: { name: 'Triesen', ddm: 170, sec: [60, 260], uu: 50, dth: -2.8, ff: 3.3, fx: 6 },
   SCA: { name: 'Schaan', ddm: 180, sec: [90, 260], uu: 52, dth: -2.8, ff: 3.3, fx: 6 }
 };
-const WRC_H = { VAD: 460, TRB: 1040, MAL: 1611, STE: 1295, MAU: 450, RUG: 433, BAL: 477, TRI: 530, SCA: 456 };
+const WRC_H = { VAD: 460, TRB: 1040, MAL: 1611, STE: 1295, MAU: 450, RUG: 433, BAL: 520, TRI: 530, SCA: 456 };
 const WR = [
   // Höhen und Grenzwerte (wc) aus Grenzwerte_Stationen.xlsx des Wetterrings; altP: Höhe aus dem Luftdruck abgeleitet (±20 m).
   // prov: keine eigenen Grenzwerte, vorläufig die der genannten Station
   { abbr: 'balzers-maels', name: 'Balzers Mäls', lat: 47.0625, lon: 9.4944, alt: 470, altP: true, wc: { ...WRC.BAL, prov: 'Balzers Oksaboda' } },
-  { abbr: 'balzers-oksaboda', name: 'Balzers Oksaboda', lat: 47.0675, lon: 9.5060, alt: 477, wc: WRC.BAL },
+  { abbr: 'balzers-oksaboda', name: 'Balzers Oksaboda', lat: 47.0675, lon: 9.5060, alt: 520, wc: WRC.BAL },
   { abbr: 'triesen-langgasse', name: 'Triesen Langgasse', lat: 47.1060, lon: 9.5270, alt: 530, wc: WRC.TRI },
   { abbr: 'triesenberg', name: 'Triesenberg', lat: 47.1180, lon: 9.5430, alt: 1040, wc: WRC.TRB },
   { abbr: 'steg', name: 'Steg', lat: 47.1110, lon: 9.5780, alt: 1295, mountain: true, wc: WRC.STE,
@@ -983,6 +986,9 @@ function renderHero() {
   $('#lvlTxt').style.color = head ? (head.t === 'Föhnmischluft' ? '#b8860b' : head.c) : '#9aa6b1';
   $('#lvlDot').style.background = head ? head.c : '#e3e8ed';
   $('#lvlSub').textContent = best < 0 ? 'Föhnindex an den MeteoSchweiz-Stationen' : `Föhn an ${nOn} von ${nAll} MeteoSchweiz-Stationen im Tal`;
+  const fc = foehnOutlook();
+  $('#lvlFc').className = fc && fc.on ? 'on' : '';
+  $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s)}</small>` : (PROF ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
 
   // Kennzahlen
   const cands = [];
@@ -1282,6 +1288,29 @@ async function loadProfile() {
     PROF.an = PROF.times.map((_, k) => profAnalyse(k));
     profErr = null;
   } catch (e) { profErr = e; }
+}
+// Ausblick aus ICON-CH1 für Balzers: wird Föhn bis zum Boden erwartet, ab wann und bis wann?
+function foehnOutlook() {
+  if (!PROF || !PROF.an || !PROF.times.length) return null;
+  const T = PROF.times.map(t => Date.parse(t)), last = T.length - 1, now = NOW();
+  if (T[last] < now) return null;                                  // Modelllauf zu alt
+  const k0 = profNowIdx(), on = k => PROF.an[k] && PROF.an[k].cat >= 2;
+  const dkey = t => new Date(t).toLocaleDateString('de-CH', tz);
+  const when = t => { const d = Math.round((Date.parse(new Date(t).toLocaleDateString('en-CA', tz)) - Date.parse(new Date(now).toLocaleDateString('en-CA', tz))) / 864e5);
+    const day = d === 0 ? 'heute' : d === 1 ? 'morgen' : d === 2 ? 'übermorgen' : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'long' });
+    return `${day} ${new Date(t).toLocaleTimeString('de-CH', { ...tz, hour: '2-digit', minute: '2-digit' })} Uhr`; };
+  const inH = t => { const h = (t - now) / 36e5; return h < 1 ? 'in weniger als einer Stunde' : `in rund ${Math.round(h)} Stunde${Math.round(h) === 1 ? '' : 'n'}`; };
+  const src = `Modell ICON-CH1, Lauf ${hm(Date.parse(PROF.ref_time))} Uhr, für Balzers`;
+  const depth = (a, b) => { let c = 0, top = null; for (let k = a; k <= b; k++) { const x = PROF.an[k]; if (x.cat > c) c = x.cat; if (x.top != null) top = Math.max(top ?? 0, x.top); } return PCAT[c].t + (top ? ` bis ${top} m` : ''); };
+  let ks = -1; for (let k = k0; k <= last; k++) if (on(k)) { ks = k; break; }
+  if (ks < 0) {
+    const aloft = PROF.an.slice(k0).some(a => a && a.cat === 1);
+    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src };
+  }
+  let ke = ks; while (ke < last && on(ke + 1)) ke++;
+  const end = ke < last ? `voraussichtlich bis ${when(T[ke])}` : `über ${when(T[last])} hinaus`;
+  if (ks === k0) return { on: true, t: `Laut Modell Föhn jetzt, ${end}`, s: `${depth(ks, ke)} · ${src}` };
+  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}` };
 }
 function profNowIdx() {
   if (!PROF) return -1;
