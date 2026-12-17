@@ -404,7 +404,7 @@ const CFG = {
   boxBalzers: { s: 47.040, n: 47.080, w: 9.470, e: 9.530 },
   liveEvery: 120e3, histEvery: 600e3,
   // Minutenwerte des Wetterrings über die Cloudflare-Weiterleitung (cloudflare-worker.js); leer = aus
-  wrLiveUrl: '', wrLiveEvery: 60e3,
+  wrLiveUrl: 'https://foehn-live.kephivo.workers.dev', wrLiveEvery: 60e3,
   // Druckdifferenz Lugano – Zürich (QFF), Stufengrenzen in hPa (ab 4 hPa Föhn möglich; darüber Richtwerte)
   dp: { steps: [2, 4, 8, 12] },
   // Luftmasse über die potenzielle Temperatur θ (Richtwerte in K):
