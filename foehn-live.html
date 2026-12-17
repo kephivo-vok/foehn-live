@@ -1480,17 +1480,22 @@ const maxOf = a => { const v = a.filter(x => x != null); return v.length ? Math.
 function ftObserved() {
   const idx = {};
   for (const m of SMN) { const s = smn.get(m.abbr); if (s) idx[m.abbr] = { rows: new Map(s.rows.map(r => [r.t, r])), fi: new Map((s.fi || []).map(r => [r.t, r])) }; }
-  // Nur der aktuelle Zeitpunkt zählt: Niederschlag des 10-Minuten-Intervalls bis t (als mm/h), Kammwind dieses Intervalls
-  const rate = (abbr, t) => { const I = idx[abbr]; const r = I && I.rows.get(t); return r && r.R != null ? r.R * 6 : null; };
+  // Nur der aktuelle Zeitpunkt zählt: Niederschlag des 10-Minuten-Intervalls bis t (als mm/h), Kammwind dieses Intervalls.
+  // Weil MeteoSchweiz die Stationen unterschiedlich schnell liefert, gilt je Station ihr neuester 10-Minuten-Wert
+  // der letzten 20 Minuten (keine Summen, keine Mittel).
+  const rowAt = (abbr, t, ok) => { const I = idx[abbr]; if (!I) return null; for (let k = 0; k <= 2; k++) { const r = I.rows.get(t - k * TEN); if (r && ok(r)) return r; } return null; };
+  const rate = (abbr, t) => { const r = rowAt(abbr, t, q => q.R != null); return r ? r.R * 6 : null; };
   const upper = t => {
-    for (const a of CFG.ft.upper) { const I = idx[a], r = I && I.rows.get(t); if (r && r.FF != null && r.DD != null) return { dir: r.DD, sp: r.FF, src: a }; }
+    for (const a of CFG.ft.upper) { const r = rowAt(a, t, q => q.FF != null && q.DD != null); if (r) return { dir: r.DD, sp: r.FF, src: a }; }
     return null;
   };
   const foehn = t => {
     let any = null;
     for (const a of CFG.ft.foehnAt) {
       const I = idx[a]; if (!I) continue;
-      const r = I.rows.get(t), c = I.fi.get(t), v = r && r.FI != null ? r.FI : c && c.idx != null ? c.idx : null;
+      const r = rowAt(a, t, q => q.FI != null); let c = null;
+      for (let k = 0; k <= 2 && !c; k++) { const q = I.fi.get(t - k * TEN); if (q && q.idx != null) c = q; }
+      const v = r ? r.FI : c ? c.idx : null;
       if (v != null) any = (any || false) || v >= 1;
     }
     return any;
@@ -1504,8 +1509,8 @@ function ftObserved() {
   for (let t = t1 - 864e5 + TEN; t <= t1; t += TEN) {
     const up = upper(t), x = { foehn: foehn(t), dir: up && up.dir, sp: up && up.sp, src: up && up.src,
       south: maxOf(CFG.ft.south.map(a => rate(a, t))), crestN: maxOf(CFG.ft.crestN.map(a => rate(a, t))),
-      valley: maxOf(CFG.ft.valley.map(a => rate(a, t))), nw: maxOf(CFG.ft.nw.map(a => rate(a, t))), dp: (dps.get(t) ?? null) };
-    const vr = idx.VAD && idx.VAD.rows.get(t), g = gueH ? gueAt(gueH, t) : {};
+      valley: maxOf(CFG.ft.valley.map(a => rate(a, t))), nw: maxOf(CFG.ft.nw.map(a => rate(a, t))), dp: (dps.get(t) ?? dps.get(t - TEN) ?? dps.get(t - 2 * TEN) ?? null) };
+    const vr = rowAt('VAD', t, q => q.T != null && q.P != null), g = gueH ? gueAt(gueH, vr ? vr.t : t) : {};
     x.dth = vr && vr.T != null && vr.P != null && g.th != null ? theta(vr.T, vr.P) - g.th : null; x.dthSrc = 'Δθ Vaduz – Gütsch';
     const aloft = (x.dir != null && inSector(x.dir, CFG.ft.southSector) && x.sp > CFG.ft.shallowSpeed) || (x.dp != null && x.dp >= CFG.dp.steps[1]);
     x.am = airMass(!!x.foehn, x.dth, aloft);
