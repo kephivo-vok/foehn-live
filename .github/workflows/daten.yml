@@ -1,0 +1,74 @@
+# Alle 10 Minuten: Messdaten holen (foehn_update.py) und die Seite auf GitHub Pages veröffentlichen.
+# GitHub startet geplante Läufe manchmal einige Minuten später als angegeben.
+name: Messdaten und Seite
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:        # Knopf «Run workflow» zum Starten von Hand
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  seite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wetterring-Verlauf der letzten 36 Stunden wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: site/wetterring-data
+          key: wr-${{ github.run_id }}
+          restore-keys: wr-
+
+      - name: Letzte Modelldaten wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: model
+          key: model-${{ github.run_id }}
+          restore-keys: model-
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Messdaten holen
+        env:
+          WR_TOKENS: ${{ secrets.WR_TOKENS }}
+        run: python3 foehn_update.py --out site || echo "Einige Quellen waren nicht erreichbar."
+
+      - name: Seite zusammenstellen
+        run: |
+          cp foehn-live.html site/index.html
+          cp foehn-live.html site/foehn-live.html
+          cp model/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten."
+          rm -f site/wetterring-data/.*.lock
+          touch site/.nojekyll
+
+      - name: Wetterring-Verlauf sichern
+        uses: actions/cache/save@v4
+        with:
+          path: site/wetterring-data
+          key: wr-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
