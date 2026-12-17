@@ -34,3 +34,16 @@ Die Seite: **https://kephivo-vok.github.io/foehn-live/**
   (Stationsnamen: balzers-maels, balzers-oksaboda, triesen-langgasse, triesenberg, steg, vaduz-landes-gymn,
   mauren, gamprin, ruggell, schellenberg).
 - Die veröffentlichte Seite ist immer öffentlich erreichbar, auch die Messwerte darin.
+
+## Minutenwerte des Wetterrings (Cloudflare-Weiterleitung)
+
+Die Meteobridge erlaubt Browsern keinen direkten Abruf, und GitHub führt seine Zeitpläne oft nur etwa
+stündlich aus. Deshalb gibt es eine kleine, kostenlose Weiterleitung bei Cloudflare (`cloudflare-worker.js`):
+
+- `https://<name>.workers.dev/live` liefert jede Minute die aktuellen Werte aller Wetterring-Stationen
+  (Kennungen bleiben geheim, Antworten 50 Sekunden zwischengespeichert).
+- Ein Cron Trigger `*/10 * * * *` startet alle 10 Minuten den Ablauf «Messdaten und Seite».
+
+Einrichten: Worker anlegen, Code einfügen, geheime Variablen `WR_TOKENS` (wie das GitHub-Secret) und
+`GH_TOKEN` (fine-grained GitHub-Schlüssel, nur dieses Repository, «Actions: Read and write») setzen,
+Cron Trigger hinzufügen. Danach die Worker-Adresse in `foehn-live.html` bei `wrLiveUrl` eintragen.

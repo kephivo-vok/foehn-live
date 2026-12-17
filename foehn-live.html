@@ -403,6 +403,8 @@ const CFG = {
   sectorBalzers: [135, 270],                          // … für die Windbirds in Balzers bis West, dort deckt der Föhn diesen Bereich ab
   boxBalzers: { s: 47.040, n: 47.080, w: 9.470, e: 9.530 },
   liveEvery: 120e3, histEvery: 600e3,
+  // Minutenwerte des Wetterrings über die Cloudflare-Weiterleitung (cloudflare-worker.js); leer = aus
+  wrLiveUrl: '', wrLiveEvery: 60e3,
   // Druckdifferenz Lugano – Zürich (QFF), Stufengrenzen in hPa (ab 4 hPa Föhn möglich; darüber Richtwerte)
   dp: { steps: [2, 4, 8, 12] },
   // Luftmasse über die potenzielle Temperatur θ (Richtwerte in K):
@@ -697,9 +699,23 @@ async function loadSMN() {
   }));
 }
 const lastVal = (arr, k) => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i][k] != null) return arr[i]; return null; };
+/* Minutenwerte des Wetterrings: überlagern die aktuellen Werte (Wind, Böe, Richtung, Temperatur, Feuchte).
+   Der Föhnindex bleibt beim 10-Minuten-Verfahren des Wetterrings. */
+const WRLIVE = {};
+async function loadWrLive() {
+  if (!CFG.wrLiveUrl) return;
+  try {
+    const j = await getJSON(CFG.wrLiveUrl.replace(/\/$/, '') + '/live');
+    for (const [id, v] of Object.entries((j && j.stations) || {})) if (v && v.t && !v.err) WRLIVE[id] = v;
+  } catch (e) { /* Weiterleitung nicht erreichbar: 10-Minuten-Werte bleiben */ }
+}
+const wrLive = abbr => { const v = WRLIVE[abbr]; return v && NOW() - v.t < 5 * 60e3 ? v : null; };
 function smnNow(abbr) {
   const s = smn.get(abbr); if (!s) return {};
-  const r = s.rows, L = r.length ? r[r.length - 1] : null;
+  const r = s.rows, lv = s.meta && s.meta.wr ? wrLive(abbr) : null, L0 = r.length ? r[r.length - 1] : null;
+  const L = lv && (!L0 || lv.t > L0.t)
+    ? { ...(L0 || {}), t: lv.t, T: lv.T ?? (L0 && L0.T), U: lv.U ?? (L0 && L0.U), FF: lv.FF, DD: lv.DD ?? (L0 && L0.DD), FX: lv.FG != null || lv.FX != null ? Math.max(lv.FG ?? 0, lv.FX ?? 0) : (L0 && L0.FX), minute: true }
+    : L0;
   const fiL = s.fi ? (() => { for (let i = s.fi.length - 1; i >= 0; i--) if (s.fi[i].idx != null) return s.fi[i]; return null; })() : null;
   const off = lastVal(r, 'FI');
   return { L, fresh: L && NOW() - L.t < 60 * 60e3, calc: fiL, off: off && NOW() - off.t < 90 * 60e3 ? off : null };
@@ -733,7 +749,7 @@ async function loadHist() {
 function renderHero() {
   const rows = []; let best = -1, nOn = 0, nAll = 0, worst = null;
   const rank = L => L ? ['kein Föhn', 'Föhnmischluft', 'Föhn', 'Föhnsturm', 'orkanartiger Föhn'].indexOf(L.t) : -1;
-  const hourGust = abbr => { const s = smn.get(abbr); if (!s) return null; let g = null; for (const r of s.rows) if (r.t > NOW() - 36e5 && r.FX != null) g = Math.max(g ?? 0, r.FX * 3.6); return g; };
+  const hourGust = abbr => { const s = smn.get(abbr); if (!s) return null; let g = null; for (const r of s.rows) if (r.t > NOW() - 36e5 && r.FX != null) g = Math.max(g ?? 0, r.FX * 3.6); const lv = wrLive(abbr); if (lv && lv.FG != null) g = Math.max(g ?? 0, lv.FG * 3.6); return g; };
   for (const m of SMN.filter(m => !m.mountain && !m.aux)) {
     const n = smnNow(m.abbr), v = n.off ? n.off.FI : n.calc ? n.calc.idx : null;
     if (v != null && !m.wr) { nAll++; if (v > 0) nOn++; best = Math.max(best, v); }
@@ -1646,7 +1662,7 @@ initMap();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
@@ -1656,6 +1672,7 @@ initMap();
   if (st.size) { await loadHist(); renderAll(); }
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
+    if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); renderHero(); renderMap(); renderTable(); }, CFG.wrLiveEvery);
     setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle()]); fillRoseSel(); renderAll(); }, CFG.histEvery);
   }
 })();
