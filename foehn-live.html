@@ -178,7 +178,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="querschnitt">
  <div class="wrap">
   <h2>Föhn im Querschnitt Lugano – Bodensee</h2>
-  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee: Die Farben zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse, Farbgrenzen = Isentropen), die Pfeile den Wind entlang des Schnitts, die schwarze Linie die Obergrenze der Föhnschicht. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p>
+  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee: Die Farben zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse, Farbgrenzen = Isentropen), die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
   <div class="secBar"><button type="button" id="secPlay">Abspielen</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
@@ -361,11 +361,13 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 footer{background:var(--card);padding:28px 0;font-size:14px;color:var(--mut)}
 footer a{color:inherit}
 footer p{margin:0 0 8px;max-width:84ch}
+footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid var(--line)}
 </style>
  </div>
 </section>
 <footer>
  <div class="wrap">
+  <p class="credit"><b>Idee und Umsetzung:</b> Kenny Vogt – mithilfe von Claude</p>
   <p><b>Quellen:</b> Messwerte und offizieller Föhnindex: Quelle MeteoSchweiz (Open Government Data, <a href="https://opendatadocs.meteoswiss.ch">opendatadocs.meteoswiss.ch</a>). Windbird-Daten: (c) contributors of the Openwindmap wind network – <a href="https://openwindmap.org">openwindmap.org</a>, Lizenz siehe <a href="https://doc-v1.openwindmap.org/data-licensing">Data Licensing</a>.</p>
   <p><b>Föhnindex:</b> eigene Berechnung nach Dürr B. (2008), Arbeitsbericht MeteoSchweiz 223, Tabelle 1. Die offiziellen MeteoSchweiz-Werte sind laut MeteoSchweiz nur teilweise geprüft und können Lücken haben.</p>
   <p><b>Windbird-Schätzung:</b> Wind aus <span id="secTxt"></span>, Mittelwind ab 12 km/h oder Böen ab 30 km/h = Föhn; ab 50 km/h Böen starker Föhn, ab 75 km/h Föhnsturm.</p>
@@ -1369,7 +1371,7 @@ function renderProfile() {
       <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
     $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.complete === false ? ' Achtung: Der Lauf ist unvollständig.' : ''}`;
   }
-  $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + '<span><i style="background:#0f1d2b;height:3px"></i>Obergrenze Föhnschicht</span><span><i style="background:#6b5d4f"></i>Modellgelände</span>';
+  $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + '<span><i style="background:#6b5d4f"></i>Modellgelände</span>';
 }
 function renderCombined() { renderProfile(); renderSection(); }
 const dayHm = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -1387,11 +1389,11 @@ function renderSection() {
   const T0 = modelTimes(), tSel = T0[Math.min(selK ?? 0, T0.length - 1)];
   let k = SEC.times.indexOf(tSel); if (k < 0) k = Math.min(selK ?? 0, SEC.times.length - 1);
   const Pn = SEC.points, Hs = SEC.heights, dh = Hs[1] - Hs[0];
-  // Farbskala über alle Zeiten, in 2-K-Bändern (Grenzen = Isentropen)
+  // Farbskala über alle Zeiten, in 1-K-Bändern (Grenzen = Isentropen)
   let lo = Infinity, hi = -Infinity;
   for (const T of SEC.theta) for (const col of T) for (const v of col) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  lo = Math.floor((lo - 273.15) / 2) * 2; hi = Math.ceil((hi - 273.15) / 2) * 2;
-  const band = v => (Math.floor((v - 273.15) / 2) * 2 + 1 - lo) / Math.max(2, hi - lo);
+  lo = Math.floor(lo - 273.15); hi = Math.ceil(hi - 273.15);
+  const band = v => (Math.floor(v - 273.15) + .5 - lo) / Math.max(1, hi - lo);
   const svg = $('#secSvg'), W = svg.clientWidth || 900, H = W < 600 ? 300 : 400, pl = 40, pr = 8, pt = 22, pb = 26;
   const d0 = Pn[0].d, d1 = Pn[Pn.length - 1].d, X = d => pl + (d - d0) / (d1 - d0) * (W - pl - pr), Y = h => pt + (6000 - h) / 6000 * (H - pt - pb);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
@@ -1419,24 +1421,6 @@ function renderSection() {
       o += `<line x1="${(x - L / 2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + L / 2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0f1d2b" stroke-width="1.6"/><path d="M${(x + L / 2 + 3 * Math.sign(L)).toFixed(1)},${y} l${(-5 * Math.sign(L)).toFixed(1)},-3 v6Z" fill="#0f1d2b"/>`;
     }
   }
-  // Obergrenze der Föhnschicht nördlich des Kamms: zusammenhängender Südwind, ab Boden oder über einem Kaltluftsee (bis 1500 m darüber)
-  const crestI = Pn.reduce((b, q, i) => q.ground > Pn[b].ground ? i : b, 0);
-  let topPath = '', pen = false;
-  for (let i = crestI + 1; i < Pn.length; i++) {
-    const a = Pn[Math.max(0, i - 1)], b = Pn[Math.min(Pn.length - 1, i + 1)];
-    const ky = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), ex = (b.lon - a.lon) * ky, ny = b.lat - a.lat, nn = Math.hypot(ex, ny) || 1;
-    let top = null, gap = 0, started = false;
-    for (let j = 0; j < Hs.length; j++) {
-      const u = SEC.u[k][i][j], v = SEC.v[k][i][j]; if (u == null || v == null) continue;
-      const along = (u * ex + v * ny) / nn, south = along >= CFG.prof.minSpeed && inSecP(uvDir(u, v));
-      if (!started) { if (!south) { if (Hs[j] - Pn[i].ground > 1500) break; continue; } started = true; }
-      if (south) { top = Hs[j]; gap = 0; } else if (++gap > 1) break;
-    }
-    if (top != null && top >= Hs[Hs.length - 1]) top = null;   // Föhn reicht über den Bildrand
-    const x = X(Pn[i].d);
-    if (top != null) { topPath += `${pen ? 'L' : 'M'}${x.toFixed(1)},${Y(top + dh / 2).toFixed(1)}`; pen = true; } else pen = false;
-  }
-  if (topPath) o += `<path d="${topPath}" fill="none" stroke="#0f1d2b" stroke-width="3" stroke-linejoin="round"/>`;
   // Balzers
   const iB = Pn.reduce((b, q, i) => Math.abs(q.lat - 47.066) + Math.abs(q.lon - 9.503) < Math.abs(Pn[b].lat - 47.066) + Math.abs(Pn[b].lon - 9.503) ? i : b, 0);
   o += `<line x1="${X(Pn[iB].d)}" x2="${X(Pn[iB].d)}" y1="${pt}" y2="${Y(Pn[iB].ground)}" stroke="var(--sky)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(Pn[iB].d) + 4}" y="${pt + 26}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Balzers</text>`;
@@ -1448,9 +1432,9 @@ function renderSection() {
   o += `<text x="${pl + 4}" y="${pt + 12}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Süd</text><text x="${W - pr - 4}" y="${pt + 12}" text-anchor="end" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Nord</text>`;
   svg.innerHTML = o;
   // Skala
-  const nb = Math.max(1, (hi - lo) / 2);
+  const nb = Math.max(1, hi - lo);
   $('#secScale').innerHTML = Array.from({ length: nb }, (_, i) => `<span style="background:${thColor((i + .5) / nb)}"></span>`).join('');
-  $('#secScaleLab').innerHTML = `<span>θ ${lo} °C</span><span>potenzielle Temperatur in 2-K-Bändern</span><span>${hi} °C</span>`;
+  $('#secScaleLab').innerHTML = `<span>θ ${lo} °C</span><span>potenzielle Temperatur in 1-K-Bändern</span><span>${hi} °C</span>`;
   // Auswertung Rheintal (Balzers) zur gewählten Zeit
   const ib = Pn.reduce((b, q, i) => Math.abs(q.lat - 47.066) + Math.abs(q.lon - 9.503) < Math.abs(Pn[b].lat - 47.066) + Math.abs(Pn[b].lon - 9.503) ? i : b, 0);
   const colT = SEC.theta[k][ib], first = colT.findIndex(v => v != null);
@@ -1597,7 +1581,6 @@ function ftCard(title, sub, cur, series, t0, span, cell) {
     ['Niederschlag Alpensüdseite (jetzt)', pr(x.south)], ['Niederschlag Nordseite Kamm (jetzt)', pr(x.crestN)],
     ['Niederschlag Rheintal (jetzt)', pr(x.valley)], ['Niederschlag unteres Rheintal / Nordwesten (jetzt)', pr(x.nw)]
   ];
-  if (x.top !== undefined) rows.push(['Obergrenze Föhnschicht (Modell)', x.top == null ? '–' : `${x.top} m`]);
   if (x.dp !== undefined) rows.push(['Druckdifferenz Lugano–Zürich', x.dp == null ? '–' : `${x.dp > 0 ? '+' : ''}${f1(x.dp)} hPa`]);
   if (x.dth !== undefined) rows.push([x.dthSrc || 'Δθ Tal – Kammhöhe', x.dth == null ? '–' : `${f1(x.dth)} K`]);
   if (x.am) rows.push(['Luftmasse', `<span style="color:${x.am.c}">${x.am.t}</span>`]);
