@@ -1442,7 +1442,7 @@ function renderSection() {
     const am = airMass(false, tc != null ? t0 - tc : null, true);
     $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc != null && t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : tc != null && t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
   }
-  $('#secNote').textContent = `Quelle: MeteoSchweiz, ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref_time))} Uhr. ${Pn.length} Modellsäulen im Abstand von rund ${f1((d1 - d0) / (Pn.length - 1))} km, Strecke ${r0(d1 - d0)} km.`;
+  $('#secNote').textContent = `Quelle: MeteoSchweiz, ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref_time))} Uhr. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.`;
   renderThProfile();
 }
 function renderThProfile() {
