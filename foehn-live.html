@@ -1700,8 +1700,9 @@ function renderThProfile() {
     }
   }
   for (const q of P) if (q.lab) o += `<text x="${q.lab.tx}" y="${q.lab.ty}" text-anchor="${q.lab.a}" font-size="${fs}" fill="var(--ink)" pointer-events="none">${esc(q.p.name)}</text>`;
-  for (const q of P) o += `<g class="thPt" data-i="${q.i}" style="cursor:pointer"><circle cx="${q.x}" cy="${q.y}" r="12" fill="transparent"/>` +
-    `<circle cx="${q.x}" cy="${q.y}" r="5.5" fill="${col[q.p.kind]}" stroke="var(--bg)" stroke-width="1.5"/></g>`;
+  // zuerst alle Fangbereiche (etwas grösser, für Finger), darüber die sichtbaren Punkte: ein Punkt selbst hat immer Vorrang
+  for (const q of P) o += `<circle class="thPt" data-i="${q.i}" cx="${q.x}" cy="${q.y}" r="11" fill="transparent" style="cursor:pointer"/>`;
+  for (const q of P) o += `<circle class="thPt" data-i="${q.i}" cx="${q.x}" cy="${q.y}" r="5.5" fill="${col[q.p.kind]}" stroke="var(--bg)" stroke-width="1.5" style="cursor:pointer"/>`;
   svg.innerHTML = o;
   // Hinweisfeld beim Darüberfahren oder Antippen
   const box = svg.parentElement; if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
