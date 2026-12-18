@@ -66,3 +66,11 @@ im Cache des Workflows (`site/wetterring-data/verlauf`), abgeschlossene Tage in 
 Ausgedünnt wird automatisch: Ein Termin bleibt nur, wenn an irgendeiner Station mit Föhnindex 12 Stunden davor bis
 12 Stunden danach Föhnmischluft oder Föhn gemessen wurde. Tage ohne Föhn werden ganz gelöscht.
 Die Seite füllt damit Lücken im Zeitraffer und kann jeden aufgezeichneten Föhnfall auf der Karte abspielen.
+
+## Wächter (Dezember 2026)
+
+`waechter.py` läuft stündlich (`.github/workflows/waechter.yml`) und prüft, ob die Abläufe «Messdaten und Seite»,
+«Modell ICON-CH1» und «Föhnstatistik» zuletzt erfolgreich waren und ob die Seite frische Daten zeigt
+(MeteoSchweiz Vaduz, Wetterring, Modelllauf, Zeitraffer-Verlauf). Überfällige Abläufe startet er neu. Bleibt ein
+Problem bestehen, eröffnet er eine Meldung (Issue mit dem Etikett «waechter»); GitHub schickt dazu eine E-Mail.
+Sobald wieder alles läuft, schliesst er die Meldung. Fehlerhaften Code behebt der Wächter nicht.

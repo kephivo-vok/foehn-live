@@ -1,0 +1,26 @@
+# Stündlich: prüfen, ob Messdaten, Modell, Statistik und Seite aktuell sind (waechter.py).
+# Überfällige Abläufe werden neu gestartet; bleibt ein Problem bestehen, eröffnet der Wächter
+# auf GitHub eine Meldung (Issue), über die GitHub per E-Mail benachrichtigt. Ist alles wieder
+# in Ordnung, schliesst er sie.
+name: Wächter
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prüfen und eingreifen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 waechter.py
