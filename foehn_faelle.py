@@ -349,6 +349,13 @@ def save_json(path, obj):
     os.replace(tmp, path)
 
 
+# Vorübergehend: Windrichtung defekt -> Föhn, wenn Böe (10 min) > fx_kmh und an der Referenzstation gleichzeitig Föhnindex >= 1.
+# Eintrag entfernen, sobald die Windrichtung wieder stimmt.
+DD_DEFEKT = {
+    'triesenberg': {'ref': 'triesen-langgasse', 'fx_kmh': 30},
+}
+
+
 def laden(daten, extra=()):
     """Messreihen aller Stationen und Föhnindex je 10-Minuten-Termin (auch für verlauf.py)"""
     data = {}
@@ -366,6 +373,17 @@ def laden(daten, extra=()):
     for sid, (_, h, w) in WR.items():
         rows = [data[sid][t] for t in sorted(data[sid])]
         idx[sid] = foehn_index_wr(rows, gue, w, h) if w and rows else {}
+    # Ersatzregel bei defekter Windrichtung (wie DD_DEFEKT in foehn-live.html)
+    for sid, e in DD_DEFEKT.items():
+        if sid not in idx or e['ref'] not in idx:
+            continue
+        ref = idx[e['ref']]
+        neu = {}
+        for t in idx[sid]:
+            r = data[sid].get(t) or {}
+            fx, ri = r.get('FX'), ref.get(t)
+            neu[t] = None if fx is None or ri is None else (2 if fx * 3.6 > e['fx_kmh'] and ri >= 1 else 0)
+        idx[sid] = neu
     return data, idx
 
 

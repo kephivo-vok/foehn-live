@@ -763,6 +763,27 @@ function foehnIndexWR(rows, gue, w) {
   return out;
 }
 /*FI-END*/
+/* Ersatzregel bei defekter Windrichtungsmessung (vorübergehend):
+   Föhn, wenn die Böe (10 Minuten) über fxKmh liegt UND an der Referenzstation gleichzeitig Föhn oder Föhnmischluft gemessen wird.
+   Eintrag entfernen, sobald die Windrichtung wieder stimmt. */
+const DD_DEFEKT = {
+  triesenberg: { ref: 'triesen-langgasse', refName: 'Triesen Langgasse', fxKmh: 30, seit: '18.12.2026' }
+};
+function ersatzRegel() {
+  for (const [id, e] of Object.entries(DD_DEFEKT)) {
+    const s = smn.get(id), r = smn.get(e.ref); if (!s || !s.fi) continue;
+    const refAt = new Map(((r && r.fi) || []).map(q => [q.t, q.idx])), fxAt = new Map(s.rows.map(q => [q.t, q.FX]));
+    s.ersatz = e;
+    for (const q of s.fi) {
+      const fx = fxAt.get(q.t), ri = refAt.get(q.t);
+      q.c = { ...q.c, dd: null, ersatz: true };
+      if (fx == null || ri == null) { q.idx = null; q.phase = 'Ersatzregel: Werte fehlen'; continue; }
+      const on = fx * 3.6 > e.fxKmh && ri >= 1;
+      q.idx = on ? 2 : 0; q.ersFx = fx * 3.6; q.ersRef = ri;
+      q.phase = `Ersatzregel (Windrichtung defekt): Böe ${r0(fx * 3.6)} km/h, ${e.refName} ${FI[ri]}`;
+    }
+  }
+}
 
 const QS = new URLSearchParams(location.search);
 const DEMO = false;
@@ -812,6 +833,7 @@ async function loadSMN() {
       smn.set(m.abbr, { meta: m, rows, th, prov, fi: th && gueH ? (m.wr ? foehnIndexWR(rows, gueH, th) : foehnIndex(rows, gueH, th)) : null });
     } catch (e) { if (!smn.has(m.abbr)) smn.set(m.abbr, { meta: m, rows: [], fi: null, err: e }); if (!m.wr && !m.aux) smnErr = smnErr || e; }
   }));
+  ersatzRegel();
 }
 const lastVal = (arr, k) => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i][k] != null) return arr[i]; return null; };
 /* Minutenwerte des Wetterrings: überlagern die aktuellen Werte (Wind, Böe, Richtung, Temperatur, Feuchte).
@@ -898,7 +920,7 @@ function renderHero() {
     countTal(m, n.calc.idx);
     const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    const src = `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
+    const src = DD_DEFEKT[m.abbr] ? `<span class="dsk">Föhnindex </span>Wetterring<span class="dsk"> (Ersatzregel, Windrichtung defekt)</span>` : `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
     rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
@@ -1038,6 +1060,7 @@ function renderIndex() {
       <div class="body"><div class="now">${c ? `<span>Stand ${hm(c.t)} Uhr${phase}</span>` : ''}</div>${crit}
       ${th ? `<div class="strip"><div class="lab"><span>berechnet</span></div>${strip(calcRows, 'v', t0)}</div>` : ''}
       ${m.wr ? '' : `<div class="strip"><div class="lab"><span>MeteoSchweiz</span></div>${strip(offRows, 'v', t0, !hasOff)}</div>`}${axis(t0)}${agree}
+      ${s.ersatz ? `<p class="note"><b>Windrichtung defekt (seit ${s.ersatz.seit}):</b> Bis zur Reparatur gilt hier Föhn, wenn die Böe über ${s.ersatz.fxKmh} km/h liegt und in ${esc(s.ersatz.refName)} gleichzeitig Föhn oder Föhnmischluft gemessen wird. Die Kriterien oben dienen nur zur Information.</p>` : ''}
       ${m.wr && th ? `<p class="note">${s.prov ? `Vorläufig mit den Wetterring-Grenzwerten von ${esc(th.prov)}, bis eigene Grenzwerte für diese Station vorliegen.` : 'Föhnindex nach der Methode und den Grenzwerten des Wetterrings.'} Lage auf der Karte ungefähr.</p>` : ''}</div></details>`;
   };
   const a = SMN.filter(m => !m.wr && !m.mountain && !m.aux).map(card).join(''), w = SMN.filter(m => m.wr).map(card).join('');
