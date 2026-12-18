@@ -10,6 +10,9 @@ waechter.py – prüft stündlich, ob die Föhn-Seite frische Daten hat, und gre
 3. Melden: Bleibt ein Problem länger bestehen, wird auf GitHub eine Meldung («Issue») eröffnet bzw.
    aktualisiert; GitHub schickt dazu eine E-Mail. Ist alles wieder in Ordnung, wird die Meldung geschlossen.
 
+4. Datenqualität: Auffälligkeiten der Plausibilitätsprüfung (plausi.json), die länger als eine Stunde bestehen,
+   und neue Grenzwert-Vorschläge nach abgeschlossenen Föhnfällen (grenzwerte.json) als eigene Meldungen.
+
 Läuft in GitHub Actions mit GITHUB_TOKEN (Rechte: actions write, issues write). Nur Python-Standardbibliothek.
 """
 import calendar
@@ -140,6 +143,77 @@ def meldung_suchen():
     return j[0] if j else None
 
 
+def etikett(name, farbe, text):
+    try:
+        anfrage(f'{API}/labels', 'POST', {'name': name, 'color': farbe, 'description': text})
+    except urllib.error.HTTPError:
+        pass
+
+
+def offene(label):
+    j = anfrage(f'{API}/issues?state=open&labels={label}&per_page=10')
+    return j[0] if j else None
+
+
+def plausi_melden(stand):
+    """Auffälligkeiten der Plausibilitätsprüfung, die länger als eine Stunde bestehen, als Meldung führen."""
+    TIT, LAB = 'Plausibilität: Messwerte einer Station prüfen', 'plausi'
+    p = anfrage(SEITE + 'plausi.json?w=%d' % int(jetzt()))
+    befunde = []
+    for sid, st in (p.get('stationen') or {}).items():
+        for b in st.get('befunde', []):
+            if b.get('schwere') == 'warn' and jetzt() - iso(b['seit'].replace('Z', ':00')) >= 3600:
+                befunde.append((f"{st['name']} – {b['art']}", f"**{st['name']}** ({st['netz']}): {b['text']}"))
+    offen = offene(LAB)
+    if befunde:
+        schluessel = sorted(k for k, _ in befunde)
+        text = ('Die Plausibilitätsprüfung der Föhn-Seite meldet seit mindestens einer Stunde (Stand ' + stand + '):\n\n'
+                + '\n'.join('- ' + t for _, t in befunde)
+                + '\n\nDetails auf der Seite unter «Einzelstationen › Datenqualität und Grenzwerte». '
+                + 'Diese Meldung wird automatisch geschlossen, sobald die Werte wieder plausibel sind.\n\n<!-- ' + '|'.join(schluessel) + ' -->')
+        if offen:
+            alt = re.search(r'<!-- (.*) -->', offen.get('body') or '')
+            anfrage(f"{API}/issues/{offen['number']}", 'PATCH', {'body': text})
+            if not alt or alt.group(1) != '|'.join(schluessel):   # neue Auffälligkeit: Kommentar, damit GitHub eine E-Mail schickt
+                anfrage(f"{API}/issues/{offen['number']}/comments", 'POST', {'body': 'Neuer Stand:\n\n' + '\n'.join('- ' + t for _, t in befunde)})
+        else:
+            etikett(LAB, 'fbca04', 'Plausibilitätsprüfung der Stationen')
+            anfrage(f'{API}/issues', 'POST', {'title': TIT, 'body': text, 'labels': [LAB]})
+        print('Plausibilität:', len(befunde), 'Auffälligkeiten gemeldet')
+    elif offen:
+        anfrage(f"{API}/issues/{offen['number']}/comments", 'POST', {'body': f'Am {stand} sind alle Stationen wieder plausibel. Meldung geschlossen.'})
+        anfrage(f"{API}/issues/{offen['number']}", 'PATCH', {'state': 'closed'})
+        print('Plausibilität: Meldung geschlossen')
+
+
+def grenzwerte_melden():
+    """Neue Grenzwert-Vorschläge abgeschlossener Föhnfälle als Kommentar in einer offenen Meldung."""
+    TIT, LAB = 'Grenzwerte: Vorschläge nach Föhnfällen', 'grenzwerte'
+    g = anfrage(SEITE + 'grenzwerte.json?w=%d' % int(jetzt()))
+    neu = [b for b in g.get('berichte', []) if not b.get('vorlaeufig') and any(s.get('vorschlaege') for s in b.get('wetterring', []))]
+    if not neu:
+        return
+    offen = offene(LAB)
+    gesehen = (offen.get('body') or '') if offen else ''
+    if offen:
+        for c in anfrage(f"{API}/issues/{offen['number']}/comments?per_page=100") or []:
+            gesehen += c.get('body') or ''
+    for b in reversed(neu):
+        if b['id'] in gesehen:
+            continue
+        zeilen = [f"- **{s['name']}**: " + ' '.join(v['text'] for v in s['vorschlaege']) for s in b['wetterring'] if s.get('vorschlaege')]
+        text = (f"Föhnfall {b['id']} (Beginn UTC) bis {b.get('ende')}:\n\n" + '\n'.join(zeilen)
+                + '\n\nDie Vorschläge werden nicht automatisch übernommen. Bestätigen sie sich über mehrere Fälle, '
+                + 'können die Grenzwerte angepasst werden. Übersicht auf der Seite unter «Einzelstationen › Datenqualität und Grenzwerte».')
+        if offen:
+            anfrage(f"{API}/issues/{offen['number']}/comments", 'POST', {'body': text})
+        else:
+            etikett(LAB, '1d76db', 'Grenzwert-Vorschläge nach Föhnfällen')
+            offen = anfrage(f'{API}/issues', 'POST', {'title': TIT, 'body': text, 'labels': [LAB]})
+        gesehen += b['id']
+        print('Grenzwert-Vorschläge gemeldet für Fall', b['id'])
+
+
 def main():
     probleme, aktionen, info = [], [], []
     # 1. Abläufe
@@ -177,6 +251,11 @@ def main():
                 probleme.append(f'{namen[k]}: {alter[k]} min alt (Grenze {grenze} min)')
 
     stand = dt.datetime.now(dt.timezone.utc).strftime('%d.%m.%Y %H:%M UTC')
+    for name, f in (('Plausibilität', lambda: plausi_melden(stand)), ('Grenzwerte', grenzwerte_melden)):
+        try:
+            f()
+        except Exception as e:   # Zusatzmeldungen dürfen den Wächter nie aufhalten
+            print(f'{name}: Meldung nicht möglich: {e}')
     print('\n'.join(info + [''] + ['Eingriff: ' + a for a in aktionen] + ['Problem: ' + p for p in probleme]) or 'alles in Ordnung')
     # 3. Meldung auf GitHub
     try:

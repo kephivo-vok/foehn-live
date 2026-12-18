@@ -56,6 +56,12 @@ jobs:
       - name: Föhnfälle aufzeichnen
         run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json --archiv faelle/archiv || echo "Auswertung der Föhnfälle fehlgeschlagen."
 
+      - name: Plausibilität der Stationen prüfen
+        run: python3 plausi.py --daten site --zustand site/wetterring-data/_plausi.json --out site/plausi.json || echo "Plausibilitätsprüfung fehlgeschlagen."
+
+      - name: Grenzwerte nach Föhnfällen nachprüfen
+        run: python3 grenzwerte.py --daten site --faelle faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json --ablage faelle/grenzwerte --seite site/grenzwerte.json || echo "Grenzwert-Kontrolle fehlgeschlagen."
+
       - name: Verlauf für den Zeitraffer speichern und ausdünnen
         run: python3 verlauf.py --daten site --arbeit site/wetterring-data/verlauf --ablage faelle/verlauf --seite site/verlauf || echo "Verlauf fehlgeschlagen."
 
@@ -73,6 +79,8 @@ jobs:
           fi
           # abgeschlossene Tage des Zeitraffer-Verlaufs (höchstens einmal täglich, nur Tage mit Föhn)
           if [ -n "$(git status --porcelain faelle/verlauf)" ]; then git add -A faelle/verlauf; msg="${msg:-Verlauf}"; fi
+          # Grenzwert-Kontrolle abgeschlossener Föhnfälle
+          if [ -n "$(git status --porcelain faelle/grenzwerte)" ]; then git add -A faelle/grenzwerte; msg="${msg:-Grenzwert-Kontrolle}"; fi
           if [ -n "$msg" ]; then
             git commit -q -m "$msg"
             for i in 1 2 3 4 5; do git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done

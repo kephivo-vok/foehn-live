@@ -82,3 +82,13 @@ Station eine fortlaufende Reihe der letzten 48 Stunden (Cache: `site/wetterring-
 täglich aus der «t_recent»-Datei nach. Die Seite liest diese längere Reihe, damit alle 24-Stunden-Anzeigen (Föhntyp,
 Druckdifferenz, Föhnstunden, Spitzenböe, Zeitraffer) vollständig sind. Zusätzlich speichert `verlauf.py` für jede
 Station Niederschlag, Temperatur und Druck; fehlen der Seite Werte, füllt sie diese aus dem gespeicherten Verlauf auf.
+
+## Plausibilitätsprüfung der Stationen
+
+`plausi.py` läuft mit jedem Daten-Ablauf und prüft die Talstationen von MeteoSchweiz und alle Wetterring-Stationen auf typische Messfehler: Meteobridge antwortet nicht, keine neuen Werte, Windrichtung hängt oder springt, Windrichtung passt bei verbreitetem Föhn nicht zum Föhnsektor, Böe kleiner als Mittelwind, eingefrorene Werte, stehender Windmesser, unmögliche Werte, Temperatursprünge. Ergebnis: `plausi.json` auf der Seite (Warnzeichen in der Übersicht, Liste unter «Einzelstationen › Datenqualität und Grenzwerte»). Bekannte Defekte (`DD_DEFEKT`) erscheinen nur als Hinweis. Den Abrufstatus der Meteobridges schreibt `foehn_update.py` nach `wetterring-data/_abruf.json` (ohne Zugangskennungen). Der Wächter meldet Auffälligkeiten, die länger als eine Stunde bestehen, als GitHub-Meldung «Plausibilität».
+
+## Grenzwerte nach Föhnfällen
+
+`grenzwerte.py` prüft für jeden Föhnfall (laufend vorläufig, abgeschlossen einmal, Ablage in `faelle/grenzwerte/`), ob der Wetterring-Föhnindex den Föhn erkannt hat: Föhnzeit einer Station = Werte im Föhnfall mit Südströmung am Gütsch und kräftigem Wind (Stundenböe ab 30 km/h oder Mittelwind ab 18 km/h). Ausgewiesen werden Trefferquote, bremsende Grenzwerte, beobachtete Werte und – wenn ein Grenzwert mindestens 10 % der Föhnzeit bremst – ein Vorschlag. Für MeteoSchweiz-Stationen: Übereinstimmung der eigenen Berechnung mit dem offiziellen Index. Vorschläge werden nie automatisch übernommen; der Wächter sammelt sie in der GitHub-Meldung «Grenzwerte».
+
+`werkzeuge/referenz.py` (Ablauf «Referenzwerte einer Station», von Hand) wertet eine Station in einem frei wählbaren Zeitfenster aus. Der Ablauf «Testdaten-Schnappschuss» schreibt die aktuellen Messreihen zum Testen in den Zweig `testdaten`.

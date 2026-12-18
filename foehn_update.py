@@ -315,6 +315,13 @@ def pull_wr(out, base, chart_url=CHART_URL):
     todo = {s: t for s, t in WR_STATIONS.items() if re.fullmatch(r'[0-9a-f]{32}', t or '')}
     now = int(time.time())
     ok = 0
+    # Abrufstatus je Station (für die Plausibilitätsprüfung): wann zuletzt erfolgreich, letzter Fehler
+    spfad = os.path.join(out, 'wetterring-data', '_abruf.json')
+    try:
+        with open(spfad, encoding='utf-8') as f:
+            status = json.load(f)
+    except (OSError, ValueError):
+        status = {}
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
         futs = {ex.submit(pull_station, s, t, base): s for s, t in todo.items()}
         for fu in cf.as_completed(futs):
@@ -327,6 +334,7 @@ def pull_wr(out, base, chart_url=CHART_URL):
                 slot = t // 600 * 600                     # Ende des 10-Minuten-Intervalls (wie MeteoSchweiz)
                 store(out, sid, slot, v)
                 ok += 1
+                status[sid] = {'ok': now, 'fehler': None, 'seit': None}
                 print(f'{sid}: ok {time.strftime("%H:%M", time.gmtime(slot))} UTC')
                 try:
                     msg = backfill(out, sid, todo[sid], chart_url)
@@ -336,6 +344,19 @@ def pull_wr(out, base, chart_url=CHART_URL):
                     print(f'{sid}: Auffüllen nicht möglich: {e}')
             except Exception as e:
                 print(f'{sid}: {e}')
+                alt = status.get(sid) or {}
+                # Fehlertext ohne Zugangskennung (die Datei wird mit der Seite veröffentlicht)
+                fehler = re.sub(r'[0-9a-fA-F]{32}', '…', str(e)).replace(todo[sid], '…')[:120]
+                status[sid] = {'ok': alt.get('ok'), 'fehler': fehler, 'seit': alt.get('seit') or now}
+    for sid in list(status):
+        if sid not in todo:
+            del status[sid]
+    try:
+        os.makedirs(os.path.dirname(spfad), exist_ok=True)
+        with open(spfad, 'w', encoding='utf-8') as f:
+            json.dump(status, f)
+    except OSError:
+        pass
     return ok, len(todo)
 
 

@@ -91,6 +91,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
    <div id="status">
     <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
+    <div id="qHero" hidden></div>
     <div class="stNote">Böe: höchste Böe der letzten 10 Minuten · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
     <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
    </div>
@@ -308,6 +309,18 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .fiKey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mut);margin-bottom:16px;align-items:center}
 details.how{margin-top:18px;font-size:15px}
 details.calc{margin:14px 0 4px;font-size:15px}
+.qWarn{color:#b8860b;font-weight:700;cursor:help;margin-left:4px}
+#qHero{font-size:14px;color:#7a5a00;background:#fff6dc;border:1px solid #f2d58a;border-radius:10px;padding:8px 12px;margin:10px 0 4px}
+#qHero a{color:#7a5a00;font-weight:600}
+.qList{display:grid;gap:8px;margin:6px 0 12px}
+.qItem{border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45;background:#fff6dc;border:1px solid #f2d58a}
+.qItem.info{background:var(--card);border-color:var(--line);color:var(--mut)}
+.qItem b{color:var(--ink)}
+.qOk{color:#2e8b57;font-weight:600}
+#gwSel{font:inherit;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+#gwTab td,#gwSmn td{white-space:normal;vertical-align:top}
+#gwTab small,#gwSmn small{color:var(--mut)}
+.gwPasst{color:#2e8b57;font-weight:600}.gwVor{color:#b8860b;font-weight:600}
 details.calc>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 14px;border:1px dashed #1f6fb2;border-radius:10px;background:rgba(31,111,178,.07);color:#1f6fb2;font-weight:600;font-size:15px}
 details.calc>summary::-webkit-details-marker{display:none}
 details.calc>summary::before{content:'▸';font-style:normal;font-size:16px;transition:transform .2s}
@@ -475,6 +488,25 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .list td.n{text-align:right;font-variant-numeric:tabular-nums}
 .list tr.old td{color:var(--mut)}
 </style>
+<details class="sgrp" id="qualitaet">
+ <summary><span class="grpT">Datenqualität und Grenzwerte</span><span class="grpS">Plausibilitätsprüfung der Stationen und Kontrolle der Grenzwerte nach jedem Föhnfall</span></summary>
+ <div class="grpB">
+  <h3 style="font-size:20px;margin:6px 0 2px">Plausibilitätsprüfung</h3>
+  <p class="note" id="qStand"></p>
+  <div class="qList" id="qList"><p class="note">Lade …</p></div>
+  <h3 style="font-size:20px;margin:20px 0 6px">Grenzwerte nach Föhnfällen</h3>
+  <p class="lead" style="margin-bottom:8px">Hat der Föhnindex der Wetterring-Stationen den Föhn erkannt? Vorschläge werden nicht automatisch übernommen; erst wenn sie sich über mehrere Fälle bestätigen, lohnt sich eine Anpassung.</p>
+  <div class="statCtl"><label for="gwSel">Föhnfall</label> <select id="gwSel"></select></div>
+  <div class="scroll"><table class="list stack" id="gwTab"><thead><tr><th>Station</th><th>Föhnzeit</th><th>Erkannt</th><th>Gebremst durch</th><th>Beobachtet</th><th>Ergebnis</th></tr></thead><tbody id="gwBody"><tr><td colspan="6" class="note">Lade …</td></tr></tbody></table></div>
+  <h4 style="font-size:16px;margin:16px 0 4px">MeteoSchweiz: eigene Berechnung gegenüber offiziellem Föhnindex</h4>
+  <div class="scroll"><table class="list stack" id="gwSmn"><thead><tr><th>Station</th><th>Übereinstimmung</th><th>Föhnstunden berechnet</th><th>Föhnstunden offiziell</th></tr></thead><tbody id="gwSmnBody"></tbody></table></div>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB">
+   <p class="note"><b>Plausibilitätsprüfung</b> (alle paar Minuten, Talstationen von MeteoSchweiz und alle Wetterring-Stationen): Meteobridge antwortet seit mindestens 30 Minuten nicht; keine neuen Messwerte (Wetterring 60 Minuten, MeteoSchweiz 90 Minuten); Windrichtung seit 3 Stunden unverändert, obwohl Wind weht; Windrichtung springt bei Wind in mindestens einem Viertel der Zehnminutenschritte um mehr als 90°; bei Föhn an mindestens drei anderen Stationen und Böen ab 25 km/h kommt der Wind in mindestens 70 % der Werte von ausserhalb des Föhnsektors; Böe kleiner als der Mittelwind; Temperatur und Feuchte seit 3 Stunden unverändert; Windmesser zeigt 2 Stunden lang 0, während ringsum Wind weht; unmögliche Werte; Temperatursprung über 8 K in 10 Minuten. Bekannte Defekte erscheinen grau als Hinweis. Bleibt eine Auffälligkeit länger als eine Stunde bestehen, meldet sie der Wächter auf GitHub.</p>
+   <p class="note"><b>Grenzwerte nach Föhnfällen:</b> Als Föhnzeit einer Station gelten die 10-Minuten-Werte innerhalb des Föhnfalls, bei denen am Gütsch Südströmung herrscht und an der Station kräftiger Wind weht (Stundenböe ab 30 km/h oder Mittelwind ab 18 km/h). «Erkannt» ist der Anteil davon mit Föhn oder Föhnmischluft. «Gebremst durch» nennt, welcher Grenzwert bei den nicht erkannten Werten verletzt war (Anteil an der Föhnzeit). «Beobachtet» zeigt Windrichtung (5 %, Median, 95 %), Feuchte (Median, 95 %, höchster Wert) und Δθ (tiefster Wert, 5 %, Median). Bremst ein Grenzwert mindestens 10 % der Föhnzeit, wird ein Wert vorgeschlagen, der die beobachteten Werte mit etwas Reserve einschliesst: Feuchte 95 %-Wert plus 3 %, Δθ 5 %-Wert minus 0,5 K, Sektor 5 %- bis 95 %-Wert der Richtung plus 10°. «Föhn ausserhalb» zählt die Stunden mit Föhn ausserhalb der Föhnfälle (mit 2 Stunden Abstand) in den gespeicherten Daten; das kann echter Föhn an einzelnen Stationen sein, viele Stunden deuten auf zu lockere Grenzwerte. Der laufende Fall wird laufend vorläufig ausgewertet, abgeschlossene Fälle einmal nach ihrem Ende.</p>
+  </div></details>
+ </div>
+</details>
+
 <details class="sgrp" id="tabelle">
  <summary><span class="grpT">Alle Stationen</span><span class="grpS">alle Messwerte in einer Liste</span></summary>
  <div class="grpB">
@@ -929,7 +961,7 @@ function renderHero() {
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s, s.live.date)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -941,7 +973,7 @@ function renderHero() {
     countTal({ alt: 520 }, ok.calc.idx);
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), 'balzers-oksaboda'), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b>${qMark('balzers-oksaboda')}<br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), 'balzers-oksaboda'), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
@@ -954,7 +986,7 @@ function renderHero() {
     const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = DD_DEFEKT[m.abbr] ? `<span class="dsk">Föhnindex </span>Wetterring<span class="dsk"> (Ersatzregel, Windrichtung defekt)</span>` : `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
@@ -1093,6 +1125,7 @@ function renderIndex() {
       <div class="body"><div class="now">${c ? `<span>Stand ${hm(c.t)} Uhr${phase}</span>` : ''}</div>${crit}
       ${th ? `<div class="strip"><div class="lab"><span>berechnet</span></div>${strip(calcRows, 'v', t0)}</div>` : ''}
       ${m.wr ? '' : `<div class="strip"><div class="lab"><span>MeteoSchweiz</span></div>${strip(offRows, 'v', t0, !hasOff)}</div>`}${axis(t0)}${agree}
+      ${qBef(m.abbr).map(b => `<p class="note">${b.schwere === 'warn' ? '⚠ ' : ''}<b>Plausibilitätsprüfung:</b> ${esc(b.text)}</p>`).join('')}
       ${s.ersatz ? `<p class="note"><b>Windrichtung defekt (seit ${s.ersatz.seit}):</b> Bis zur Reparatur gilt hier Föhn, wenn die Böe über ${s.ersatz.fxKmh} km/h liegt und in ${esc(s.ersatz.refName)} gleichzeitig Föhn oder Föhnmischluft gemessen wird. Die Kriterien oben dienen nur zur Information.</p>` : ''}
       ${m.wr && th ? `<p class="note">${s.prov ? `Vorläufig mit den Wetterring-Grenzwerten von ${esc(th.prov)}, bis eigene Grenzwerte für diese Station vorliegen.` : 'Föhnindex nach der Methode und den Grenzwerten des Wetterrings.'}</p>` : ''}</div></details>`;
   };
@@ -2429,9 +2462,60 @@ function initVerlauf() {
   $$('#vlRange button').forEach(b => b.addEventListener('click', () => { VLV.h = +b.dataset.h; go(); }));
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => safe('Föhnverlauf', renderVerlauf), 200); });
 }
+/* ===================== Datenqualität: Plausibilität und Grenzwerte ===================== */
+let PLAUSI = null, GRENZ = null;
+async function loadQual() {
+  try { PLAUSI = await getJSON('plausi.json'); } catch (e) { PLAUSI = PLAUSI || null; }
+  try { GRENZ = await getJSON('grenzwerte.json'); } catch (e) { GRENZ = GRENZ || null; }
+}
+const Q_KURZ = { abruf: 'antwortet nicht', still: 'keine neuen Werte', leer: 'keine Werte', dd_fest: 'Windrichtung hängt', dd_springt: 'Windrichtung springt',
+  dd_foehn: 'Windrichtung passt nicht zur Föhnlage', boe: 'Böe unter Mittelwind', eingefroren: 'Werte eingefroren', wind_still: 'Windmesser steht still',
+  werte: 'unmögliche Werte', sprung: 'Temperatursprung' };
+const qBef = (id, nurWarn) => ((PLAUSI && PLAUSI.stationen && PLAUSI.stationen[id]) || { befunde: [] }).befunde.filter(b => !nurWarn || b.schwere === 'warn');
+const qMark = id => { const b = qBef(id, true); return b.length ? `<span class="qWarn" title="${esc(b.map(x => x.text).join(' '))}">⚠</span>` : ''; };
+const dTxt = iso => { const d = new Date(iso); return d.toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric', ...tz }) + ' ' + hm(d); };
+function renderQual() {
+  // Plausibilität
+  const st = PLAUSI && PLAUSI.stationen ? Object.entries(PLAUSI.stationen) : [];
+  const warn = st.filter(([, s]) => s.befunde.some(b => b.schwere === 'warn'));
+  $('#qStand').textContent = PLAUSI ? `Stand ${hm(new Date(PLAUSI.stand))} Uhr · ${PLAUSI.geprueft} Stationen geprüft` : 'Noch keine Prüfung vorhanden.';
+  const items = [];
+  for (const [, s] of st) for (const b of s.befunde)
+    items.push({ w: b.schwere === 'warn', h: `<div class="qItem${b.schwere === 'warn' ? '' : ' info'}">${b.schwere === 'warn' ? '⚠ ' : ''}<b>${esc(s.name)}</b> <small>(${esc(s.netz)}, seit ${dTxt(b.seit)})</small><br>${esc(b.text)}</div>` });
+  items.sort((a, b) => b.w - a.w);
+  $('#qList').innerHTML = PLAUSI ? (items.length ? items.map(x => x.h).join('') : '') + (warn.length ? '' : `<div class="qOk">✓ Keine Auffälligkeiten${items.length ? ' ausser bekannten Defekten' : ''}.</div>`) : '<p class="note">Keine Daten.</p>';
+  const qh = $('#qHero');
+  if (warn.length) { qh.hidden = false; qh.innerHTML = `⚠ Auffällige Messwerte: ${warn.map(([, s]) => `<b>${esc(s.name)}</b> (${s.befunde.filter(b => b.schwere === 'warn').map(b => Q_KURZ[b.art] || 'prüfen').join(', ')})`).join(', ')} · <a href="#qualitaet" class="qLink">Details</a>`; }
+  else qh.hidden = true;
+  // Grenzwerte
+  const sel = $('#gwSel'), B = (GRENZ && GRENZ.berichte) || [];
+  const lab = b => b.vorlaeufig ? `laufender Föhnfall seit ${dTxt(b.beginn)} Uhr (vorläufig)` : `${dTxt(b.beginn)} bis ${hm(new Date(b.ende))} Uhr`;
+  const keep = sel.value;
+  sel.innerHTML = B.map((b, i) => `<option value="${i}">${esc(lab(b))}</option>`).join('') || '<option>noch kein Föhnfall ausgewertet</option>';
+  if (keep !== '' && +keep < B.length) sel.value = keep;
+  const b = B[+sel.value || 0];
+  if (!b) { $('#gwBody').innerHTML = '<tr><td colspan="6" class="note">Noch kein Föhnfall ausgewertet.</td></tr>'; $('#gwSmnBody').innerHTML = ''; return; }
+  const kn = { dth: 'Δθ', uu: 'Feuchte', dd: 'Windrichtung' };
+  $('#gwBody').innerHTML = b.wetterring.map(s => {
+    if (s.hinweis) return `<tr><td>${esc(s.name)}</td><td colspan="5" class="note">${esc(s.hinweis)}</td></tr>`;
+    const g = Object.entries(s.gebremst_pct).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${kn[k]} ${v} %`).join(', ') || '–';
+    const o = s.beobachtet, gw = s.grenzwerte;
+    const beo = [o.richtung && `Richtung ${o.richtung[0]}–${o.richtung[2]}° <small>(Grenze ${gw.sektor[0]}–${gw.sektor[1]}°)</small>`,
+      o.feuchte && `Feuchte bis ${o.feuchte[2]} % <small>(Grenze ${gw.feuchte} %)</small>`,
+      o.dth && `Δθ ab ${f1(o.dth[0])} K <small>(Grenze ${f1(gw.dth)} K)</small>`].filter(Boolean).join('<br>');
+    const erg = s.vorschlaege.length ? s.vorschlaege.map(v => `<span class="gwVor">Vorschlag:</span> ${esc(v.text)}`).join('<br>')
+      : s.bewertung === 'passt' ? '<span class="gwPasst">✓ Grenzwerte passen</span>' : 'Grösstenteils erkannt, kein klarer Vorschlag';
+    return `<tr><td>${esc(s.name)}</td><td>${f1(s.foehnzeit_h)} h</td><td>${s.erkannt_pct} %<br><small>davon Föhn ${s.foehn_pct} %</small></td><td>${g}</td><td>${beo}</td><td>${erg}${s.ausserhalb_h ? `<br><small>Föhn ausserhalb von Föhnfällen: ${f1(s.ausserhalb_h)} h</small>` : ''}</td></tr>`;
+  }).join('');
+  $('#gwSmnBody').innerHTML = b.meteoschweiz.map(s => `<tr><td>${esc(s.name)}</td><td>${s.gleich_pct} %</td><td>${f1(s.foehn_h_berechnet)} h</td><td>${f1(s.foehn_h_offiziell)} h</td></tr>`).join('')
+    || '<tr><td colspan="4" class="note">Keine Vergleichswerte.</td></tr>';
+}
+$('#gwSel').addEventListener('change', () => safe('Datenqualität', renderQual));
+document.addEventListener('click', e => { const a = e.target.closest('.qLink'); if (!a) return; const d = $('#qualitaet'); if (d) d.open = true; });
+
 function renderAll() {
   for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap], ['Föhnverlauf', renderVerlauf],
-    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat], ['Modellkontrolle', renderVer]]) safe(n, f);
+    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat], ['Modellkontrolle', renderVer], ['Datenqualität', renderQual]]) safe(n, f);
   showRenderErr();
 }
 function showRenderErr() {
@@ -2476,7 +2560,7 @@ initVerlauf();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer(), loadEns()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer(), loadEns(), loadQual()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
@@ -2489,7 +2573,7 @@ initVerlauf();
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns()]); vlFill(); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns(), loadQual()]); vlFill(); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }
