@@ -25,7 +25,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .c0{background:var(--i0);color:#fff}.c1{background:var(--i1);color:#3a2c00}.c2{background:var(--i2);color:#fff}.cn{background:#fff;color:#3d4f61;border:1.5px solid #3d4f61}.nd{background:repeating-linear-gradient(45deg,#c3ccd5 0 3px,#f3f5f7 3px 8px);color:#3d4f61;border:1px solid #c3ccd5}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}table.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important;white-space:normal}table.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -2497,7 +2497,7 @@ function renderQual() {
   if (!b) { $('#gwBody').innerHTML = '<tr><td colspan="6" class="note">Noch kein Föhnfall ausgewertet.</td></tr>'; $('#gwSmnBody').innerHTML = ''; return; }
   const kn = { dth: 'Δθ', uu: 'Feuchte', dd: 'Windrichtung' };
   $('#gwBody').innerHTML = b.wetterring.map(s => {
-    if (s.hinweis) return `<tr><td>${esc(s.name)}</td><td colspan="5" class="note">${esc(s.hinweis)}</td></tr>`;
+    if (s.hinweis) return `<tr><td>${esc(s.name)}</td><td colspan="5" class="note" data-l="Hinweis">${esc(s.hinweis)}</td></tr>`;
     const g = Object.entries(s.gebremst_pct).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${kn[k]} ${v} %`).join(', ') || '–';
     const o = s.beobachtet, gw = s.grenzwerte;
     const beo = [o.richtung && `Richtung ${o.richtung[0]}–${o.richtung[2]}° <small>(Grenze ${gw.sektor[0]}–${gw.sektor[1]}°)</small>`,
