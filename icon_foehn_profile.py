@@ -49,6 +49,7 @@ PRECIP_POINTS = {
     "balzers":       ("Balzers", 47.0665, 9.5030),
     "chur":          ("Chur", 46.8706, 9.5308),
     "vals":          ("Vals (Nordseite Kamm)", 46.6278, 9.1887),
+    "ilanz":         ("Ilanz (Surselva, Nordseite Kamm)", 46.7745, 9.2045),
     "sanbernardino": ("S. Bernardino (Südseite Kamm)", 46.4635, 9.1847),
     "grono":         ("Grono (Misox)", 46.2551, 9.1638),
     "stgallen":      ("St. Gallen", 47.4255, 9.3985),
