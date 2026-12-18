@@ -158,8 +158,9 @@ def column(da, idx: int) -> tuple[np.ndarray, np.ndarray]:
     for d in list(col.dims):
         if d != "z":
             col = col.isel({d: 0})
-    z = np.asarray(col["z"].values if "z" in col.coords else np.arange(1, col.size + 1), dtype=float)
-    vals = np.asarray(col.values, dtype=float)
+    # Bodenfelder (z. B. TOT_PREC) haben nur einen Wert, oft mit skalarer z-Koordinate: immer als 1-D-Feld behandeln
+    z = np.atleast_1d(np.asarray(col["z"].values if "z" in col.coords else np.arange(1, col.size + 1), dtype=float))
+    vals = np.atleast_1d(np.asarray(col.values, dtype=float))
     o = np.argsort(z)
     return z[o], vals[o]
 
