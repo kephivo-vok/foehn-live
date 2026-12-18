@@ -1,1 +1,153 @@
-[]
+[
+ {
+  "id": "2026-12-18T01:00Z",
+  "beginn": "2026-12-18T01:00Z",
+  "ende": "2026-12-18T02:30Z",
+  "dauer_h": 1.5,
+  "beginn_unsicher": false,
+  "spitzenboe": {
+   "kmh": 67,
+   "station": "Balzers Oksaboda",
+   "zeit": "2026-12-18T01:10Z"
+  },
+  "dp_max_hpa": 7.8,
+  "vaduz": {
+   "tmax": 8.1,
+   "umin": 61.9,
+   "regen_mm": 0.0
+  },
+  "balzers_oksaboda_regen_mm": 0.0,
+  "stationen": [
+   {
+    "id": "balzers-oksaboda",
+    "name": "Balzers Oksaboda",
+    "netz": "Wetterring",
+    "foehn_h": 0.8,
+    "mischluft_h": 0.2,
+    "boe_kmh": 67,
+    "boe_zeit": "2026-12-18T01:10Z",
+    "mittel_kmh": 29
+   },
+   {
+    "id": "STG",
+    "name": "St. Gallen",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.2,
+    "mischluft_h": 0.2,
+    "boe_kmh": 45,
+    "boe_zeit": "2026-12-18T01:30Z",
+    "mittel_kmh": 19
+   },
+   {
+    "id": "balzers-maels",
+    "name": "Balzers Mäls",
+    "netz": "Wetterring",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 44,
+    "boe_zeit": "2026-12-18T02:20Z",
+    "mittel_kmh": 14
+   },
+   {
+    "id": "RAG",
+    "name": "Bad Ragaz",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 37,
+    "boe_zeit": "2026-12-18T01:20Z",
+    "mittel_kmh": 23
+   },
+   {
+    "id": "CHU",
+    "name": "Chur",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 30,
+    "boe_zeit": "2026-12-18T01:50Z",
+    "mittel_kmh": 16
+   },
+   {
+    "id": "schellenberg",
+    "name": "Schellenberg",
+    "netz": "Wetterring",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 28,
+    "boe_zeit": "2026-12-18T02:00Z",
+    "mittel_kmh": 10
+   },
+   {
+    "id": "triesen-langgasse",
+    "name": "Triesen Langgasse",
+    "netz": "Wetterring",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 17,
+    "boe_zeit": "2026-12-18T01:00Z",
+    "mittel_kmh": 8
+   },
+   {
+    "id": "triesenberg",
+    "name": "Triesenberg",
+    "netz": "Wetterring",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 17,
+    "boe_zeit": "2026-12-18T02:10Z",
+    "mittel_kmh": 8
+   },
+   {
+    "id": "mauren",
+    "name": "Mauren",
+    "netz": "Wetterring",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 15,
+    "boe_zeit": "2026-12-18T02:10Z",
+    "mittel_kmh": 8
+   },
+   {
+    "id": "ARH",
+    "name": "Altenrhein",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 14,
+    "boe_zeit": "2026-12-18T01:40Z",
+    "mittel_kmh": 10
+   },
+   {
+    "id": "OBR",
+    "name": "Oberriet / Kriessern",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 12,
+    "boe_zeit": "2026-12-18T02:20Z",
+    "mittel_kmh": 7
+   },
+   {
+    "id": "GUT",
+    "name": "Güttingen",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 11,
+    "boe_zeit": "2026-12-18T01:20Z",
+    "mittel_kmh": 7
+   },
+   {
+    "id": "VAD",
+    "name": "Vaduz",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 0.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 10,
+    "boe_zeit": "2026-12-18T02:00Z",
+    "mittel_kmh": 5
+   }
+  ]
+ }
+]
