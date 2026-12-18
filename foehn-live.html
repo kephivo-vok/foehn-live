@@ -890,8 +890,8 @@ function renderHero() {
 
   // Kennzahlen
   const cands = [];
-  for (const s of st.values()) if (fresh(s)) cands.push({ n: short(s.name), v: s.live.max });
-  for (const m of SMN.filter(m => !m.aux && !m.mountain)) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6 }); }
+  for (const s of st.values()) if (fresh(s) && s.live.max != null) cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date });
+  for (const m of SMN.filter(m => !m.aux && !m.mountain)) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t }); }
   if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt · ' + g.n; }
   if (dp) { $('#fDp').innerHTML = `${dp.v > 0 ? '+' : ''}${f1(dp.v)}<small>hPa</small>`; $('#fDpL').textContent = `Lugano–Zürich · ${DPC[dp.c].t}`; }
   const vad = smn.get('VAD'), t0 = NOW() - 864e5;
@@ -909,6 +909,10 @@ function renderHero() {
   }
   let pk = null;
   for (const m of SMN.filter(m => !m.aux && !m.mountain)) for (const r of (smn.get(m.abbr) || { rows: [] }).rows) if (r.t > t0 && r.FX != null && (!pk || r.FX > pk.v)) pk = { v: r.FX, t: r.t, n: m.name };
+  // Die Böe «jetzt» (Wetterring-Minutenwerte, Windbirds) gehört auch zu den letzten 24 Stunden,
+  // sonst kann sie höher sein als die Spitzenböe; ebenso die Windbird-Verläufe
+  for (const s of st.values()) for (const q of s.hist || []) if (+q.t > t0 && q.max != null && (!pk || q.max / 3.6 > pk.v)) pk = { v: q.max / 3.6, t: +q.t, n: short(s.name) };
+  for (const c of cands) if (!pk || c.v / 3.6 > pk.v) pk = { v: c.v / 3.6, t: c.t, n: c.n };
   if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; $('#fPeakL').textContent = `Spitzenböe 24 h · ${pk.n}, ${hm(pk.t)} Uhr`; }
   const times = [...[...st.values()].filter(fresh).map(s => +s.live.date), ...SMN.map(m => smnNow(m.abbr)).filter(n => n.fresh).map(n => n.L.t)];
   if (times.length) $('#stamp').textContent = 'Letzte Meldung ' + hm(Math.max(...times)) + ' Uhr';
