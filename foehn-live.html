@@ -1800,7 +1800,7 @@ function ftCard(title, sub, cur, series, t0, span, cell) {
   const ax = []; const step = 6 * 36e5; for (let t = Math.ceil(t0 / step) * step; t < t0 + span; t += step) ax.push(`<span style="left:${((t - t0) / span * 100).toFixed(2)}%">${hm(t)}</span>`);
   return `<div class="ft"><h3>${title}</h3><div class="note">${sub}</div>
     <div class="ftType" style="color:${cur.r.t === 'seicht' ? '#b8860b' : cur.r.t === 'na' ? 'var(--mut)' : T.c}">${ftName(cur.r)}</div>
-    <p class="ftDesc">${T.d}</p>
+    <p class="ftDesc">${T.d}${cur.r.dimmerN ? ' Ein Teil des Stauniederschlags greift aber über den Kamm: Niederschlag knapp nördlich davon (Vals, Ilanz), im Rheintal ab Chur noch trocken.' : ''}</p>
     <table><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
     <div class="strip" style="margin-top:12px"><svg viewBox="0 0 1440 20" preserveAspectRatio="none">${HATCH}<rect width="1440" height="20" fill="url(#hatchND)" stroke="var(--line)"/>${bar}</svg><div class="axis">${ax.join('')}</div></div></div>`;
 }
