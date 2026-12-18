@@ -292,6 +292,17 @@ details.how{margin-top:18px;font-size:15px}
   <p class="note" id="statNote"></p>
  </div>
 </section>
+
+<section id="modellkontrolle">
+ <div class="wrap">
+  <h2>Wie gut lag das Modell?</h2>
+  <p class="lead">Jeder Lauf von ICON-CH1 wird gespeichert und später mit dem gemessenen Föhn verglichen. <b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell 1 bis 24 Stunden im Voraus erwartet hatte. <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh).</p>
+  <div class="scroll"><table class="list" id="verTab"><thead><tr><th>Station</th><th>Föhn&shy;stunden erkannt</th><th>Fehl&shy;alarme</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="verBody"><tr><td colspan="5" class="note">Lade …</td></tr></tbody></table></div>
+  <details class="how" id="verLead"><summary>Nach Vorlaufzeit</summary><div id="verLeadBox"></div></details>
+  <p class="note" id="verNote"></p>
+ </div>
+</section>
+<style>#verTab td{white-space:normal}#verTab td small{color:var(--mut)}@media (max-width:640px){#verTab{font-size:14px}#verTab th,#verTab td{padding:8px 5px}#verTab th{white-space:normal;font-size:12px}#verTab small{display:block}}</style>
 <style>
 .statCtl{display:flex;align-items:center;gap:10px;margin:6px 0 14px;font-size:15px}
 .statCtl select{font:inherit;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -802,7 +813,7 @@ function renderHero() {
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -814,7 +825,7 @@ function renderHero() {
     countTal({ alt: 520 }, ok.calc.idx);
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(outlookShort(so, measuredSmn('balzers-oksaboda')), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
@@ -827,7 +838,7 @@ function renderHero() {
     const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
@@ -1795,7 +1806,7 @@ function fallHtml(c, live) {
     c.vaduz && c.vaduz.tmax != null ? `<div>Vaduz, höchste Temperatur<b>${f1(c.vaduz.tmax)} °C</b></div>` : '',
     c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
     c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
-    c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : ''].join('');
+    c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '', verFall(c)].join('');
   const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td></tr>`).join('');
   return `<details class="fall${live ? ' live' : ''}"${live ? ' open' : ''}><summary>${head}</summary><div class="body"><div class="kz">${kz}</div>
     ${rows ? `<div class="scroll"><table class="list stack"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
@@ -1902,6 +1913,47 @@ function renderStatChart(year) {
     `<br>Vaduz ${year}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro Jahr. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
 }
 
+/* ===================== Modellkontrolle (verifikation.py) ===================== */
+let VER = null;
+async function loadVer() { try { VER = await getJSON('verifikation.json'); } catch (e) { VER = null; } }
+const verStats = evs => { const ok = (evs || []).filter(e => e.abw_h != null), miss = (evs || []).filter(e => e.verpasst).length;
+  return { n: ok.length, miss, mean: ok.length ? ok.reduce((a, e) => a + e.abw_h, 0) / ok.length : null, mae: ok.length ? ok.reduce((a, e) => a + Math.abs(e.abw_h), 0) / ok.length : null }; };
+const fmtAbw = v => v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : '±'}${f1(Math.abs(v))} h`;
+// Erfahrungswert für den Ausblick: erst ab 3 ausgewerteten Föhnbeginnen an der Station
+function verBias(sid) { if (!VER || !VER.stationen || !VER.stationen[sid]) return null; const b = verStats(VER.stationen[sid].beginn); return b.n >= 3 && Math.abs(b.mean) >= .5 ? b : null; }
+function withBias(x, sid) {
+  if (!x || !x.soon || !x.t.startsWith('Föhn ab ')) return x; const b = verBias(sid); if (!b) return x;   // nicht bei «ab sofort»
+  return { ...x, p: [x.t, `bisher meist ${f1(Math.abs(b.mean))} h ${b.mean > 0 ? 'früher' : 'später'} (${b.n} Fälle)`] };
+}
+function renderVer() {
+  const body = $('#verBody'); if (!body) return;
+  const st = VER && VER.stationen ? Object.entries(VER.stationen) : [];
+  if (!st.length) { body.innerHTML = `<tr><td colspan="5" class="note">${VER ? 'Noch keine Föhnphase ausgewertet. Die Kontrolle läuft seit ' + (VER.erster_lauf ? dShort(VER.erster_lauf) : 'heute') + '.' : 'Noch keine Daten.'}</td></tr>`; $('#verNote').textContent = ''; return; }
+  const latOf = id => { const m = SMN.find(x => x.abbr === id); return m ? m.lat : 0; };
+  st.sort((a, b) => latOf(b[0]) - latOf(a[0]));
+  const sum = (o, keys) => keys.reduce((acc, k) => acc.map((v, i) => v + ((o[k] || [])[i] || 0)), [0, 0, 0, 0]);
+  const pct = (a, b) => b ? `${Math.round(100 * a / b)} %` : '–';
+  body.innerHTML = st.map(([id, v]) => {
+    const [h, fa, mi] = sum(v.stunden, ['1-6', '7-12', '13-24']), b = verStats(v.beginn), e = verStats(v.ende);
+    const ev = x => x.n || x.miss ? `${fmtAbw(x.mean)}<small> ${x.n} ${x.n === 1 ? 'Fall' : 'Fälle'}${x.miss ? `, ${x.miss} verpasst` : ''}</small>` : '–';
+    return `<tr><td>${esc(v.name || id)}</td><td class="n">${pct(h, h + mi)}<small> ${h} von ${h + mi} h</small></td><td class="n">${pct(fa, h + fa)}</td><td class="n">${ev(b)}</td><td class="n">${ev(e)}</td></tr>`;
+  }).join('');
+  const L = ['1-6', '7-12', '13-24', '25-33'];
+  $('#verLeadBox').innerHTML = `<div class="scroll"><table><thead><tr><th>Station</th>${L.map(l => `<th>${l.replace('-', '–')} h</th>`).join('')}</tr></thead><tbody>` +
+    st.map(([id, v]) => `<tr><td>${esc(v.name || id)}</td>${L.map(l => { const [h, fa, mi] = v.stunden[l] || [0, 0, 0]; return `<td>${h + mi ? `${Math.round(100 * h / (h + mi))} %` : '–'}${h + fa ? ` <small>· ${Math.round(100 * fa / (h + fa))} % FA</small>` : ''}</td>`; }).join('')}</tr>`).join('') +
+    '</tbody></table></div><p class="note">Je Vorlaufzeit: erkannte Föhnstunden, dahinter der Anteil Fehlalarme (FA).</p>';
+  $('#verNote').textContent = `Ausgewertet: ${VER.laeufe} Modellläufe seit ${VER.erster_lauf ? dShort(VER.erster_lauf) : '–'}. Gemessener Föhn: mindestens 30 Minuten Föhn (Index 2) in einer Stunde; Modell: Föhn bis zum Boden. Mit wenigen Fällen sind die Werte noch zufällig; ab 3 Fällen zeigt der Ausblick je Station einen Erfahrungswert.`;
+}
+function verFall(c) {                                  // Modellabweichung zum Beginn eines Föhnfalls (Balzers Oksaboda, sonst Vaduz)
+  if (!VER || !VER.stationen) return '';
+  const t = Date.parse(c.beginn);
+  for (const sid of ['balzers-oksaboda', 'VAD']) {
+    const ev = ((VER.stationen[sid] || {}).beginn || []).find(e => Math.abs(Date.parse(e.gemessen) - t) <= 3 * 36e5);
+    if (ev) return `<div>Modell zum Beginn (${esc(VER.stationen[sid].name)})<b>${ev.verpasst ? 'nicht erwartet' : fmtAbw(ev.abw_h)}</b>Lauf ${hm(Date.parse(ev.lauf))} Uhr, ${f1(ev.vorlauf_h)} h vorher</div>`;
+  }
+  return '';
+}
+
 /* ===================== Ablauf ===================== */
 // Jeder Teil einzeln: ein Fehler in einem Teil verhindert nicht die Anzeige der übrigen
 const RENDER_ERR = new Map();
@@ -1911,7 +1963,7 @@ function safe(name, f) {
 }
 function renderAll() {
   for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap],
-    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat]]) safe(n, f);
+    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat], ['Modellkontrolle', renderVer]]) safe(n, f);
   showRenderErr();
 }
 function showRenderErr() {
@@ -1954,7 +2006,7 @@ initSecZoom();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
@@ -1965,7 +2017,7 @@ initSecZoom();
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat()]); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer()]); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }

@@ -81,7 +81,7 @@ jobs:
           cp faelle/foehnfaelle.json site/foehnfaelle.json
           mkdir -p site/archiv && cp faelle/archiv/*.json site/archiv/ 2>/dev/null || true
           cp faelle/klima-vaduz.json site/ 2>/dev/null || true
-          cp faelle/verifikation.json site/ 2>/dev/null || true
+          python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json || echo "Modellkontrolle fehlgeschlagen."
           rm -f site/wetterring-data/.*.lock
           touch site/.nojekyll
 
