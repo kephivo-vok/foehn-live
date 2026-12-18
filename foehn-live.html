@@ -1505,6 +1505,11 @@ function renderThProfile() {
   for (let i = lab.length - 1; i >= 0; i--) { const lim = i === lab.length - 1 ? top : lab[i + 1].ly + gap; if (lab[i].ly < lim) lab[i].ly = lim; }
   for (let i = 1; i < lab.length; i++) if (lab[i].ly > lab[i - 1].ly - gap) lab[i].ly = lab[i - 1].ly - gap;   // nach unten auffangen
   const lx = W - pr + 10, fs = W < 420 ? 10 : 11;
+  // Reihenfolge so wählen, dass die Verbindungslinien möglichst parallel laufen und sich kaum kreuzen:
+  // gleiche Plätze, aber nach dem Punkt sortiert, an dem eine Linie mit mittlerer Steigung die Namensspalte trifft
+  { const sl = lab.reduce((a, l) => a + (l.ly - l.y) / Math.max(20, lx - l.x), 0) / lab.length;
+    const slots = lab.map(l => l.ly).sort((a, b) => b - a);
+    [...lab].sort((a, b) => (b.y + (lx - b.x) * sl) - (a.y + (lx - a.x) * sl)).forEach((l, i) => { l.ly = slots[i]; }); }
   for (const l of lab) o += `<path d="M${l.x + 6} ${l.y}L${lx - 3} ${l.ly}" fill="none" stroke="var(--mut)" stroke-width=".8" opacity=".45"/>`;
   for (const l of lab) {
     o += `<circle cx="${l.x}" cy="${l.y}" r="5.5" fill="${col[l.p.kind]}" stroke="var(--bg)" stroke-width="1.5"><title>${esc(l.p.name)}: θ ${f1(l.p.th)} °C, ${l.p.alt} m</title></circle>`;
