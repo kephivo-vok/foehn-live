@@ -67,3 +67,49 @@ jobs:
             git commit -q -m "Prognose archiviert"
             for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && break; sleep 7; done
           fi
+
+  # Danach: Föhnwahrscheinlichkeit aus den 10 gestörten Läufen (Wind 10 m), eigener Schritt mit eigener Zeitgrenze
+  ensemble:
+    needs: modell
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/workflows/modell.yml
+
+      - name: meteodata-lab installieren
+        run: pip install meteodata-lab
+
+      - name: Modelldaten des Kontrolllaufs wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: model
+          key: model-${{ github.run_id }}
+          restore-keys: model-
+
+      - name: Ensemble auswerten und Prognose-Archiv ergänzen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin main && git reset -q --hard origin/main
+          python3 icon_ensemble.py --schnitt model/foehn-section.json --out model/foehn-ensemble.json --archiv faelle/prognosen ${{ inputs.neu_rechnen && '--force' || '' }} || echo "Ensemble fehlgeschlagen."
+          for i in 1 2 3 4; do
+            if [ -z "$(git status --porcelain faelle/prognosen)" ]; then break; fi
+            git add faelle/prognosen && git commit -q -m "Ensemble archiviert"
+            git push -q origin HEAD:main && break
+            # Konflikt: neuesten Stand holen und nur den Ensemble-Eintrag erneut einfügen (ohne neu zu rechnen)
+            git reset -q --hard origin/main 2>/dev/null; git fetch -q origin main && git reset -q --hard origin/main
+            python3 icon_ensemble.py --nur-archiv --out model/foehn-ensemble.json --archiv faelle/prognosen || break
+            sleep 7
+          done
+
+      - name: Modelldaten mit Ensemble sichern
+        uses: actions/cache/save@v4
+        with:
+          path: model
+          key: model-ens-${{ github.run_id }}

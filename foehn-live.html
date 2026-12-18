@@ -813,7 +813,7 @@ function renderHero() {
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -825,7 +825,7 @@ function renderHero() {
     countTal({ alt: 520 }, ok.calc.idx);
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), 'balzers-oksaboda'), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
@@ -838,7 +838,7 @@ function renderHero() {
     const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
@@ -864,7 +864,9 @@ function renderHero() {
     $('#lvlFc').innerHTML = `Balzers: ${esc(x.t.replace('lt. Modell', 'laut Modell'))}<small>gemessen an Balzers Oksaboda${fc ? ' · ' + esc(fc.s) : ''}</small>`;
   } else {
     $('#lvlFc').className = fc && fc.on ? 'on' : '';
-    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s)}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
+    const ep = ensProb('balzers-oksaboda', NOW(), NOW() + 24 * 36e5), es = ensStart('balzers-oksaboda');
+    const ensTxt = ep ? ` · Ensemble: Föhn in den nächsten 24 h bei ${ep.f} von ${ep.n} Modellläufen (${ep.p} %)${es && es > NOW() ? `, mehrheitlich ab ${whenShort(es)}` : ''}` : '';
+    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s + ensTxt)}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
   }
 
   // Kennzahlen
@@ -1913,6 +1915,32 @@ function renderStatChart(year) {
     `<br>Vaduz ${year}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro Jahr. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
 }
 
+/* ===================== Ensemble ICON-CH1-EPS (icon_ensemble.py) ===================== */
+let ENS = null;
+async function loadEns() { try { ENS = await getJSON('foehn-ensemble.json'); } catch (e) { ENS = null; } }
+// Anteil der Ensemble-Mitglieder mit Föhn irgendwann im Zeitfenster [von, bis] (ms); null ohne Daten
+function ensProb(sid, von, bis) {
+  if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
+  const T = ENS.times.map(t => Date.parse(t)); if (T[T.length - 1] < von) return null;
+  const ks = T.map((t, k) => t >= von && t <= bis ? k : -1).filter(k => k >= 0); if (!ks.length) return null;
+  let n = 0, f = 0;
+  for (const m of ENS.stationen[sid].m) { const c = ks.map(k => m[k]).filter(x => x !== '-'); if (!c.length) continue; n++; if (c.includes('1')) f++; }
+  return n >= 5 ? { p: Math.round(100 * f / n), f, n } : null;
+}
+// erste Stunde, ab der mindestens die Hälfte der Mitglieder Föhn hat
+function ensStart(sid) {
+  if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
+  const now = NOW(), M = ENS.stationen[sid].m;
+  for (let k = 0; k < ENS.times.length; k++) { const t = Date.parse(ENS.times[k]); if (t < now - 36e5) continue;
+    const c = M.map(m => m[k]).filter(x => x !== '-'); if (c.length >= 5 && c.filter(x => x === '1').length / c.length >= .5) return t; }
+  return null;
+}
+function withEns(x, sid) {
+  if (!x || x.on) return x;                                    // bei gemessenem Föhn nicht nötig
+  const e = ensProb(sid, NOW(), NOW() + 24 * 36e5); if (!e) return x;
+  return { ...x, p: [...(x.p || [x.t]), `Ensemble ${e.p} %`] };
+}
+
 /* ===================== Modellkontrolle (verifikation.py) ===================== */
 let VER = null;
 async function loadVer() { try { VER = await getJSON('verifikation.json'); } catch (e) { VER = null; } }
@@ -2006,7 +2034,7 @@ initSecZoom();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer(), loadEns()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
@@ -2017,7 +2045,7 @@ initSecZoom();
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer()]); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns()]); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }
