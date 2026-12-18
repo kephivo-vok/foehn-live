@@ -507,6 +507,9 @@ const CFG = {
   sector: [135, 235],                                 // Föhnsektor der Windbird-Schätzung
   sectorBalzers: [135, 270],                          // … für die Windbirds in Balzers bis West, dort deckt der Föhn diesen Bereich ab
   boxBalzers: { s: 47.040, n: 47.080, w: 9.470, e: 9.530 },
+  // Eigene Regeln für einzelne Windbirds (Name enthält «name»): eigener Föhnsektor und Föhn nur, wenn an der
+  // MeteoSchweiz-Referenzstation gleichzeitig Föhn oder Föhnmischluft gemessen wird (Angabe Wetterring, 18.12.2026)
+  wbRegeln: [{ name: 'Wangs', sector: [90, 180], ref: 'RAG', refName: 'Bad Ragaz' }],
   liveEvery: 120e3, histEvery: 600e3,
   // Minutenwerte des Wetterrings über die Cloudflare-Weiterleitung (cloudflare-worker.js); leer = aus
   wrLiveUrl: 'https://foehn-live.kephivo.workers.dev', wrLiveEvery: 60e3,
@@ -636,12 +639,25 @@ const gustCol = v => { let c = GUST[0][1]; for (const g of GUST) if (v != null &
 const r0 = v => v == null || isNaN(v) ? '–' : Math.round(v);
 const f1 = v => v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ',');
 const isBalzers = s => s && s.lat != null && s.lat >= CFG.boxBalzers.s && s.lat <= CFG.boxBalzers.n && s.lon >= CFG.boxBalzers.w && s.lon <= CFG.boxBalzers.e;
-const secOf = s => isBalzers(s) ? CFG.sectorBalzers : CFG.sector;
+const wbRegel = s => s && s.name ? CFG.wbRegeln.find(r => s.name.includes(r.name)) || null : null;
+const secOf = s => { const r = wbRegel(s); return r ? r.sector : isBalzers(s) ? CFG.sectorBalzers : CFG.sector; };
 const inSec = (d, s) => { const q = secOf(s); return d != null && d >= q[0] && d <= q[1]; };
+// Föhnindex der Referenzstation zum Zeitpunkt t (letzter Wert höchstens 40 Minuten davor; MeteoSchweiz kommt verzögert)
+function refFoehn(abbr, t) {
+  const S = smn.get(abbr); if (!S || !S.rows) return null;
+  const fiAt = S.fi ? new Map(S.fi.map(q => [q.t, q.idx])) : null;
+  for (let i = S.rows.length - 1; i >= 0; i--) {
+    const r = S.rows[i]; if (r.t > t) continue; if (t - r.t > 40 * 60e3) return null;
+    const v = r.FI != null ? r.FI : fiAt ? fiAt.get(r.t) : null; if (v != null) return v;
+  }
+  return null;
+}
 const short = n => n.replace(/^Föhn-Messstation\s*/i, '');
-function level(avg, max, dir, s) {
+function level(avg, max, dir, s, t) {
   if (avg == null) return -1;
   if (!inSec(dir, s)) return 0;
+  const rg = wbRegel(s);
+  if (rg) { const v = refFoehn(rg.ref, t != null ? +t : NOW()); if (v == null || v < 1) return 0; }
   if (max >= 75) return 4;
   if (max >= 50) return 3;
   if (avg >= 12 || max >= 30) return 2;
@@ -904,7 +920,7 @@ function renderHero() {
     rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
-  for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
+  for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s, s.live.date)); wg = Math.max(wg ?? 0, s.live.max); }
   // Balzers: Föhnindex des Wetterrings an Balzers Oksaboda; nur wenn er fehlt, die Windbird-Schätzung
   const ok = smnNow('balzers-oksaboda'), okG = hourGust('balzers-oksaboda');
   // Wetterring-Talstationen (unter 700 m) zählen bei «Föhn an x von y Stationen im Tal» mit
@@ -1285,7 +1301,7 @@ function renderMap() {
   }
   for (const s of st.values()) {
     const hw = TT != null ? wbAt(s, TT) : null;
-    const ok = TT != null ? !!hw : fresh(s), L0 = TT != null ? (hw || {}) : (s.live || {}), l = ok ? level(L0.avg, L0.max, L0.dir, s) : -1, cat = wbCat(l);
+    const ok = TT != null ? !!hw : fresh(s), L0 = TT != null ? (hw || {}) : (s.live || {}), l = ok ? level(L0.avg, L0.max, L0.dir, s, L0.date) : -1, cat = wbCat(l);
     const pop = `<b>${esc(s.name)}</b><br><span style="color:#5a6b7c">OpenWindMap (Windbird/Pioupiou)</span>
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : cat == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0)) + ' <small>geschätzt</small>'}</div>
       <table>${ok ? row('Wind', `${r0(L0.avg)} km/h ${dirTxt(L0.dir)}`) + row('Böe', `${r0(L0.max)} km/h`) : row('Daten', 'keine aktuellen')}</table>
@@ -1476,7 +1492,7 @@ function measuredSmn(abbr) {
   if (n.off) return measuredSince(s.rows.map(q => ({ t: q.t, on: q.FI == null ? null : q.FI >= 1 })), 90 * 60e3);
   return measuredSince((s.fi || []).map(q => ({ t: q.t, on: q.idx == null ? null : q.idx >= 1 })));
 }
-const measuredWb = s => measuredSince((s.hist || []).map(p => ({ t: +p.t, on: p.avg == null ? null : level(p.avg, p.max, p.dir, s) >= 2 })));
+const measuredWb = s => measuredSince((s.hist || []).map(p => ({ t: +p.t, on: p.avg == null ? null : level(p.avg, p.max, p.dir, s, p.t) >= 2 })));
 // kurze Zeitangabe für Modellstunden: «17 Uhr», «morgen 2 Uhr», «Sa 8 Uhr»
 function whenShort(t) {
   const day = x => new Date(x).toLocaleDateString('en-CA', tz), d = Math.round((Date.parse(day(t)) - Date.parse(day(NOW()))) / 864e5);
@@ -1945,7 +1961,7 @@ function drawSm(svg, s, ymax) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let o = '';
   for (let v = 0; v <= ymax; v += 20) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
-  for (let i = 1; i < h.length; i++) if (level(h[i].avg, h[i].max, h[i].dir, s) >= 2 && h[i].t - h[i - 1].t < 20 * 60e3)
+  for (let i = 1; i < h.length; i++) if (level(h[i].avg, h[i].max, h[i].dir, s, h[i].t) >= 2 && h[i].t - h[i - 1].t < 20 * 60e3)
     o += `<rect x="${X(h[i - 1].t)}" y="${pt}" width="${Math.max(1, X(h[i].t) - X(h[i - 1].t))}" height="${H - pt - pb}" fill="rgba(240,138,36,.22)"/>`;
   const step = (W < 600 ? 6 : 3) * 36e5, first = Math.ceil(t0 / step) * step;
   for (let t = first; t <= t1; t += step) o += `<text x="${X(t)}" y="${H - 5}" text-anchor="middle" font-size="12" fill="var(--mut)">${hm(t)}</text>`;
@@ -1972,7 +1988,7 @@ function roseSrc(key) {
   const [kind, id] = [key.slice(0, 1), key.slice(2)];
   if (kind === 'o') {
     const s = st.get(+id); if (!s) return null;
-    return { name: s.name, net: 'Windbird / Pioupiou', sec: secOf(s), pts: (s.hist || []).map(p => ({ t: +p.t, avg: p.avg, max: p.max, dir: p.dir, f: level(p.avg, p.max, p.dir, s) >= 2 })), how: 'erfüllen die Windbird-Föhnschätzung' };
+    return { name: s.name, net: 'Windbird / Pioupiou', sec: secOf(s), pts: (s.hist || []).map(p => ({ t: +p.t, avg: p.avg, max: p.max, dir: p.dir, f: level(p.avg, p.max, p.dir, s, p.t) >= 2 })), how: 'erfüllen die Windbird-Föhnschätzung' };
   }
   const isG = id === 'GUE', m = isG ? GUE : SMN.find(x => x.abbr === id), S = isG ? { rows: gueRows || [], fi: null } : smn.get(id);
   if (!m || !S) return null;
@@ -2029,7 +2045,7 @@ function renderTable() {
     rows.push(`<tr class="${ok ? '' : 'old'}"><td>${esc(name)}</td><td>MeteoSchweiz</td><td>${dirTxt(L.DD)}</td><td class="n">${r0(L.FF != null ? L.FF * 3.6 : null)}</td><td class="n" style="color:${ok ? gustCol(L.FX * 3.6) : ''}">${r0(L.FX != null ? L.FX * 3.6 : null)}</td><td><small>Kammwind</small></td><td>${age(L.t)}</td></tr>`);
   }
   for (const s of [...st.values()].sort((a, b) => (b.foehn - a.foehn) || (a.lat - b.lat))) {
-    const L = s.live || {}, ok = fresh(s), l = ok ? level(L.avg, L.max, L.dir, s) : -1;
+    const L = s.live || {}, ok = fresh(s), l = ok ? level(L.avg, L.max, L.dir, s, L.date) : -1;
     rows.push(`<tr class="${ok ? '' : 'old'}"><td>${esc(s.name)}</td><td>OpenWindMap</td><td>${dirTxt(L.dir)}</td><td class="n">${r0(L.avg)}</td><td class="n" style="color:${ok ? gustCol(L.max) : ''}">${r0(L.max)}</td><td>${l >= 0 ? labelChip(foehnLabel(wbIdx(l), L.max)) + ' <small>geschätzt</small>' : ''}</td><td>${age(L.date)}</td></tr>`);
   }
   $('#tbody').innerHTML = rows.join('') + '<tr><td colspan="7" class="note" style="white-space:normal">Windbird: Schätzung nur aus Windrichtung und -stärke, kein Föhnindex. Föhnsturm ab Böen über ' + STORM.sturm + ' km/h, orkanartiger Föhn über ' + STORM.orkan + ' km/h.</td></tr>';
@@ -2283,9 +2299,9 @@ function vlSeries(t0, t1) {
       const a = acc.get(t) || { n: 0, sum: 0, max: null, dir: null }; a.n++; a.sum += q.avg;
       if (q.max != null && (a.max == null || q.max > a.max)) a.max = q.max; if (q.dir != null) a.dir = q.dir; acc.set(t, a);
     }
-    for (const [t, a] of acc) { const ff = a.sum / a.n, fx = a.max; d.set(t, { ff, fx, c: vlCat(wbIdx(level(ff, fx ?? 0, a.dir, s)), fx ?? 0) }); }
+    for (const [t, a] of acc) { const ff = a.sum / a.n, fx = a.max; d.set(t, { ff, fx, c: vlCat(wbIdx(level(ff, fx ?? 0, a.dir, s, t)), fx ?? 0) }); }
     const V = VL.get('w' + s.id);   // sonst aus dem gespeicherten Verlauf (bereits 10-Minuten-Werte)
-    if (V) for (const [t, e] of V) if (t > t0 && t <= t1 && !d.has(t) && e[1] != null) d.set(t, { ff: e[1], fx: e[2], c: vlCat(wbIdx(level(e[1], e[2] ?? 0, e[0], s)), e[2] ?? 0) });
+    if (V) for (const [t, e] of V) if (t > t0 && t <= t1 && !d.has(t) && e[1] != null) d.set(t, { ff: e[1], fx: e[2], c: vlCat(wbIdx(level(e[1], e[2] ?? 0, e[0], s, t)), e[2] ?? 0) });
     if (d.size) out.push({ id: 'w' + s.id, name: short(s.name), net: 'Windbird', lat: s.lat, d, idx: false, foehn: !!s.foehn });
   }
   return out.sort((a, b) => b.lat - a.lat);
@@ -2415,7 +2431,7 @@ function showErr(msg) {
   const m = $('#msg'); m.style.display = 'block';
   m.innerHTML = esc(msg);
 }
-$('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)`;
+$('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)` + CFG.wbRegeln.map(r => `, in ${r.name} ${r.sector[0]}–${r.sector[1]}° und nur bei gleichzeitigem Föhn in ${r.refName}`).join('');
 $('#roseSel').addEventListener('change', renderRose);
 $('#statSel').addEventListener('change', () => safe('Statistik', renderStat));
 $('.roseH').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { roseH = +b.dataset.h; renderRose(); } });
