@@ -196,6 +196,11 @@ def qfe_from_qff(Q, T, h):
 
 def foehn_index_wr(rows, gue, w, h):
     """Wetterring (Notebook foehn_projekt_hourly_data, gleitend alle 10 Minuten) -> {t: 0/1/2/None}"""
+    return {t: r['idx'] for t, r in foehn_index_wr_detail(rows, gue, w, h).items()}
+
+
+def foehn_index_wr_detail(rows, gue, w, h):
+    """wie foehn_index_wr, aber mit den Grössen und Kriterien je 10-Minuten-Wert (für grenzwerte.py)"""
     r2 = fill_gaps(rows, ['T', 'U', 'P', 'Q', 'FF', 'FX', 'DD'])
     corr = (460 - h) / 1000 * 2
     fx_at = {r['t']: r['FX'] for r in r2}
@@ -210,13 +215,16 @@ def foehn_index_wr(rows, gue, w, h):
         p = qfe_from_qff(r['Q'], r['T'], h) if r['Q'] is not None else r['P']
         tv = theta(r['T'], p)
         dth = js_round(tv * 10) / 10 + corr - g['th'] if tv is not None and g['th'] is not None else None
-        res = {'t': r['t'], 'on': False, 'valid': False, 'idx': None}
+        res = {'t': r['t'], 'on': False, 'valid': False, 'idx': None, 'dth': dth, 'uu': r['U'], 'dd': r['DD'],
+               'ff': r['FF'], 'fg': fg, 'gdd': g['dd'], 'c': {}}
         by[r['t']] = res
         res_list.append(res)
         if dth is None or r['U'] is None or r['DD'] is None or g['dd'] is None:
             continue
         cont = (90 < g['dd'] <= 240) and dth >= w['dth'] and r['U'] <= w['uu'] and (w['sec'][0] < r['DD'] <= w['sec'][1])
         wind = (r['FF'] is not None and r['FF'] >= w['ff']) or (fg is not None and fg >= w['fx'])
+        res['c'] = {'gue': 90 < g['dd'] <= 240, 'dth': dth >= w['dth'], 'uu': r['U'] <= w['uu'],
+                    'dd': w['sec'][0] < r['DD'] <= w['sec'][1], 'wind': wind}
         res.update(cont=cont, onset=cont and wind, on=cont and wind, valid=True,
                    F=dth + r['FF'] - 3 / 80 * abs(r['DD'] - w['ddm']) if r['FF'] is not None else None)
     for res in res_list:
@@ -226,7 +234,7 @@ def foehn_index_wr(rows, gue, w, h):
         if not res['on'] and ((a and a['on']) or (b and b['on'])) and (res['cont'] or (a and a.get('cont'))):
             res['on'] = True
         res['idx'] = (2 if res['F'] is not None and res['F'] >= 2 else 1) if res['on'] else 0
-    return {r['t']: r['idx'] for r in res_list}
+    return {r['t']: r for r in res_list}
 
 
 # ---- Kennzahlen eines Falles ----
