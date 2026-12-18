@@ -130,7 +130,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <div class="mapTime"><button type="button" id="mapPlay">▶ Zeitraffer 24 h</button><input type="range" id="mapRange" min="-144" max="0" step="1" value="0" aria-label="Zeitpunkt der Karte in den letzten 24 Stunden"><span id="mapTimeTxt">jetzt</span></div>
   <div id="mapWinTxt" class="note" hidden></div>
   <div class="mapLeg" id="legend"></div>
-  <p class="note" id="mapNote">Kartengrundlage © OpenStreetMap-Mitwirkende, wahlweise CARTO oder Landeskarte © swisstopo (Umschalter oben rechts). Wetterring-Stationen stehen an ungefähren Positionen, bis ihre genauen Koordinaten eingetragen sind.</p>
+  <p class="note" id="mapNote">Kartengrundlage © OpenStreetMap-Mitwirkende, wahlweise CARTO oder Landeskarte © swisstopo (Umschalter oben rechts).</p>
  </div>
 </section>
 
@@ -568,7 +568,7 @@ const SMN = [
   { abbr: 'KLO', name: 'Zürich / Kloten', lat: 47.480, lon: 8.536, th: null, aux: true, nomap: true }
 ];
 /* Wetterring-Stationen. Daten: wetterring-data/<abbr>.csv, alle 10 Minuten geholt von foehn_update.py (öffentliche Meteobridge-Schnittstelle).
-   Lage (lat/lon) ist nur UNGEFÄHR (Ortsmitte) und sollte durch die genauen Koordinaten ersetzt werden.
+   Lage (lat/lon): Standorte laut Wetterring (18.12.2026).
    th: Grenzwerte für den Föhnindex, sobald bekannt – gleicher Aufbau wie bei MeteoSchweiz. */
 // Grenzwerte des Wetterrings (Grenzwerte_Stationen.xlsx): Hauptrichtung, Sektor dd_min < dd ≤ dd_max, Feuchte ≤, Δθ ≥, ff ≥ (m/s), FG1h ≥ (m/s)
 const WRC = {
@@ -589,18 +589,18 @@ const WRC_H = { VAD: 460, TRB: 1040, MAL: 1611, STE: 1295, MAU: 450, RUG: 433, B
 const WR = [
   // Höhen und Grenzwerte (wc) aus Grenzwerte_Stationen.xlsx des Wetterrings; altP: Höhe aus dem Luftdruck abgeleitet (±20 m).
   // prov: keine eigenen Grenzwerte, vorläufig die der genannten Station
-  { abbr: 'balzers-maels', name: 'Balzers Mäls', lat: 47.0625, lon: 9.4944, alt: 470, altP: true, wc: { ...WRC.BAL, prov: 'Balzers Oksaboda' } },
-  { abbr: 'balzers-oksaboda', name: 'Balzers Oksaboda', lat: 47.0675, lon: 9.5060, alt: 520, wc: WRC.BAL },
-  { abbr: 'triesen-langgasse', name: 'Triesen Langgasse', lat: 47.1060, lon: 9.5270, alt: 530, wc: WRC.TRI },
-  { abbr: 'triesenberg', name: 'Triesenberg', lat: 47.1180, lon: 9.5430, alt: 1040, wc: WRC.TRB },
-  { abbr: 'steg', name: 'Steg', lat: 47.1110, lon: 9.5780, alt: 1295, mountain: true, wc: WRC.STE,
+  { abbr: 'balzers-maels', name: 'Balzers Mäls', lat: 47.061873, lon: 9.492220, alt: 470, altP: true, wc: { ...WRC.BAL, prov: 'Balzers Oksaboda' } },
+  { abbr: 'balzers-oksaboda', name: 'Balzers Oksaboda', lat: 47.065841, lon: 9.512788, alt: 520, wc: WRC.BAL },
+  { abbr: 'triesen-langgasse', name: 'Triesen Langgasse', lat: 47.101229, lon: 9.530800, alt: 530, wc: WRC.TRI },
+  { abbr: 'triesenberg', name: 'Triesenberg', lat: 47.113963, lon: 9.553005, alt: 1040, wc: WRC.TRB },
+  { abbr: 'steg', name: 'Steg', lat: 47.107575, lon: 9.578306, alt: 1295, mountain: true, wc: WRC.STE,
     wait: 'Noch keine Daten. Steg läuft über Meteoplug; dafür gibt es keine öffentliche Datenschnittstelle. Die Station kommt dazu, sobald ihr Meteobridge-Fernzugang eingerichtet ist.' },
-  { abbr: 'vaduz-landes-gymn', name: 'Vaduz Landes-Gymn.', lat: 47.1465, lon: 9.5215, alt: 460, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
-  { abbr: 'mauren', name: 'Mauren', lat: 47.2180, lon: 9.5430, alt: 450, wc: WRC.MAU },
-  { abbr: 'gamprin', name: 'Gamprin', lat: 47.2200, lon: 9.5090, alt: 470, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
-  { abbr: 'ruggell', name: 'Ruggell', lat: 47.2380, lon: 9.5270, alt: 433, wc: WRC.RUG },
-  { abbr: 'schellenberg', name: 'Schellenberg', lat: 47.2310, lon: 9.5470, alt: 620, wc: WRC.SCH }
-].map(w => ({ ...w, wr: true, approx: true, th: null, wc: w.wc ? { ...w.wc, h: w.alt } : null }));
+  { abbr: 'vaduz-landes-gymn', name: 'Vaduz Landes-Gymn.', lat: 47.155507, lon: 9.503084, alt: 460, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
+  { abbr: 'mauren', name: 'Mauren', lat: 47.211561, lon: 9.530901, alt: 450, wc: WRC.MAU },
+  { abbr: 'gamprin', name: 'Gamprin', lat: 47.220019, lon: 9.508011, alt: 470, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
+  { abbr: 'ruggell', name: 'Ruggell', lat: 47.239415, lon: 9.524990, alt: 433, wc: WRC.RUG },
+  { abbr: 'schellenberg', name: 'Schellenberg', lat: 47.233917, lon: 9.547111, alt: 620, wc: WRC.SCH }
+].map(w => ({ ...w, wr: true, th: null, wc: w.wc ? { ...w.wc, h: w.alt } : null }));
 SMN.push(...WR);
 CFG.ft.valley.push(...WR.map(w => w.abbr));   // Niederschlag der Wetterring-Stationen zählt für das Rheintal
 const GUE = { abbr: 'GUE', name: 'Gütsch ob Andermatt', sec: [90, 240], alt: 2286 };
@@ -853,9 +853,11 @@ const wrLive = abbr => { const v = WRLIVE[abbr]; return v && NOW() - v.t < 5 * 6
 function smnNow(abbr) {
   const s = smn.get(abbr); if (!s) return {};
   const r = s.rows, lv = s.meta && s.meta.wr ? wrLive(abbr) : null, L0 = r.length ? r[r.length - 1] : null;
-  const L = lv && (!L0 || lv.t > L0.t)
+  let L = lv && (!L0 || lv.t > L0.t)
     ? { ...(L0 || {}), t: lv.t, T: lv.T ?? (L0 && L0.T), U: lv.U ?? (L0 && L0.U), FF: lv.FF, DD: lv.DD ?? (L0 && L0.DD), FX: lv.FG != null || lv.FX != null ? Math.max(lv.FG ?? 0, lv.FX ?? 0) : (L0 && L0.FX), minute: true }
     : L0;
+  // fehlt im letzten Wert die Böe (kommt bei einzelnen Stationen vor), die letzte Böe der vergangenen 20 Minuten nehmen
+  if (L && L.FX == null) { const g = lastVal(r, 'FX'); if (g && L.t - g.t <= 20 * 60e3) L = { ...L, FX: g.FX }; }
   const fiL = s.fi ? (() => { for (let i = s.fi.length - 1; i >= 0; i--) if (s.fi[i].idx != null) return s.fi[i]; return null; })() : null;
   const off = lastVal(r, 'FI');
   return { L, fresh: L && NOW() - L.t < 60 * 60e3, calc: fiL, off: off && NOW() - off.t < 90 * 60e3 ? off : null };
@@ -1023,7 +1025,7 @@ function wrCard(m, s, t0) {
     : `<p class="note" style="margin-top:12px">${esc(m.wait || 'Noch keine Daten. Die Station ist in foehn_update.py eingetragen; die Werte erscheinen nach dem nächsten Abruf (alle 10 Minuten). Ist ihre Meteobridge offline, bleibt die Karte leer.')}</p>`;
   return `<details class="fi" data-a="${m.abbr}"${openSet.has(m.abbr) ? ' open' : ''}>
     <summary><span class="nm"><b>${esc(m.name)}</b><small>${sub}</small></span><span class="chips"><span class="chip ${m.wc || !L ? 'nd' : 'cn'}">${!L ? 'keine Daten' : m.wc ? 'Föhnindex folgt' : 'ohne Föhneinstufung'}</span>${d ? `<span class="chip cn">Δθ ${f1(d.dth)} K</span>` : ''}</span><span class="mini"></span><span class="arr" aria-hidden="true">›</span></summary>
-    <div class="body">${body}<p class="note">Lage auf der Karte ungefähr (Ortsmitte).</p></div></details>`;
+    <div class="body">${body}</div></details>`;
 }
 function renderIndex() {
   const t0 = Math.floor((NOW() - 864e5) / TEN) * TEN;
@@ -1064,7 +1066,7 @@ function renderIndex() {
       ${th ? `<div class="strip"><div class="lab"><span>berechnet</span></div>${strip(calcRows, 'v', t0)}</div>` : ''}
       ${m.wr ? '' : `<div class="strip"><div class="lab"><span>MeteoSchweiz</span></div>${strip(offRows, 'v', t0, !hasOff)}</div>`}${axis(t0)}${agree}
       ${s.ersatz ? `<p class="note"><b>Windrichtung defekt (seit ${s.ersatz.seit}):</b> Bis zur Reparatur gilt hier Föhn, wenn die Böe über ${s.ersatz.fxKmh} km/h liegt und in ${esc(s.ersatz.refName)} gleichzeitig Föhn oder Föhnmischluft gemessen wird. Die Kriterien oben dienen nur zur Information.</p>` : ''}
-      ${m.wr && th ? `<p class="note">${s.prov ? `Vorläufig mit den Wetterring-Grenzwerten von ${esc(th.prov)}, bis eigene Grenzwerte für diese Station vorliegen.` : 'Föhnindex nach der Methode und den Grenzwerten des Wetterrings.'} Lage auf der Karte ungefähr.</p>` : ''}</div></details>`;
+      ${m.wr && th ? `<p class="note">${s.prov ? `Vorläufig mit den Wetterring-Grenzwerten von ${esc(th.prov)}, bis eigene Grenzwerte für diese Station vorliegen.` : 'Föhnindex nach der Methode und den Grenzwerten des Wetterrings.'}</p>` : ''}</div></details>`;
   };
   const a = SMN.filter(m => !m.wr && !m.mountain && !m.aux).map(card).join(''), w = SMN.filter(m => m.wr).map(card).join('');
   const nWr = SMN.filter(m => m.wr && (smn.get(m.abbr) || { rows: [] }).rows.length).length;
