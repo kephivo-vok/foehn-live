@@ -396,6 +396,9 @@ footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
+// Unerwartete Fehler sichtbar machen statt die Seite stumm auf «Lade Livedaten …» stehen zu lassen
+addEventListener('error', e => { const m = document.getElementById('msg'); if (m) { m.style.display = 'block'; m.textContent = 'Fehler beim Aufbau der Seite: ' + (e.message || e) + (e.lineno ? ' (Zeile ' + e.lineno + ')' : ''); } });
+addEventListener('unhandledrejection', e => { const m = document.getElementById('msg'); if (m) { m.style.display = 'block'; m.textContent = 'Fehler beim Laden: ' + ((e.reason && e.reason.message) || e.reason); } });
 {
 /* ===================== Einstellungen ===================== */
 const CFG = {
@@ -674,7 +677,13 @@ const smn = new Map();         // MeteoSchweiz: abbr -> {meta, rows, fi}
 let gueRows = null, gueH = null, smnErr = null;
 const openSet = new Set();   // beim Laden ist keine Station aufgeklappt
 
-async function getText(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }
+// Zeitlimit je Abruf: eine hängende Datenquelle darf die Seite nicht blockieren
+async function getText(url, ms = 20000) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, { cache: 'no-store', signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); }
+  catch (e) { throw e.name === 'AbortError' ? new Error('keine Antwort nach ' + ms / 1000 + ' s') : e; }
+  finally { clearTimeout(tm); }
+}
 async function getJSON(url) { return JSON.parse(await getText(url)); }
 async function smnFile(m) {
   const abbr = m.abbr, a = abbr.toLowerCase(), f = `${a}/ogd-smn_${a}_t_now.csv`;
@@ -1759,7 +1768,22 @@ function renderFaelle() {
 }
 
 /* ===================== Ablauf ===================== */
-function renderAll() { renderFoehnType(); renderHero(); renderDruck(); renderIndex(); renderMap(); renderCombined(); renderMulti(); renderTable(); renderRose(); renderFaelle(); }
+// Jeder Teil einzeln: ein Fehler in einem Teil verhindert nicht die Anzeige der übrigen
+const RENDER_ERR = new Map();
+function safe(name, f) {
+  try { f(); RENDER_ERR.delete(name); }
+  catch (e) { console.error(name, e); RENDER_ERR.set(name, e.message || String(e)); }
+}
+function renderAll() {
+  for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap],
+    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle]]) safe(n, f);
+  showRenderErr();
+}
+function showRenderErr() {
+  const m = $('#msg'); if (!m) return;
+  if (RENDER_ERR.size) { m.style.display = 'block'; m.dataset.render = '1'; m.textContent = 'Ein Teil der Seite konnte nicht angezeigt werden (' + [...RENDER_ERR].map(([k, v]) => k + ': ' + v).join('; ') + ').'; }
+  else if (m.dataset.render) { m.style.display = 'none'; delete m.dataset.render; }
+}
 function showErr(msg) {
   const m = $('#msg'); m.style.display = 'block';
   m.innerHTML = esc(msg);
@@ -1804,7 +1828,7 @@ initSecZoom();
   if (st.size) { await loadHist(); renderAll(); }
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
-    if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); renderHero(); renderMap(); renderTable(); }, CFG.wrLiveEvery);
+    if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
     setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle()]); fillRoseSel(); renderAll(); }, CFG.histEvery);
   }
 })();
