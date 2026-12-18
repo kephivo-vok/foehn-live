@@ -79,7 +79,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <div class="top"><h1>Föhn live: Chur bis Bodensee</h1><div id="stamp">Lade Livedaten …</div></div>
   <div class="grid">
    <div id="status">
-    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Talstationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
+    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
     <div class="stNote">Böe: höchste Böe der letzten 10 Minuten · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
     <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
@@ -778,7 +778,7 @@ function renderHero() {
     const L = foehnLabel(v, hourGust(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -790,11 +790,11 @@ function renderHero() {
     countTal({ alt: 520 }, ok.calc.idx);
     const L = foehnLabel(ok.calc.idx, okG); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(outlookShort(so, measuredSmn('balzers-oksaboda')), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b><br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(outlookShort(so, measuredSmn('balzers-oksaboda')), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ lat: 47.0675, h: `<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}${fcSpan(outlookShort(so, null), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers</b><br><small>Windbird, geschätzt aus Wind (Oksaboda ohne Föhnindex)${wg != null ? ` · Böe ${r0(wg)} km/h` : ''}${fcSpan(outlookShort(so, null), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   // übrige Wetterring-Stationen mit eigenem Föhnindex (nur mit Grenzwerten und aktuellen Messwerten)
   for (const m of WR.filter(m => m.wc && !m.mountain && m.abbr !== 'balzers-oksaboda')) {
@@ -803,7 +803,7 @@ function renderHero() {
     const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
-    rows.push({ lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b><br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(outlookShort(so, measuredSmn(m.abbr)), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
@@ -817,7 +817,11 @@ function renderHero() {
   $('#lvlTxt').textContent = head ? head.t.replace(/^./, c => c.toUpperCase()) : 'Keine Daten';
   $('#lvlTxt').style.color = head ? (head.t === 'Föhnmischluft' ? '#b8860b' : head.c) : '#9aa6b1';
   $('#lvlDot').style.background = head ? head.c : '#e3e8ed';
-  $('#lvlSub').textContent = best < 0 ? 'Föhnindex an den Talstationen von MeteoSchweiz und Wetterring' : `Föhn an ${nOn} von ${nAll} Stationen im Tal (MeteoSchweiz und Wetterring)`;
+  // Zählung genau nach den Etiketten der Liste darunter
+  const nList = rows.filter(x => x.L).length, nF = rows.filter(x => rank(x.L) >= 2).length, nM = rows.filter(x => rank(x.L) === 1).length;
+  $('#lvlSub').textContent = !nList ? 'Föhnindex an den Stationen von MeteoSchweiz und Wetterring'
+    : !nF && !nM ? `Kein Föhn an den ${nList} Stationen`
+    : `Föhn an ${nF}${nM ? `, Föhnmischluft an ${nM}` : ''} von ${nList} Stationen`;
   const fc = foehnOutlook(), bSince = measuredSmn('balzers-oksaboda');
   if (bSince != null) {
     const x = outlookShort(fc, bSince);
