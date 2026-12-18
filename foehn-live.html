@@ -181,6 +181,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 #thBox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:22px;align-items:start}
 @media(max-width:860px){#thBox{grid-template-columns:minmax(0,1fr)}}
 #thSvg{width:100%;height:360px;display:block}
+.thTip{position:absolute;z-index:5;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap}.thTip span{color:var(--mut);font-size:12px}
 .thScale{display:flex;height:14px;border-radius:4px;overflow:hidden;margin-top:6px}
 .thScale span{flex:1}
 .thLab{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
@@ -1664,9 +1665,7 @@ function renderThProfile() {
     add(m.name, m.alt, n.L.T, n.L.P, m.wr ? 'wr' : m.mountain ? 'berg' : 'tal');
   }
   if (gueRows && gueRows.length) { const L = gueRows[gueRows.length - 1]; if (NOW() - L.t < 36e5) add('Gütsch', GUE.alt, L.T, L.P, 'berg'); }
-  const svg = $('#thSvg'), W = svg.clientWidth || 500, H = 360, pl = 44, pt = 12, pb = 30;
-  // rechts eine eigene Spalte für die Namen, damit jede Station beschriftet ist
-  const showSrc = W >= 640, labW = showSrc ? Math.min(250, W * 0.36) : Math.min(130, Math.max(96, W * 0.3)), pr = labW + 14;   // breit: Netz hinter dem Namen
+  const svg = $('#thSvg'), W = svg.clientWidth || 500, H = 360, pl = 44, pt = 12, pb = 30, pr = 14;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="var(--mut)">Zu wenige aktuelle Messungen</text>`; $('#thTxt').innerHTML = ''; return; }
   const xs = pts.map(p => p.th), lo = Math.floor(Math.min(...xs) - 1), hi = Math.ceil(Math.max(...xs) + 1);
@@ -1678,34 +1677,58 @@ function renderThProfile() {
   o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(1100)}" y2="${Y(1100)}" stroke="var(--mut)" stroke-dasharray="2 3" opacity=".6"/>`;
   const st = Math.max(1, Math.round((hi - lo) / 6));
   for (let v = lo; v <= hi; v += st) o += `<text x="${X(v)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--mut)">${v}°</text>`;
-  const col = { tal: '#2a7fbf', wr: '#2a9d8f', berg: '#8e1b4f' };
+  const col = { tal: '#2a7fbf', wr: '#2a9d8f', berg: '#8e1b4f' }, net = k => k === 'wr' ? 'Wetterring' : 'MeteoSchweiz';
   pts.sort((a, b) => a.alt - b.alt);
-  // Namen in der rechten Spalte: nach Höhe der Punkte geordnet (bei gleicher Höhe nach θ), ohne Überlappung verschoben
-  const lab = pts.map(p => ({ p, x: X(p.th), y: Y(p.alt) })).sort((a, b) => b.y - a.y || b.x - a.x);
-  const gap = 13, top = pt + 4, bot = pt + ph;
-  lab.forEach((l, i) => { l.ly = Math.min(l.y, bot); if (i && l.ly > lab[i - 1].ly - gap) l.ly = lab[i - 1].ly - gap; });
-  for (let i = lab.length - 1; i >= 0; i--) { const lim = i === lab.length - 1 ? top : lab[i + 1].ly + gap; if (lab[i].ly < lim) lab[i].ly = lim; }
-  for (let i = 1; i < lab.length; i++) if (lab[i].ly > lab[i - 1].ly - gap) lab[i].ly = lab[i - 1].ly - gap;   // nach unten auffangen
-  const lx = W - pr + 10, fs = W < 420 ? 10 : 11;
-  // Reihenfolge so wählen, dass die Verbindungslinien möglichst parallel laufen und sich kaum kreuzen:
-  // gleiche Plätze, aber nach dem Punkt sortiert, an dem eine Linie mit mittlerer Steigung die Namensspalte trifft
-  { const sl = lab.reduce((a, l) => a + (l.ly - l.y) / Math.max(20, lx - l.x), 0) / lab.length;
-    const slots = lab.map(l => l.ly).sort((a, b) => b - a);
-    [...lab].sort((a, b) => (b.y + (lx - b.x) * sl) - (a.y + (lx - a.x) * sl)).forEach((l, i) => { l.ly = slots[i]; }); }
-  for (const l of lab) o += `<path d="M${l.x + 6} ${l.y}L${lx - 3} ${l.ly}" fill="none" stroke="var(--mut)" stroke-width=".8" opacity=".45"/>`;
-  for (const l of lab) {
-    o += `<circle cx="${l.x}" cy="${l.y}" r="5.5" fill="${col[l.p.kind]}" stroke="var(--bg)" stroke-width="1.5"><title>${esc(l.p.name)} (${l.p.kind === 'wr' ? 'Wetterring' : 'MeteoSchweiz'}): θ ${f1(l.p.th)} °C, ${l.p.alt} m</title></circle>`;
-    o += `<text x="${lx}" y="${l.ly + 4}" font-size="${fs}" fill="var(--ink)"><tspan fill="${col[l.p.kind]}">●</tspan> ${esc(l.p.name)}${showSrc ? `<tspan fill="var(--mut)" font-size="${fs - 1}"> · ${l.p.kind === 'wr' ? 'Wetterring' : 'MeteoSchweiz'}</tspan>` : ''}</text>`;
+  // Namen direkt neben den Punkten, wo sie Platz haben (rechts, links, darüber, darunter); die übrigen
+  // erscheinen beim Darüberfahren oder Antippen. Abseits liegende Punkte werden zuerst beschriftet.
+  const fs = W < 420 ? 10 : 11, R = 6, P = pts.map((p, i) => ({ p, i, x: X(p.th), y: Y(p.alt) }));
+  const tw = n => n.length * fs * 0.56 + 2;
+  const boxes = [], hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+  const free = (b, self) => b.x1 >= pl && b.x2 <= W - 2 && b.y1 >= 0 && b.y2 <= pt + ph &&
+    !boxes.some(o => hit(o, b)) && !P.some(q => q !== self && hit(b, { x1: q.x - R, x2: q.x + R, y1: q.y - R, y2: q.y + R }));
+  const near = q => Math.min(...P.filter(r => r !== q).map(r => Math.hypot(r.x - q.x, r.y - q.y)));
+  for (const q of [...P].sort((a, b) => near(b) - near(a))) {
+    const w = tw(q.p.name), h = fs + 2;
+    const opts = [
+      { x1: q.x + 9, y1: q.y - h / 2, a: 'start', tx: q.x + 9 },
+      { x1: q.x - 9 - w, y1: q.y - h / 2, a: 'end', tx: q.x - 9 },
+      { x1: q.x - w / 2, y1: q.y - 9 - h, a: 'middle', tx: q.x },
+      { x1: q.x - w / 2, y1: q.y + 9, a: 'middle', tx: q.x }];
+    for (const c of opts) {
+      const b = { x1: c.x1, x2: c.x1 + w, y1: c.y1, y2: c.y1 + h };
+      if (free(b, q)) { boxes.push(b); q.lab = { ...c, ty: c.y1 + h - 3 }; break; }
+    }
   }
-  o += `<text x="${(pl + W - pr) / 2}" y="${H - 0}" text-anchor="middle" font-size="12" fill="var(--mut)"></text>`;
+  for (const q of P) if (q.lab) o += `<text x="${q.lab.tx}" y="${q.lab.ty}" text-anchor="${q.lab.a}" font-size="${fs}" fill="var(--ink)" pointer-events="none">${esc(q.p.name)}</text>`;
+  for (const q of P) o += `<g class="thPt" data-i="${q.i}" style="cursor:pointer"><circle cx="${q.x}" cy="${q.y}" r="12" fill="transparent"/>` +
+    `<circle cx="${q.x}" cy="${q.y}" r="5.5" fill="${col[q.p.kind]}" stroke="var(--bg)" stroke-width="1.5"/></g>`;
   svg.innerHTML = o;
+  // Hinweisfeld beim Darüberfahren oder Antippen
+  const box = svg.parentElement; if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+  let tip = box.querySelector('.thTip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'thTip'; tip.hidden = true; box.appendChild(tip); }
+  const show = (g, fest) => {
+    const q = P[+g.dataset.i], r = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), sx = r.width / W, sy = r.height / H;
+    tip.innerHTML = `<b>${esc(q.p.name)}</b> <span>${net(q.p.kind)}</span><br>θ ${f1(q.p.th)} °C · ${q.p.alt} m`;
+    tip.hidden = false; tip.dataset.fest = fest ? g.dataset.i : '';
+    const left = r.left - b.left + q.x * sx, top = r.top - b.top + q.y * sy;
+    tip.style.left = Math.max(4, Math.min(left - tip.offsetWidth / 2, box.clientWidth - tip.offsetWidth - 4)) + 'px';
+    tip.style.top = Math.max(0, top - tip.offsetHeight - 12) + 'px';
+  };
+  svg.querySelectorAll('.thPt').forEach(g => {
+    g.addEventListener('mouseenter', () => { if (!tip.dataset.fest) show(g, false); });
+    g.addEventListener('mouseleave', () => { if (!tip.dataset.fest) tip.hidden = true; });
+    g.addEventListener('click', e => { e.stopPropagation(); if (tip.dataset.fest === g.dataset.i) { tip.hidden = true; tip.dataset.fest = ''; } else show(g, true); });
+  });
+  if (!svg.dataset.tipInit) { svg.dataset.tipInit = 1; document.addEventListener('click', () => { const t = box.querySelector('.thTip'); if (t) { t.hidden = true; t.dataset.fest = ''; } }); }
+  tip.hidden = true; tip.dataset.fest = '';
   const tal = pts.filter(p => p.kind !== 'berg' && p.alt < 700), berg = pts.filter(p => p.kind === 'berg');
   const mT = tal.length ? tal.reduce((a, p) => a + p.th, 0) / tal.length : null, mB = berg.length ? berg.reduce((a, p) => a + p.th, 0) / berg.length : null;
   // Hangstationen des Wetterrings direkt über dem Tal (ab 900 m): Vergleich auch ohne Bergstationen möglich
   const hang = pts.filter(p => p.kind === 'wr' && p.alt >= 900), mH = hang.length ? hang.reduce((a, p) => a + p.th, 0) / hang.length : null;
   const dB = mT != null && mB != null ? mT - mB : null, dH = mT != null && mH != null ? mT - mH : null, d = dB ?? dH;
   const hangTxt = dH != null ? `<br>Mittleres θ am Hang (${hang.map(p => esc(p.name)).join(', ')}): <b>${f1(mH)} °C</b>, Differenz Tal – Hang: <b>${f1(dH)} K</b>` : '';
-  $('#thTxt').innerHTML = `<p><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal &nbsp;<span style="color:${col.wr}">●</span> Wetterring &nbsp;<span style="color:${col.berg}">●</span> MeteoSchweiz, Berg</p>` +
+  $('#thTxt').innerHTML = `<p><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal &nbsp;<span style="color:${col.wr}">●</span> Wetterring &nbsp;<span style="color:${col.berg}">●</span> MeteoSchweiz, Berg${P.some(q => !q.lab) ? `<br><span class="note">Punkte ohne Namen: antippen oder mit der Maus darauf zeigen.</span>` : ''}</p>` +
     (d != null ? `<p>Mittleres θ im Tal (unter 700 m): <b>${f1(mT)} °C</b>${dB != null ? `<br>Mittleres θ auf den Bergstationen: <b>${f1(mB)} °C</b><br>Differenz Tal – Berg: <b>${f1(dB)} K</b>` : ''}${hangTxt}</p><p>${dB == null ? 'Vergleich mit dem Hang, weil Bergwerte fehlen: ' : ''}${d >= CFG.theta.mixed ? `Die Talluft ist so warm wie die Luft ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: gut durchmischte Föhnluft oder starke Durchmischung.` : d < CFG.theta.pool ? `Die Talluft ist deutlich kälter als ${dB == null ? 'am Hang' : 'auf den Bergen'}: Kaltluftsee im Tal.` : `Die Talluft ist etwas kälter als ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: Föhnluft mit Kaltluftanteil oder schwache Schichtung.`}</p>` : '<p class="note">Für den Vergleich fehlen Tal- oder Bergwerte.</p>') +
     `<p class="note">Richtwerte: ab ${CFG.theta.mixed} K gut durchmischt, unter ${CFG.theta.pool} K Kaltluftsee. Die Bergstationen stehen an verschiedenen Orten (Säntis, Piz Martegnas, Gütsch); die Hangstationen des Wetterrings liegen direkt über dem Rheintal.</p>`;
 }
