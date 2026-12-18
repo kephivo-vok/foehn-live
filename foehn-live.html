@@ -2214,8 +2214,8 @@ function safe(name, f) {
 }
 /* ===================== Föhnverlauf der Stationen ===================== */
 const VLV = { mode: 'band', v: 'cat', h: 24, sel: null, off: new Set() };
-try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: z.h || 24 }); if (z.sel) VLV.sel = new Set(z.sel); } } catch (e) {}
-const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, sel: VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
+try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: z.h || 24 }); if (z.sel) { VLV.sel = new Set(z.sel); VLV.custom = true; } } } catch (e) {}
+const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, sel: VLV.custom && VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
 // Kategorie einer 10-Minuten-Zeile: 0 kein Föhn, 1 Föhnmischluft, 2 Föhn, 3 Föhnsturm, 4 orkanartig; null ohne Einstufung
 const vlCat = (i, fx) => i == null ? null : i >= 1 && fx > STORM.orkan ? 4 : i >= 1 && fx > STORM.sturm ? 3 : i;
 const VL_CATC = ['#dfe9e2', '#f2c14e', '#d9372b', '#a1122a', '#4a0d3a'], VL_CATN = ['kein Föhn', 'Föhnmischluft', 'Föhn', 'Föhnsturm', 'orkanartiger Föhn'];
@@ -2263,11 +2263,12 @@ function vlSeries(t0, t1) {
   return out.sort((a, b) => b.lat - a.lat);
 }
 function vlStations(all) {
-  if (!VLV.sel) VLV.sel = new Set(all.filter(x => x.net !== 'Windbird' || x.foehn).map(x => x.id));
+  // Standardauswahl (solange nichts selbst gewählt wurde): alle Stationen von MeteoSchweiz und Wetterring sowie die Föhn-Windbirds
+  if (!VLV.custom) VLV.sel = new Set(all.filter(x => x.net !== 'Windbird' || x.foehn).map(x => x.id));
   const grp = (n, f) => { const a = all.filter(f); return a.length ? `<h4>${n}</h4><div class="cols">${a.map(x => `<label><input type="checkbox" data-id="${esc(x.id)}"${VLV.sel.has(x.id) ? ' checked' : ''}>${esc(x.name)}</label>`).join('')}</div>` : ''; };
   const box = $('#vlStList'); if (!box) return;
   box.innerHTML = grp('MeteoSchweiz', x => x.net === 'MeteoSchweiz') + grp('Wetterring', x => x.net === 'Wetterring') + grp('Windbirds', x => x.net === 'Windbird');
-  box.querySelectorAll('input').forEach(c => c.addEventListener('change', () => { c.checked ? VLV.sel.add(c.dataset.id) : VLV.sel.delete(c.dataset.id); vlSave(); safe('Föhnverlauf', renderVerlauf); }));
+  box.querySelectorAll('input').forEach(c => c.addEventListener('change', () => { c.checked ? VLV.sel.add(c.dataset.id) : VLV.sel.delete(c.dataset.id); VLV.custom = true; vlSave(); safe('Föhnverlauf', renderVerlauf); }));
 }
 function renderVerlauf() {
   const svg = $('#vlSvg'); if (!svg) return;
