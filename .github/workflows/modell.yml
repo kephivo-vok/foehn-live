@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '10 2-23/3 * * *'
   workflow_dispatch:
+    inputs:
+      neu_rechnen:
+        description: 'Den neuesten Lauf auch dann neu rechnen, wenn er schon verarbeitet ist'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,7 +49,7 @@ jobs:
       - name: ICON-CH1 auswerten
         run: |
           mkdir -p model
-          python3 icon_foehn_profile.py --out model/foehn-profile.json --section-out model/foehn-section.json
+          python3 icon_foehn_profile.py --out model/foehn-profile.json --section-out model/foehn-section.json ${{ inputs.neu_rechnen && '--force' || '' }}
 
       - name: Modelldaten sichern
         uses: actions/cache/save@v4
