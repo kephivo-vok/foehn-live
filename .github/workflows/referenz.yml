@@ -1,0 +1,25 @@
+name: Referenzwerte einer Station (einmalig, von Hand)
+on:
+  workflow_dispatch:
+    inputs:
+      station: { description: 'Wetterring-Station', default: 'schellenberg' }
+      hoehe: { description: 'Stationshöhe m', default: '620' }
+      von: { description: 'Beginn UTC (JJJJ-MM-TT HH:MM)', default: '2026-12-18 11:00' }
+      bis: { description: 'Ende UTC (JJJJ-MM-TT HH:MM)', default: '2026-12-18 14:00' }
+permissions:
+  contents: read
+jobs:
+  auswerten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/wetterring-data
+          key: wr-${{ github.run_id }}
+          restore-keys: wr-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 foehn_update.py --out site --nur smn || true
+      - run: python3 werkzeuge/referenz.py site "${{ inputs.station }}" "${{ inputs.hoehe }}" "${{ inputs.von }}" "${{ inputs.bis }}"
