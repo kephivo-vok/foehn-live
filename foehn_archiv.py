@@ -131,6 +131,8 @@ def update(archiv_dir, data, idx):
 
 # ---------------------------------------------------------------- MeteoSchweiz-Dateien
 def holen(url, ziel, versuche=3):
+    if os.path.exists(ziel) and os.path.getsize(ziel) > 1000:      # im selben Lauf schon geholt
+        return True
     for k in range(versuche):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'foehn-live (wetterring.li)'})
@@ -234,7 +236,6 @@ def klima(ziel, tmp_dir):
         quellen.append(teil)
         frueher |= set(monate)
         print('  %s: %d Werte mit Föhnindex' % (teil, n_fi))
-        os.remove(datei)
     if not monate:
         print('Klima Vaduz: keine Daten')
         return 1

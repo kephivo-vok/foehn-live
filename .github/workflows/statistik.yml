@@ -27,15 +27,17 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: MeteoSchweiz rückwirkend und Klima Vaduz
-        run: python3 foehn_archiv.py --archiv faelle/archiv --rueckwirkend --klima faelle/klima-vaduz.json || echo "Teilweise fehlgeschlagen, nächster Versuch morgen."
-
-      - name: Im Repository speichern
+      - name: MeteoSchweiz rückwirkend und Klima Vaduz, im Repository speichern
         run: |
-          if [ -n "$(git status --porcelain faelle/)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add faelle/archiv faelle/klima-vaduz.json 2>/dev/null || git add faelle/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Der 5-Minuten-Workflow schreibt ins selbe Archiv: bei einem Konflikt neuesten Stand holen und neu rechnen
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 foehn_archiv.py --archiv faelle/archiv --rueckwirkend --klima faelle/klima-vaduz.json || echo "Teilweise fehlgeschlagen, nächster Versuch morgen."
+            if [ -z "$(git status --porcelain faelle/)" ]; then echo "Nichts zu speichern."; break; fi
+            git add faelle/
             git commit -q -m "Statistik-Grundlagen aktualisiert"
-            for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && break; sleep 7; done
-          fi
+            git push -q origin HEAD:main && echo "Gespeichert." && break
+            sleep 15
+          done
