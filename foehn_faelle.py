@@ -354,6 +354,7 @@ def main():
     ap.add_argument('--daten', default='site')
     ap.add_argument('--liste', default='faelle/foehnfaelle.json')
     ap.add_argument('--zustand', default='site/wetterring-data/_fall.json')
+    ap.add_argument('--archiv', default=None, help='Ordner des Stundenarchivs (Statistik, Modellkontrolle)')
     a = ap.parse_args()
 
     data = {}
@@ -371,6 +372,13 @@ def main():
     for sid, (_, h, w) in WR.items():
         rows = [data[sid][t] for t in sorted(data[sid])]
         idx[sid] = foehn_index_wr(rows, gue, w, h) if w and rows else {}
+
+    if a.archiv:
+        try:
+            import foehn_archiv
+            print('Archiv: %d Stunden aktualisiert' % foehn_archiv.update(a.archiv, data, idx))
+        except Exception as e:  # das Archiv darf die Föhnfälle nie blockieren
+            print('Archiv fehlgeschlagen: %s' % e)
 
     # bis wohin auswerten: letzter Vaduz-Wert (MeteoSchweiz liefert verzögert), sonst letzter Oksaboda-Wert
     vad_t = [t for t, v in idx['VAD'].items() if v is not None]

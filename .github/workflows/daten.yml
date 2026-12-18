@@ -54,16 +54,23 @@ jobs:
         run: python3 foehn_update.py --out site || echo "Einige Quellen waren nicht erreichbar."
 
       - name: Föhnfälle aufzeichnen
-        run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json || echo "Auswertung der Föhnfälle fehlgeschlagen."
+        run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json --archiv faelle/archiv || echo "Auswertung der Föhnfälle fehlgeschlagen."
 
-      - name: Abgeschlossene Föhnfälle im Repository speichern
+      - name: Föhnfälle und Stundenarchiv im Repository speichern
         run: |
-          if [ -n "$(git status --porcelain faelle/)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add faelle/foehnfaelle.json
-            git commit -q -m "Föhnfall aufgezeichnet"
-            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          msg=""
+          if [ -n "$(git status --porcelain faelle/foehnfaelle.json)" ]; then git add faelle/foehnfaelle.json; msg="Föhnfall aufgezeichnet"; fi
+          # Stundenarchiv höchstens einmal pro Stunde (sonst alle 5 Minuten ein Eintrag); neue Jahresdatei sofort
+          if [ -n "$(git status --porcelain faelle/archiv)" ]; then
+            if [ "$(date -u +%M)" -lt 6 ] || [ -n "$(git status --porcelain faelle/archiv | grep '^??')" ] || [ -n "$msg" ]; then
+              git add faelle/archiv; msg="${msg:-Stundenarchiv}"
+            fi
+          fi
+          if [ -n "$msg" ]; then
+            git commit -q -m "$msg"
+            for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && break; sleep 5; done
           fi
 
       - name: Seite zusammenstellen
@@ -72,6 +79,9 @@ jobs:
           cp foehn-live.html site/foehn-live.html
           cp model/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten."
           cp faelle/foehnfaelle.json site/foehnfaelle.json
+          mkdir -p site/archiv && cp faelle/archiv/*.json site/archiv/ 2>/dev/null || true
+          cp faelle/klima-vaduz.json site/ 2>/dev/null || true
+          cp faelle/verifikation.json site/ 2>/dev/null || true
           rm -f site/wetterring-data/.*.lock
           touch site/.nojekyll
 
