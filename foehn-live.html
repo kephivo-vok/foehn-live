@@ -99,6 +99,12 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <style>
 #map{height:min(68vh,620px);min-height:420px;border-radius:14px;background:var(--sky2);z-index:0}
 .mapBar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+.mapTime{display:flex;align-items:center;gap:12px;margin:10px 0 4px;flex-wrap:wrap}
+.mapTime button{font:inherit;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.mapTime button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2}
+.mapTime input{flex:1 1 200px;min-width:160px;accent-color:#1f6fb2}
+#mapTimeTxt{font-variant-numeric:tabular-nums;font-weight:600;min-width:150px}
+#mapTimeTxt.past{color:#1f6fb2}
 .mapLeg{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;margin-top:14px;align-items:center}
 .mapLeg span{display:inline-flex;align-items:center;gap:8px}
 .mapLeg svg{width:20px;height:20px;flex:none}
@@ -114,9 +120,10 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="karte">
  <div class="wrap">
   <h2>Föhnlage auf der Karte</h2>
-  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte und den Ausblick, ab wann das Modell ICON-CH1 dort Föhn erwartet.</p>
+  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte und den Ausblick, ab wann das Modell ICON-CH1 dort Föhn erwartet. Mit dem Zeitraffer unter der Karte lassen sich die letzten 24 Stunden abspielen oder mit dem Regler einzeln ansehen.</p>
   <div class="mapBar"><button type="button" id="vAll">Chur bis Bodensee</button><button type="button" id="vFL">Liechtenstein</button></div>
   <div id="map" role="region" aria-label="Zoombare Karte der Föhnlage zwischen Chur und Bodensee"></div>
+  <div class="mapTime"><button type="button" id="mapPlay">▶ Zeitraffer 24 h</button><input type="range" id="mapRange" min="-144" max="0" step="1" value="0" aria-label="Zeitpunkt der Karte in den letzten 24 Stunden"><span id="mapTimeTxt">jetzt</span></div>
   <div class="mapLeg" id="legend"></div>
   <p class="note" id="mapNote">Kartengrundlage © OpenStreetMap-Mitwirkende, wahlweise CARTO oder Landeskarte © swisstopo (Umschalter oben rechts). Wetterring-Stationen stehen an ungefähren Positionen, bis ihre genauen Koordinaten eingetragen sind.</p>
  </div>
@@ -1055,29 +1062,66 @@ function stationCat(m) {
 // Windbird: Schätzung aus Wind, auf die drei Kategorien abgebildet
 const wbCat = l => wbIdx(l);
 const popOut = (o, since) => { const x = outlookShort(o, since); return x ? `<div class="popFc${x.on ? ' on' : x.soon ? ' soon' : ''}"${o ? ` title="${esc(o.s)}"` : ''}>${esc(x.t)}</div>` : ''; };
+/* Zeitraffer: Karte zu einem früheren Zeitpunkt der letzten 24 Stunden (MAPT in ms, null = jetzt) */
+let MAPT = null, mapTimer = null;
+function smnAt(m, t) {
+  const s = smn.get(m.abbr); if (!s || !s.rows.length) return { L0: {}, ok: false, v: null, src: '' };
+  let r = null; for (let i = s.rows.length - 1; i >= 0; i--) if (s.rows[i].t <= t) { r = s.rows[i]; break; }
+  if (!r || t - r.t > 20 * 60e3) return { L0: {}, ok: false, v: null, src: '' };
+  let v = r.FI != null ? r.FI : null, src = 'MeteoSchweiz-Föhnindex';
+  if (v == null && s.fi) { const q = s.fi.find(q => q.t === r.t); if (q && q.idx != null) { v = q.idx; src = m.wr ? 'Wetterring-Methode' : 'berechnet nach Dürr (2008)'; } }
+  if (v == null) src = m.wr ? 'noch keine Einstufung' : 'kein Föhnindex';
+  return { L0: r, ok: true, v, src };
+}
+function wbAt(s, t) {
+  let p = null; for (const q of s.hist || []) { if (+q.t <= t) p = q; else break; }
+  return p && t - +p.t <= 20 * 60e3 ? { avg: p.avg, max: p.max, dir: p.dir, date: p.t } : null;
+}
+function setMapTime(step) {
+  const r = $('#mapRange'); r.value = step;
+  MAPT = step >= 0 ? null : Math.floor(NOW() / 6e5) * 6e5 + step * 6e5;
+  const txt = $('#mapTimeTxt');
+  if (MAPT == null) { txt.textContent = 'jetzt'; txt.className = ''; }
+  else { const h = -step / 6; txt.textContent = `${dayHm(new Date(MAPT).toISOString())} Uhr · vor ${h >= 1 ? Math.floor(h) + ' h ' : ''}${Math.round((h % 1) * 60)} min`.replace(' 0 min', ''); txt.className = 'past'; }
+  safe('Karte', renderMap);
+}
+function initMapTime() {
+  const r = $('#mapRange'), btn = $('#mapPlay'); if (!r) return;
+  r.addEventListener('input', () => { stopMapPlay(); setMapTime(+r.value); });
+  const stopMapPlay = () => { if (mapTimer) { clearInterval(mapTimer); mapTimer = null; } btn.textContent = '▶ Zeitraffer 24 h'; btn.setAttribute('aria-pressed', 'false'); };
+  btn.addEventListener('click', () => {
+    if (mapTimer) { stopMapPlay(); return; }
+    let k = +r.value >= 0 ? -144 : +r.value;
+    btn.textContent = '■ Anhalten'; btn.setAttribute('aria-pressed', 'true'); setMapTime(k);
+    mapTimer = setInterval(() => { k += 1; setMapTime(k); if (k >= 0) stopMapPlay(); }, 220);
+  });
+}
 function renderMap() {
   if (!LM) return;
   mLayer.clearLayers();
+  const TT = MAPT;
   const row = (k, v) => `<tr><td>${k}</td><td style="text-align:right;padding-left:12px"><b>${v}</b></td></tr>`;
   for (const m of SMN.filter(m => !m.nomap)) {
-    const n = smnNow(m.abbr), L0 = n.L || {}, ok = !!n.fresh, c = stationCat(m);
+    const h = TT != null ? smnAt(m, TT) : null;
+    const n = TT != null ? {} : smnNow(m.abbr), L0 = h ? h.L0 : (n.L || {}), ok = h ? h.ok : !!n.fresh, c = h ? { v: h.v, src: h.src } : stationCat(m);
     const kmh = L0.FF != null ? L0.FF * 3.6 : null, gust = L0.FX != null ? L0.FX * 3.6 : null;
     const net = m.wr ? 'Wetterring' : 'MeteoSchweiz';
     const pop = `<b>${esc(m.name)}</b><br><span style="color:#5a6b7c">${net}${m.approx ? ', Lage ungefähr' : ''}${m.alt ? `, ${m.alt} m ü. M.${m.altP ? ' (aus Luftdruck)' : ''}` : ''}</span>
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : c.v == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(c.v, gust || 0))}</div>
       <table>${ok ? row('Wind', `${r0(kmh)} km/h ${dirTxt(L0.DD)}`) + row('Böe', `${r0(gust)} km/h`) + row('Temperatur', `${f1(L0.T)} °C`) + row('Feuchte', `${r0(L0.U)} %`) : row('Daten', L0.t ? 'veraltet' : 'keine')}
       ${n.calc && n.calc.dth != null ? row('Δθ zum Gütsch', `${f1(n.calc.dth)} K`) : ''}</table>
-      ${m.mountain ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name), measuredSmn(m.abbr))}
+      ${m.mountain || TT != null ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name), measuredSmn(m.abbr))}
       <span style="color:#5a6b7c;font-size:13px">${c.src}${ok ? ' · ' + hm(L0.t) + ' Uhr' : ''}</span>`;
     L.marker([m.lat, m.lon], { icon: markerIcon(m.wr ? 'di' : 'sq', c.v, ok ? L0.DD : null, kmh, false, !ok, c.v != null ? foehnLabel(c.v, gust || 0).c : null), keyboard: true, title: m.name, zIndexOffset: m.wr ? 200 : 400 })
       .bindPopup(pop).bindTooltip(esc(m.name), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
   }
   for (const s of st.values()) {
-    const ok = fresh(s), L0 = s.live || {}, l = ok ? level(L0.avg, L0.max, L0.dir, s) : -1, cat = wbCat(l);
+    const hw = TT != null ? wbAt(s, TT) : null;
+    const ok = TT != null ? !!hw : fresh(s), L0 = TT != null ? (hw || {}) : (s.live || {}), l = ok ? level(L0.avg, L0.max, L0.dir, s) : -1, cat = wbCat(l);
     const pop = `<b>${esc(s.name)}</b><br><span style="color:#5a6b7c">OpenWindMap (Windbird/Pioupiou)</span>
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : cat == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0)) + ' <small>geschätzt</small>'}</div>
       <table>${ok ? row('Wind', `${r0(L0.avg)} km/h ${dirTxt(L0.dir)}`) + row('Böe', `${r0(L0.max)} km/h`) : row('Daten', 'keine aktuellen')}</table>
-      ${popOut(isBalzers(s) ? foehnOutlook() : stationOutlook(s.lat, s.lon, null, s.name), ok ? measuredWb(s) : null)}
+      ${TT != null ? '' : popOut(isBalzers(s) ? foehnOutlook() : stationOutlook(s.lat, s.lon, null, s.name), ok ? measuredWb(s) : null)}
       <span style="color:#5a6b7c;font-size:13px">Schätzung nur aus Windrichtung und -stärke${ok ? ' · ' + hm(L0.date) + ' Uhr' : ''}</span>`;
     L.marker([s.lat, s.lon], { icon: markerIcon('ci', cat, ok ? L0.dir : null, L0.avg, true, !ok, cat != null ? foehnLabel(cat, L0.max || 0).c : null), title: s.name, zIndexOffset: s.foehn ? 300 : 0 })
       .bindPopup(pop).bindTooltip(esc(short(s.name)), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
@@ -2031,6 +2075,7 @@ if (window.parent !== window) {
 }
 initMap();
 initSecZoom();
+initMapTime();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
