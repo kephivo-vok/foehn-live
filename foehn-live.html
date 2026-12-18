@@ -168,7 +168,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <div id="vlBox"><svg id="vlSvg" role="img" aria-label="Föhnverlauf: Mittelwind und Böen der Stationen"></svg></div>
   <div class="vlLeg" id="vlLeg"></div>
   <details id="vlSt"><summary>Stationen auswählen</summary><div id="vlStList"></div></details>
-  <p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h. Wetterring-Stationen reichen 36 Stunden zurück, Windbirds 24 Stunden.</p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h. Wetterring-Stationen reichen 36 Stunden zurück, Windbirds 24 Stunden.</p></div></details>
  </div>
 </section>
 
@@ -188,7 +188,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
    <svg id="dpSvg" role="img" aria-label="Druckdifferenz Lugano minus Zürich"></svg>
    <div><div id="dpNow">–</div><div id="dpNowL" class="note"></div><div class="dpLeg" id="dpLeg"></div></div>
   </div>
-  <p class="note">Luftdruck auf Meereshöhe (QFF) von MeteoSchweiz, Lugano minus Zürich-Fluntern (ersatzweise Kloten). Die Stufen oberhalb von 4 hPa sind Richtwerte; die Stärke des Föhns im Tal hängt zusätzlich von Temperatur und Schichtung ab.</p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Luftdruck auf Meereshöhe (QFF) von MeteoSchweiz, Lugano minus Zürich-Fluntern (ersatzweise Kloten). Die Stufen oberhalb von 4 hPa sind Richtwerte; die Stärke des Föhns im Tal hängt zusätzlich von Temperatur und Schichtung ab.</p></div></details>
  </div>
 </section>
 
@@ -227,7 +227,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="querschnitt">
  <div class="wrap">
   <h2>Föhn im Querschnitt Lugano – Bodensee</h2>
-  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee: Die Farben zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p>
+  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
   <div class="secBar"><button type="button" id="secPlay">Abspielen</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
@@ -247,7 +247,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <svg id="thSvg" role="img" aria-label="Gemessene potenzielle Temperatur nach Stationshöhe"></svg></div>
    <div id="thTxt" style="font-size:15px"></div>
   </div>
-  <p class="note" id="secNote"></p><p class="note" id="profNote"></p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p></div></details>
  </div>
 </section>
 
@@ -271,7 +271,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
-  <p class="note" style="margin-top:14px">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p></div></details>
  </div>
 </section>
 
@@ -307,6 +307,16 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .fiKey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mut);margin-bottom:16px;align-items:center}
 details.how{margin-top:18px;font-size:15px}
+details.calc{margin:14px 0 4px;font-size:15px}
+details.calc>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 14px;border:1px dashed #1f6fb2;border-radius:10px;background:rgba(31,111,178,.07);color:#1f6fb2;font-weight:600;font-size:15px}
+details.calc>summary::-webkit-details-marker{display:none}
+details.calc>summary::before{content:'▸';font-style:normal;font-size:16px;transition:transform .2s}
+details.calc[open]>summary::before{transform:rotate(90deg)}
+details.calc>summary:hover{background:rgba(31,111,178,.14)}
+details.calc>summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+details.calc .calcB{margin-top:10px;padding:2px 0 2px 14px;border-left:3px solid rgba(31,111,178,.35)}
+details.calc .calcB p{margin:0 0 8px}
+details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:none}
 .how>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .how table{border-collapse:collapse;font-size:14px}
 .how th,.how td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -333,7 +343,8 @@ details.how{margin-top:18px;font-size:15px}
 <section id="faelle">
  <div class="wrap">
   <h2>Aufgezeichnete Föhnfälle</h2>
-  <p class="lead">Seit dem 17. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
+  <p class="lead">Seit dem 17. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p></div></details>
   <div id="faelleBox"><p class="note">Lade …</p></div>
  </div>
 </section>
@@ -341,7 +352,8 @@ details.how{margin-top:18px;font-size:15px}
 <section id="statistik">
  <div class="wrap">
   <h2>Föhnstatistik</h2>
-  <p class="lead">Föhnstunden je Station aus dem Föhnindex: MeteoSchweiz-Stationen seit dem 1. Januar (offizieller Föhnindex), Wetterring-Stationen seit Beginn der Aufzeichnung am 17. Dezember 2026. Föhnstunden zählen den Föhn (Index 2), Föhnmischluft (Index 1) steht separat. Ein Föhntag hat mindestens eine Stunde Föhn.</p>
+  <p class="lead">Föhnstunden je Station aus dem Föhnindex von MeteoSchweiz und Wetterring.</p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz-Stationen seit dem 1. Januar (offizieller Föhnindex), Wetterring-Stationen seit Beginn der Aufzeichnung am 17. Dezember 2026. Föhnstunden zählen den Föhn (Index 2), Föhnmischluft (Index 1) steht separat. Ein Föhntag hat mindestens eine Stunde Föhn.</p></div></details>
   <div class="statCtl"><label for="statSel">Zeitraum</label> <select id="statSel"></select></div>
   <div id="statFaelle" class="statKz"></div>
   <div class="scroll"><table class="list" id="statTab"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhn&shy;mischluft h</th><th>Föhn&shy;tage</th><th>Spitzen&shy;böe</th><th>Daten</th></tr></thead><tbody id="statBody"><tr><td colspan="7" class="note">Lade …</td></tr></tbody></table></div>
@@ -354,10 +366,10 @@ details.how{margin-top:18px;font-size:15px}
 <section id="modellkontrolle">
  <div class="wrap">
   <h2>Wie gut lag das Modell?</h2>
-  <p class="lead">Jeder Lauf von ICON-CH1 wird gespeichert und später mit dem gemessenen Föhn verglichen. <b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell 1 bis 24 Stunden im Voraus erwartet hatte. <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh).</p>
+  <p class="lead">Jeder Lauf von ICON-CH1 wird gespeichert und später mit dem gemessenen Föhn verglichen.</p>
   <div class="scroll"><table class="list" id="verTab"><thead><tr><th>Station</th><th>Föhn&shy;stunden erkannt</th><th>Fehl&shy;alarme</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="verBody"><tr><td colspan="5" class="note">Lade …</td></tr></tbody></table></div>
   <details class="how" id="verLead"><summary>Nach Vorlaufzeit</summary><div id="verLeadBox"></div></details>
-  <p class="note" id="verNote"></p>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell 1 bis 24 Stunden im Voraus erwartet hatte. <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh).</p><p class="note" id="verNote"></p></div></details>
  </div>
 </section>
 <style>#verTab td{white-space:normal}#verTab td small{color:var(--mut)}@media (max-width:640px){#verTab{font-size:14px}#verTab th,#verTab td{padding:8px 5px}#verTab th{white-space:normal;font-size:12px}#verTab small{display:block}}</style>
@@ -385,8 +397,8 @@ details.how{margin-top:18px;font-size:15px}
   <div id="gueBox" class="note" style="margin-bottom:14px"></div>
   <div class="tools"><button type="button" id="openAll">Alle aufklappen</button><button type="button" id="closeAll">Alle zuklappen</button></div>
   <div id="fiGrid"><p class="note">Lade MeteoSchweiz-Daten …</p></div>
-  <details class="how">
-   <summary>So wird der Föhnindex berechnet</summary>
+  <details class="how calc">
+   <summary><i>So wird der Föhnindex berechnet – Details <span class="auf">anzeigen</span><span class="zu">ausblenden</span></i></summary>
    <p>Jeder 10-Minuten-Wert wird so geprüft:</p>
    <ol>
     <li><b>Gütsch:</b> Das Stundenmittel der Windrichtung auf dem Gütsch liegt zwischen 90° und 240° (Strömung aus Süden über den Alpenkamm).</li>
