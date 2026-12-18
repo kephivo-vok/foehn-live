@@ -247,6 +247,9 @@ def mx(a, b):
     return b if a is None or (b is not None and b > a) else a
 
 
+STURM_KMH = (75, 100)     # Böen: ab hier Föhnsturm bzw. orkanartiger Föhn (wie STORM in foehn-live.html)
+
+
 def mn(a, b):
     return b if a is None or (b is not None and b < a) else a
 
@@ -264,6 +267,19 @@ def add_slot(S, t, data, idx):
             s['f'] += 1
         elif i == 1:
             s['m'] += 1
+        # Föhnstufe dieses 10-Minuten-Werts: Föhn oder Föhnmischluft mit Böe über 75 bzw. 100 km/h = Föhnsturm bzw. orkanartig
+        if i is not None and i >= 1 and r and r.get('FX') is not None:
+            g = r['FX'] * 3.6
+            k = 4 if g > STURM_KMH[1] else 3 if g > STURM_KMH[0] else i
+        else:
+            k = i
+        if k is not None:
+            if k > s.get('k', -1):
+                s['k'], s['kt'] = k, t
+            if k >= 3:
+                s['s3'] = s.get('s3', 0) + 1
+            if k >= 4:
+                s['s4'] = s.get('s4', 0) + 1
         if r:
             if r.get('FX') is not None and (s['fx'] is None or r['FX'] > s['fx']):
                 s['fx'], s['fxt'] = r['FX'], t
@@ -287,8 +303,12 @@ def add_slot(S, t, data, idx):
 def merge(A, B):
     A['n'] += B['n']
     for sid, s in B['st'].items():
-        a = A['st'].setdefault(sid, dict(s, f=0, m=0, fx=None, fxt=None, ff=None))
+        a = A['st'].setdefault(sid, dict(s, f=0, m=0, fx=None, fxt=None, ff=None, k=-1, kt=None, s3=0, s4=0))
         a['f'] += s['f']; a['m'] += s['m']; a['ff'] = mx(a['ff'], s['ff'])
+        if s.get('k', -1) > a.get('k', -1):
+            a['k'], a['kt'] = s['k'], s.get('kt')
+        a['s3'] = a.get('s3', 0) + s.get('s3', 0)
+        a['s4'] = a.get('s4', 0) + s.get('s4', 0)
         if s['fx'] is not None and (a['fx'] is None or s['fx'] > a['fx']):
             a['fx'], a['fxt'] = s['fx'], s['fxt']
     if B['gust'] and (not A['gust'] or B['gust'][0] > A['gust'][0]):
@@ -318,7 +338,10 @@ def summary(case, end=None):
             continue
         st.append({'id': sid, 'name': s['name'], 'netz': s['netz'], 'foehn_h': round(s['f'] / 6, 1),
                    'mischluft_h': round(s['m'] / 6, 1), 'boe_kmh': kmh(s['fx']),
-                   'boe_zeit': iso(s['fxt']) if s['fxt'] else None, 'mittel_kmh': kmh(s['ff'])})
+                   'boe_zeit': iso(s['fxt']) if s['fxt'] else None, 'mittel_kmh': kmh(s['ff']),
+                   # höchste erreichte Stufe (0 kein Föhn … 4 orkanartiger Föhn) und Dauer von Föhnsturm/orkanartigem Föhn
+                   'stufe_max': s.get('k') if s.get('k', -1) >= 0 else None, 'stufe_zeit': iso(s['kt']) if s.get('kt') else None,
+                   'sturm_h': round(s.get('s3', 0) / 6, 1), 'orkan_h': round(s.get('s4', 0) / 6, 1)})
     st.sort(key=lambda x: (-x['foehn_h'], -(x['boe_kmh'] or 0)))
     g = S['gust']
     return {
@@ -328,6 +351,7 @@ def summary(case, end=None):
         'dauer_h': round((last - case['start']) / H, 1),
         'beginn_unsicher': case.get('unsure', False),
         'spitzenboe': {'kmh': kmh(g[0]), 'station': STNAMES[g[1]][0], 'zeit': iso(g[2])} if g else None,
+        'stufe_max': max([x['stufe_max'] for x in st if x.get('stufe_max') is not None] or [None], key=lambda v: -1 if v is None else v),
         'dp_max_hpa': S['dp'],
         'vaduz': {'tmax': S['vad']['tmax'], 'umin': S['vad']['umin'], 'regen_mm': round(S['vad']['rr'], 1)},
         'balzers_oksaboda_regen_mm': round(S['bal_rr'], 1),
@@ -430,6 +454,34 @@ def main():
     t = t // TEN * TEN
     case, cand, tail = Z.get('case'), Z.get('cand', []), Z.get('tail')
     closed = []
+    # einmalig nachtragen: höchste Föhnstufe (Föhnsturm/orkanartig) für den laufenden und frühere Fälle aus den vorhandenen Daten
+    def stufe_aus_daten(t0, t1):
+        tmp = new_stats()
+        for tt in range(t0 // TEN * TEN, t1 + 1, TEN):
+            add_slot(tmp, tt, data, idx)
+        return tmp['st']
+    if case and not case['stats'].get('stufe_v') and 'last' in Z:
+        for sid, v in stufe_aus_daten(case['start'], Z['last']).items():
+            if sid in case['stats']['st']:
+                case['stats']['st'][sid].update({k: v.get(k) for k in ('k', 'kt', 's3', 's4') if k in v})
+        case['stats']['stufe_v'] = 1
+    neu_liste = False
+    for c in liste:
+        if 'stufe_max' in c or not c.get('ende'):
+            continue
+        t0 = calendar.timegm(time.strptime(c['beginn'], '%Y-%m-%dT%H:%MZ'))
+        t1 = calendar.timegm(time.strptime(c['ende'], '%Y-%m-%dT%H:%MZ')) - TEN
+        if t0 < t_first:
+            c['stufe_max'] = None          # Daten nicht mehr vorhanden
+        else:
+            st = stufe_aus_daten(t0, t1)
+            for x in c.get('stationen', []):
+                v = st.get(x['id'], {})
+                x.update({'stufe_max': v.get('k') if v.get('k', -1) >= 0 else None, 'stufe_zeit': iso(v['kt']) if v.get('kt') else None,
+                          'sturm_h': round(v.get('s3', 0) / 6, 1), 'orkan_h': round(v.get('s4', 0) / 6, 1)})
+            ks = [x['stufe_max'] for x in c.get('stationen', []) if x.get('stufe_max') is not None]
+            c['stufe_max'] = max(ks) if ks else None
+        neu_liste = True
     while t <= t_end:
         on = any(idx[ab].get(t) == 2 for ab in LEAD)
         slot = new_stats()
@@ -461,10 +513,12 @@ def main():
                     closed.append(summary(case, end=True))
                     case, tail = None, None
         t += TEN
+    if case:
+        case['stats']['stufe_v'] = 1
     Z = {'last': t_end, 'case': case, 'cand': cand, 'tail': tail, 'stand': iso(t_end),
          'laufend': summary(case) if case else None}
     save_json(a.zustand, Z)
-    if closed:
+    if closed or neu_liste:
         ids = {c['id'] for c in liste}
         liste = [c for c in liste] + [c for c in closed if c['id'] not in ids]
         liste.sort(key=lambda c: c['beginn'], reverse=True)

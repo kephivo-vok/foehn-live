@@ -92,7 +92,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
     <div id="qHero" hidden></div>
-    <div class="stNote">Böe: höchste Böe der letzten 10 Minuten · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
+    <div class="stNote">Böe: höchste Böe der letzten 10 Minuten; Föhnsturm bzw. orkanartiger Föhn, solange diese Böe bei Föhn über 75 bzw. 100 km/h liegt · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
     <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
    </div>
   </div>
@@ -358,7 +358,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
   <h2>Aufgezeichnete Föhnfälle</h2>
   <p class="lead">Seit dem 17. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
   <div id="faelleBox"><p class="note">Lade …</p></div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p><p class="note">Höchste Stufe: die stärkste Einstufung, die eine Station im Fall erreicht hat. Föhnsturm bzw. orkanartiger Föhn gilt für jeden 10-Minuten-Wert mit Föhn oder Föhnmischluft und einer Böe über 75 bzw. 100 km/h; die Stundenzahl zählt diese Werte zusammen.</p></div></details>
  </div>
 </section>
 
@@ -666,6 +666,8 @@ function foehnLabel(idx, gust) {
   if (idx >= 1 && gust > STORM.sturm) return { t: 'Föhnsturm', c: '#a1122a', fg: '#fff' };
   return { t: FI[idx], c: ['#2e9e5b', '#f2c14e', '#d9372b'][idx], fg: idx === 1 ? '#3a2c00' : '#fff' };
 }
+// höchste erreichte Stufe (0 kein Föhn … 4 orkanartiger Föhn) als Bezeichnung
+const stufeLabel = k => k == null ? null : foehnLabel(Math.min(k, 2), k >= 4 ? STORM.orkan + 1 : k >= 3 ? STORM.sturm + 1 : 0);
 const labelChip = L => L ? `<span class="chip" style="background:${L.c};color:${L.fg}">${L.t}</span>` : '<span class="chip nd">keine Daten</span>';
 // Windbird-Schätzung → kein Föhn / Föhn
 const wbIdx = l => l < 0 ? null : l >= 2 ? 2 : 0;
@@ -962,12 +964,13 @@ function renderHero() {
   const rank = L => L ? ['kein Föhn', 'Föhnmischluft', 'Föhn', 'Föhnsturm', 'orkanartiger Föhn'].indexOf(L.t) : -1;
   // Böenspitze der letzten 10 Minuten und Zeit der Messung (bei Wetterring-Minutenwerten: gleitende 10 Minuten)
   const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? ` · <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g} · <span class="nw">${hm(n.L.t)}</span>`; };
-  const hourGust = abbr => { const s = smn.get(abbr); if (!s) return null; let g = null; for (const r of s.rows) if (r.t > NOW() - 36e5 && r.FX != null) g = Math.max(g ?? 0, r.FX * 3.6); const lv = wrLive(abbr); if (lv && lv.FG != null) g = Math.max(g ?? 0, lv.FG * 3.6); return g; };
+  // Föhnsturm bezieht sich auf die aktuelle Böe: höchste Böe der letzten 10 Minuten (Wetterring minütlich gleitend)
+  const gust10 = abbr => { const n = smnNow(abbr); return n.fresh && n.L && n.L.FX != null ? n.L.FX * 3.6 : null; };
   for (const m of SMN.filter(m => !m.mountain && !m.aux)) {
     const n = smnNow(m.abbr), v = n.off ? n.off.FI : n.calc ? n.calc.idx : null;
     if (v != null && !m.wr) { nAll++; if (v > 0) nOn++; best = Math.max(best, v); }
     if (m.wr || (!m.th && !n.off)) continue;
-    const L = foehnLabel(v, hourGust(m.abbr));
+    const L = foehnLabel(v, gust10(m.abbr));
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
@@ -975,7 +978,7 @@ function renderHero() {
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s, s.live.date)); wg = Math.max(wg ?? 0, s.live.max); }
   // Balzers: Föhnindex des Wetterrings an Balzers Oksaboda; nur wenn er fehlt, die Windbird-Schätzung
-  const ok = smnNow('balzers-oksaboda'), okG = hourGust('balzers-oksaboda');
+  const ok = smnNow('balzers-oksaboda'), okG = gust10('balzers-oksaboda');
   // Wetterring-Talstationen (unter 700 m) zählen bei «Föhn an x von y Stationen im Tal» mit
   const countTal = (m, v) => { if (v == null || m.alt >= 700) return; nAll++; if (v > 0) nOn++; best = Math.max(best, v); };
   if (ok.calc && ok.fresh) {
@@ -992,7 +995,7 @@ function renderHero() {
   for (const m of WR.filter(m => m.wc && !m.mountain && m.abbr !== 'balzers-oksaboda')) {
     const n = smnNow(m.abbr); if (!n.calc || !n.fresh) continue;
     countTal(m, n.calc.idx);
-    const L = foehnLabel(n.calc.idx, hourGust(m.abbr)); if (rank(L) > rank(worst)) worst = L;
+    const L = foehnLabel(n.calc.idx, gust10(m.abbr)); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = DD_DEFEKT[m.abbr] ? `<span class="dsk">Föhnindex </span>Wetterring<span class="dsk"> (Ersatzregel, Windrichtung defekt)</span>` : `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
     rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
@@ -2114,24 +2117,27 @@ async function loadFaelle() {
 const dLong = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dShort = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function fallHtml(c, live) {
-  const g = c.spitzenboe, L = g ? foehnLabel(2, g.kmh) : null;
+  const g = c.spitzenboe, L = c.stufe_max != null ? stufeLabel(c.stufe_max) : g ? foehnLabel(2, g.kmh) : null;
+  const stTop = (c.stationen || []).filter(x => x.stufe_max != null && x.stufe_max >= 3).sort((a, b) => b.stufe_max - a.stufe_max || b.sturm_h - a.sturm_h);
   const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${L && !live ? labelChip(L) : live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}`;
+  const stTxt = x => `${esc(x.name)} (${x.stufe_max >= 4 && x.orkan_h ? f1(x.orkan_h) + ' h orkanartig, ' : ''}${f1(x.sturm_h)} h)`;
   const kz = [
+    c.stufe_max != null ? `<div>Höchste Stufe${live ? ' bisher' : ''}<b>${stufeLabel(c.stufe_max).t}</b>${stTop.length ? stTop.map(stTxt).join(', ') : ''}</div>` : '',
     g ? `<div>Spitzenböe<b>${g.kmh} km/h</b>${esc(g.station)}, ${hm(Date.parse(g.zeit))} Uhr</div>` : '',
     c.dp_max_hpa != null ? `<div>Druckdifferenz Lugano–Zürich, höchstens<b>${c.dp_max_hpa > 0 ? '+' : ''}${f1(c.dp_max_hpa)} hPa</b></div>` : '',
     c.vaduz && c.vaduz.tmax != null ? `<div>Vaduz, höchste Temperatur<b>${f1(c.vaduz.tmax)} °C</b></div>` : '',
     c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
     c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
     c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '', verFall(c)].join('');
-  const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td></tr>`).join('');
+  const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td><td>${x.stufe_max != null ? labelChip(stufeLabel(x.stufe_max)) + (x.stufe_max >= 3 ? ` <small>${f1(x.sturm_h)} h</small>` : '') : '–'}</td></tr>`).join('');
   // Handy: je Station eine kompakte Zeile mit Messgrössen; Stationen ohne Föhn eingeklappt
   const hh = v => v ? `${f1(v)} h` : '–';
-  const item = x => `<li><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span></li>`;
+  const item = x => `<li><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span>${x.stufe_max >= 3 ? ` · <span>Höchste Stufe <b>${stufeLabel(x.stufe_max).t}</b> (${f1(x.sturm_h)} h)</span>` : ''}</li>`;
   const stA = (c.stationen || []).filter(x => x.foehn_h || x.mischluft_h), stB = (c.stationen || []).filter(x => !(x.foehn_h || x.mischluft_h));
   const list = (c.stationen || []).length ? `<div class="fallList"><ul>${stA.map(item).join('') || '<li class="note">Keine Station mit Föhn.</li>'}</ul>${stB.length ? `<details><summary>${stB.length} weitere Station${stB.length === 1 ? '' : 'en'} ohne Föhn</summary><ul>${stB.map(item).join('')}</ul></details>` : ''}</div>` : '';
   const play = `<button type="button" class="fallPlay" data-von="${esc(c.beginn)}" data-bis="${live ? '' : esc(c.ende || '')}">▶ Auf der Karte abspielen</button>`;
   return `<details class="fall${live ? ' live' : ''}"${live ? ' open' : ''}><summary>${head}</summary><div class="body">${play}<div class="kz">${kz}</div>
-    ${rows ? `<div class="scroll fallTab"><table class="list"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th></tr></thead><tbody>${rows}</tbody></table></div>${list}` : ''}
+    ${rows ? `<div class="scroll fallTab"><table class="list"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th><th>Höchste Stufe</th></tr></thead><tbody>${rows}</tbody></table></div>${list}` : ''}
     ${c.beginn_unsicher ? '<p class="note">Der Föhn wehte schon beim Start der Aufzeichnung; der tatsächliche Beginn liegt früher.</p>' : ''}</div></details>`;
 }
 function renderFaelle() {
