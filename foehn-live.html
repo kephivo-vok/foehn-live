@@ -36,8 +36,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #hero .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
 #hero h1{font-size:clamp(34px,5vw,52px)}
 #stamp{font-size:14px;opacity:.92}
-.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:22px}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px}
 #status{background:#fff;color:#0f1d2b;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;--ink:#0f1d2b;--mut:#5a6b7c;--line:#dbe5ee}
 #lvl{display:flex;align-items:center;gap:16px}
 #lvlDot{width:60px;height:60px;border-radius:50%;flex:none;background:#c4ced7;box-shadow:0 0 0 6px rgba(0,0,0,.06)}
@@ -54,11 +53,15 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 @media(max-width:600px){#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px}
-.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
-.fig{background:rgba(255,255,255,.12);border-radius:12px;padding:14px 16px}.fig.wide{grid-column:1/-1}
+.figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
+.fig{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 14px}
+@media(max-width:1000px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig.wide{grid-column:1/-1}}
+/* Stationen am Bildschirm zweispaltig (von oben nach unten lesen: links Nord, rechts weiter südlich), am Handy einspaltig */
+@media(min-width:900px){#perSt{display:block;column-count:2;column-gap:36px}#perSt>div{break-inside:avoid}#perSt>div:nth-child(-n+1){border-top:1px solid #e3eaf1}}
 .fig .v{font:700 clamp(30px,4vw,42px)/1 "Barlow Semi Condensed",sans-serif}
 .fig .v small{font-size:.5em;font-weight:600;margin-left:3px}
 .fig .l{font-size:14px;opacity:.92;margin-top:4px}
+@media(max-width:600px){.figs{gap:8px}.fig{padding:9px 12px}.fig .v{font-size:28px}.fig .l{font-size:13px;line-height:1.3}}
 #msg{margin-top:16px;background:rgba(0,0,0,.22);border-radius:10px;padding:12px 14px;font-size:15px;display:none}
 #msg button{margin-top:8px;background:var(--card);color:var(--ink);border:0}
 details.sgrp{border-top:1px solid var(--line)}
@@ -78,18 +81,18 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
  <div class="wrap">
   <div class="top"><h1>Föhn live: Chur bis Bodensee</h1><div id="stamp">Lade Livedaten …</div></div>
   <div class="grid">
-   <div id="status">
-    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
-    <div id="perSt"></div>
-    <div class="stNote">Böe: höchste Böe der letzten 10 Minuten · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
-    <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
-   </div>
    <div class="figs">
     <div class="fig"><div class="v" id="fGust">–</div><div class="l" id="fGustL">Stärkste Böe jetzt</div></div>
     <div class="fig"><div class="v" id="fDp">–</div><div class="l" id="fDpL">Druckdifferenz Lugano–Zürich</div></div>
     <div class="fig"><div class="v" id="fHrs">–</div><div class="l" id="fHrsL">Föhnstunden Vaduz, letzte 24 h</div></div>
     <div class="fig"><div class="v" id="fHrsB">–</div><div class="l" id="fHrsBL">Föhnstunden Balzers, letzte 24 h</div></div>
     <div class="fig wide"><div class="v" id="fPeak">–</div><div class="l" id="fPeakL">Spitzenböe letzte 24 h</div></div>
+   </div>
+   <div id="status">
+    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
+    <div id="perSt"></div>
+    <div class="stNote">Böe: höchste Böe der letzten 10 Minuten · Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich)</div>
+    <div id="lageTxt" style="font-size:14px;color:#5a6b7c;border-top:1px solid #e3eaf1;padding-top:8px"></div>
    </div>
   </div>
   <div id="msg"></div>
@@ -103,6 +106,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .mapTime button{font:inherit;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
 .mapTime button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2}
 .mapTime input{flex:1 1 200px;min-width:160px;accent-color:#1f6fb2}
+#mapWinTxt{margin:0 0 6px}#mapWinTxt button,.fallPlay{font:inherit;font-size:14px;color:#1f6fb2;background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline;min-height:36px}
 #mapTimeTxt{font-variant-numeric:tabular-nums;font-weight:600;min-width:150px}
 #mapTimeTxt.past{color:#1f6fb2}
 .mapLeg{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;margin-top:14px;align-items:center}
@@ -124,6 +128,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <div class="mapBar"><button type="button" id="vAll">Chur bis Bodensee</button><button type="button" id="vFL">Liechtenstein</button></div>
   <div id="map" role="region" aria-label="Zoombare Karte der Föhnlage zwischen Chur und Bodensee"></div>
   <div class="mapTime"><button type="button" id="mapPlay">▶ Zeitraffer 24 h</button><input type="range" id="mapRange" min="-144" max="0" step="1" value="0" aria-label="Zeitpunkt der Karte in den letzten 24 Stunden"><span id="mapTimeTxt">jetzt</span></div>
+  <div id="mapWinTxt" class="note" hidden></div>
   <div class="mapLeg" id="legend"></div>
   <p class="note" id="mapNote">Kartengrundlage © OpenStreetMap-Mitwirkende, wahlweise CARTO oder Landeskarte © swisstopo (Umschalter oben rechts). Wetterring-Stationen stehen an ungefähren Positionen, bis ihre genauen Koordinaten eingetragen sind.</p>
  </div>
@@ -199,7 +204,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   </div>
   <div id="thBox">
    <div><h3 style="font-size:20px">Gemessen: potenzielle Temperatur nach Höhe</h3>
-    <p class="note" style="margin:4px 0 8px">Talstationen, Hangstationen des Wetterrings und Bergstationen, jetzt. Liegen die Talwerte links der Bergwerte, ist die Luft unten kälter: ein Kaltluftsee. Bei durchgebrochenem Föhn liegen alle Punkte fast senkrecht übereinander.</p>
+    <p class="note" style="margin:4px 0 8px">Talstationen von MeteoSchweiz und Wetterring, Hangstationen des Wetterrings und Bergstationen von MeteoSchweiz, jetzt. Liegen die Talwerte links der Bergwerte, ist die Luft unten kälter: ein Kaltluftsee. Bei durchgebrochenem Föhn liegen alle Punkte fast senkrecht übereinander.</p>
     <svg id="thSvg" role="img" aria-label="Gemessene potenzielle Temperatur nach Stationshöhe"></svg></div>
    <div id="thTxt" style="font-size:15px"></div>
   </div>
@@ -227,7 +232,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
-  <p class="note" style="margin-top:14px">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Güllerföhn nach der Beschreibung des Wetterrings.</p>
+  <p class="note" style="margin-top:14px">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (Vals) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Güllerföhn nach der Beschreibung des Wetterrings.</p>
  </div>
 </section>
 
@@ -278,6 +283,13 @@ details.how{margin-top:18px;font-size:15px}
 #faelle .fall.live{border-color:#d9372b;box-shadow:0 0 0 2px rgba(217,55,43,.15)}
 #faelle .kz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin:4px 0 12px}
 #faelle .kz div{font-size:14px;color:var(--mut)}#faelle .kz b{display:block;font-size:18px;color:var(--ink)}
+#faelle .fallList{display:none}
+#faelle .fallList ul{list-style:none;margin:0;padding:0}
+#faelle .fallList li{border-top:1px solid var(--line);padding:8px 0;font-size:14px;line-height:1.45;color:var(--mut)}
+#faelle .fallList li b:first-child{color:var(--ink);font-size:15px}
+#faelle .fallList span{white-space:nowrap}
+#faelle .fallList details>summary{cursor:pointer;padding:10px 0;font-size:14px;color:#1f6fb2;min-height:40px;display:flex;align-items:center}
+@media(max-width:700px){#faelle .fallTab{display:none}#faelle .fallList{display:block}#faelle .kz{grid-template-columns:1fr 1fr;gap:6px 14px}#faelle .kz b{font-size:16px}}
 </style>
 <section id="faelle">
  <div class="wrap">
@@ -1062,12 +1074,45 @@ function stationCat(m) {
 // Windbird: Schätzung aus Wind, auf die drei Kategorien abgebildet
 const wbCat = l => wbIdx(l);
 const popOut = (o, since) => { const x = outlookShort(o, since); return x ? `<div class="popFc${x.on ? ' on' : x.soon ? ' soon' : ''}"${o ? ` title="${esc(o.s)}"` : ''}>${esc(x.t)}</div>` : ''; };
-/* Zeitraffer: Karte zu einem früheren Zeitpunkt der letzten 24 Stunden (MAPT in ms, null = jetzt) */
-let MAPT = null, mapTimer = null;
+/* Zeitraffer: Karte zu einem früheren Zeitpunkt (MAPT in ms, null = jetzt).
+   MAPWIN: abgespielter Föhnfall { end, steps } – sonst die letzten 24 Stunden. */
+let MAPT = null, mapTimer = null, MAPWIN = null;
+/* Gespeicherter Verlauf (verlauf/JJJJ-MM-TT.json, 10-Minuten-Werte aller Stationen, ausgedünnt auf Föhnzeiten ±12 h) */
+const VL = new Map(), VL_WB = new Map(), VL_TAGE = new Map();
+let VL_INDEX = null;
+const vlTag = t => new Date(t - 1).toISOString().slice(0, 10);   // Intervall, das um t endet
+async function loadVerlauf(t0, t1) {
+  if (VL_INDEX === null) { try { VL_INDEX = new Set((await getJSON('verlauf/index.json')).tage || []); } catch (e) { VL_INDEX = new Set(); } }
+  const tage = new Set(); for (let t = Math.floor(t0 / 864e5) * 864e5; t <= t1 + 864e5; t += 864e5) tage.add(vlTag(t + 6e5));
+  await Promise.all([...tage].filter(d => VL_INDEX.has(d) && !VL_TAGE.has(d)).map(async d => {
+    const p = getJSON('verlauf/' + d + '.json').then(j => {
+      const T0 = j.t0 * 1000;
+      for (const [sid, a] of Object.entries(j.s || {})) {
+        let m = VL.get(sid); if (!m) VL.set(sid, m = new Map());
+        a.forEach((e, k) => { if (e) m.set(T0 + k * 6e5, e); });
+      }
+      for (const [sid, w] of Object.entries(j.wb || {})) VL_WB.set(sid, w);
+    }).catch(() => {});
+    VL_TAGE.set(d, p); await p;
+  }));
+}
+// gespeicherter Wert einer Station zum Zeitpunkt t (höchstens 20 Minuten alt)
+function vlAt(sid, t) {
+  const m = VL.get(sid); if (!m) return null;
+  const t10 = Math.floor(t / 6e5) * 6e5;
+  for (let k = 0; k <= 2; k++) { const e = m.get(t10 - k * 6e5); if (e) return { t: t10 - k * 6e5, dd: e[0], ff: e[1], fx: e[2], i: e[3] }; }
+  return null;
+}
 function smnAt(m, t) {
-  const s = smn.get(m.abbr); if (!s || !s.rows.length) return { L0: {}, ok: false, v: null, src: '' };
-  let r = null; for (let i = s.rows.length - 1; i >= 0; i--) if (s.rows[i].t <= t) { r = s.rows[i]; break; }
-  if (!r || t - r.t > 20 * 60e3) return { L0: {}, ok: false, v: null, src: '' };
+  const s = smn.get(m.abbr);
+  let r = null; if (s) for (let i = s.rows.length - 1; i >= 0; i--) if (s.rows[i].t <= t) { r = s.rows[i]; break; }
+  if (!r || t - r.t > 20 * 60e3) {
+    // Rückfall: gespeicherter Verlauf (Wind und Föhnindex, keine Temperatur)
+    const e = vlAt(m.abbr, t); if (!e) return { L0: {}, ok: false, v: null, src: '' };
+    const v = e.i >= 0 ? e.i : null;
+    return { L0: { t: e.t, DD: e.dd, FF: e.ff != null ? e.ff / 3.6 : null, FX: e.fx != null ? e.fx / 3.6 : null }, ok: true, v,
+      src: v == null ? (m.wr ? 'noch keine Einstufung' : 'kein Föhnindex') : m.wr ? 'Wetterring-Methode' : 'Föhnindex (gespeicherter Verlauf)' };
+  }
   let v = r.FI != null ? r.FI : null, src = 'MeteoSchweiz-Föhnindex';
   if (v == null && s.fi) { const q = s.fi.find(q => q.t === r.t); if (q && q.idx != null) { v = q.idx; src = m.wr ? 'Wetterring-Methode' : 'berechnet nach Dürr (2008)'; } }
   if (v == null) src = m.wr ? 'noch keine Einstufung' : 'kein Föhnindex';
@@ -1075,25 +1120,54 @@ function smnAt(m, t) {
 }
 function wbAt(s, t) {
   let p = null; for (const q of s.hist || []) { if (+q.t <= t) p = q; else break; }
-  return p && t - +p.t <= 20 * 60e3 ? { avg: p.avg, max: p.max, dir: p.dir, date: p.t } : null;
+  if (p && t - +p.t <= 20 * 60e3) return { avg: p.avg, max: p.max, dir: p.dir, date: p.t };
+  const e = vlAt('w' + s.id, t);
+  return e && e.ff != null ? { avg: e.ff, max: e.fx, dir: e.dd, date: new Date(e.t) } : null;
 }
 function setMapTime(step) {
   const r = $('#mapRange'); r.value = step;
-  MAPT = step >= 0 ? null : Math.floor(NOW() / 6e5) * 6e5 + step * 6e5;
   const txt = $('#mapTimeTxt');
-  if (MAPT == null) { txt.textContent = 'jetzt'; txt.className = ''; }
-  else { const h = -step / 6; txt.textContent = `${dayHm(new Date(MAPT).toISOString())} Uhr · vor ${h >= 1 ? Math.floor(h) + ' h ' : ''}${Math.round((h % 1) * 60)} min`.replace(' 0 min', ''); txt.className = 'past'; }
+  if (MAPWIN) {
+    MAPT = MAPWIN.end + step * 6e5;
+    txt.textContent = `${dayHm(new Date(MAPT).toISOString())} Uhr`; txt.className = 'past';
+  } else {
+    MAPT = step >= 0 ? null : Math.floor(NOW() / 6e5) * 6e5 + step * 6e5;
+    if (MAPT == null) { txt.textContent = 'jetzt'; txt.className = ''; }
+    else { const h = -step / 6; txt.textContent = `${dayHm(new Date(MAPT).toISOString())} Uhr · vor ${h >= 1 ? Math.floor(h) + ' h ' : ''}${Math.round((h % 1) * 60)} min`.replace(' 0 min', ''); txt.className = 'past'; }
+  }
   safe('Karte', renderMap);
 }
+let mapVlReady = null;
+const mapVl = () => mapVlReady || (mapVlReady = loadVerlauf(NOW() - 864e5, NOW()).then(() => { if (MAPT != null) safe('Karte', renderMap); }));
+// Föhnfall auf der Karte abspielen: 1 Stunde vor Beginn bis 1 Stunde nach Ende
+async function playFall(beginn, ende) {
+  const t0 = Math.floor(Date.parse(beginn) / 6e5) * 6e5 - 36e5, t1 = Math.ceil((ende ? Date.parse(ende) : NOW()) / 6e5) * 6e5 + (ende ? 36e5 : 0);
+  const end = Math.min(t1, Math.floor(NOW() / 6e5) * 6e5), steps = Math.max(6, Math.round((end - t0) / 6e5));
+  MAPWIN = { end, steps };
+  const r = $('#mapRange'); r.min = -steps; r.setAttribute('aria-label', 'Zeitpunkt der Karte im Föhnfall');
+  $('#mapWinTxt').innerHTML = `Föhnfall vom ${dLong(beginn)} · <button type="button" id="mapWinX">zurück zu den letzten 24 Stunden</button>`;
+  $('#mapWinTxt').hidden = false;
+  $('#mapWinX').onclick = () => { MAPWIN = null; r.min = -144; r.setAttribute('aria-label', 'Zeitpunkt der Karte in den letzten 24 Stunden'); $('#mapWinTxt').hidden = true; stopMap(); setMapTime(0); };
+  document.getElementById('karte').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  await loadVerlauf(t0, end);
+  startMap(-steps);
+}
+let startMap = () => {}, stopMap = () => {};
 function initMapTime() {
   const r = $('#mapRange'), btn = $('#mapPlay'); if (!r) return;
-  r.addEventListener('input', () => { stopMapPlay(); setMapTime(+r.value); });
-  const stopMapPlay = () => { if (mapTimer) { clearInterval(mapTimer); mapTimer = null; } btn.textContent = '▶ Zeitraffer 24 h'; btn.setAttribute('aria-pressed', 'false'); };
-  btn.addEventListener('click', () => {
-    if (mapTimer) { stopMapPlay(); return; }
-    let k = +r.value >= 0 ? -144 : +r.value;
+  const label = () => MAPWIN ? '▶ Föhnfall abspielen' : '▶ Zeitraffer 24 h';
+  const stopMapPlay = () => { if (mapTimer) { clearInterval(mapTimer); mapTimer = null; } btn.textContent = label(); btn.setAttribute('aria-pressed', 'false'); };
+  const play = k => {
     btn.textContent = '■ Anhalten'; btn.setAttribute('aria-pressed', 'true'); setMapTime(k);
-    mapTimer = setInterval(() => { k += 1; setMapTime(k); if (k >= 0) stopMapPlay(); }, 220);
+    const dt = MAPWIN ? Math.max(60, Math.min(220, 30000 / MAPWIN.steps)) : 220;   // langer Fall: schneller abspielen
+    mapTimer = setInterval(() => { k += 1; setMapTime(k); if (k >= 0) stopMapPlay(); }, dt);
+  };
+  startMap = k => { stopMapPlay(); play(k); }; stopMap = stopMapPlay;
+  r.addEventListener('input', () => { stopMapPlay(); mapVl(); setMapTime(+r.value); });
+  btn.addEventListener('click', async () => {
+    if (mapTimer) { stopMapPlay(); return; }
+    await mapVl();
+    play(+r.value >= 0 ? +r.min : +r.value);
   });
 }
 function renderMap() {
@@ -1565,7 +1639,7 @@ function renderThProfile() {
   if (gueRows && gueRows.length) { const L = gueRows[gueRows.length - 1]; if (NOW() - L.t < 36e5) add('Gütsch', GUE.alt, L.T, L.P, 'berg'); }
   const svg = $('#thSvg'), W = svg.clientWidth || 500, H = 360, pl = 44, pt = 12, pb = 30;
   // rechts eine eigene Spalte für die Namen, damit jede Station beschriftet ist
-  const labW = Math.min(130, Math.max(96, W * 0.3)), pr = labW + 14;
+  const showSrc = W >= 640, labW = showSrc ? Math.min(250, W * 0.36) : Math.min(130, Math.max(96, W * 0.3)), pr = labW + 14;   // breit: Netz hinter dem Namen
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="var(--mut)">Zu wenige aktuelle Messungen</text>`; $('#thTxt').innerHTML = ''; return; }
   const xs = pts.map(p => p.th), lo = Math.floor(Math.min(...xs) - 1), hi = Math.ceil(Math.max(...xs) + 1);
@@ -1593,8 +1667,8 @@ function renderThProfile() {
     [...lab].sort((a, b) => (b.y + (lx - b.x) * sl) - (a.y + (lx - a.x) * sl)).forEach((l, i) => { l.ly = slots[i]; }); }
   for (const l of lab) o += `<path d="M${l.x + 6} ${l.y}L${lx - 3} ${l.ly}" fill="none" stroke="var(--mut)" stroke-width=".8" opacity=".45"/>`;
   for (const l of lab) {
-    o += `<circle cx="${l.x}" cy="${l.y}" r="5.5" fill="${col[l.p.kind]}" stroke="var(--bg)" stroke-width="1.5"><title>${esc(l.p.name)}: θ ${f1(l.p.th)} °C, ${l.p.alt} m</title></circle>`;
-    o += `<text x="${lx}" y="${l.ly + 4}" font-size="${fs}" fill="var(--ink)"><tspan fill="${col[l.p.kind]}">●</tspan> ${esc(l.p.name)}</text>`;
+    o += `<circle cx="${l.x}" cy="${l.y}" r="5.5" fill="${col[l.p.kind]}" stroke="var(--bg)" stroke-width="1.5"><title>${esc(l.p.name)} (${l.p.kind === 'wr' ? 'Wetterring' : 'MeteoSchweiz'}): θ ${f1(l.p.th)} °C, ${l.p.alt} m</title></circle>`;
+    o += `<text x="${lx}" y="${l.ly + 4}" font-size="${fs}" fill="var(--ink)"><tspan fill="${col[l.p.kind]}">●</tspan> ${esc(l.p.name)}${showSrc ? `<tspan fill="var(--mut)" font-size="${fs - 1}"> · ${l.p.kind === 'wr' ? 'Wetterring' : 'MeteoSchweiz'}</tspan>` : ''}</text>`;
   }
   o += `<text x="${(pl + W - pr) / 2}" y="${H - 0}" text-anchor="middle" font-size="12" fill="var(--mut)"></text>`;
   svg.innerHTML = o;
@@ -1604,7 +1678,7 @@ function renderThProfile() {
   const hang = pts.filter(p => p.kind === 'wr' && p.alt >= 900), mH = hang.length ? hang.reduce((a, p) => a + p.th, 0) / hang.length : null;
   const dB = mT != null && mB != null ? mT - mB : null, dH = mT != null && mH != null ? mT - mH : null, d = dB ?? dH;
   const hangTxt = dH != null ? `<br>Mittleres θ am Hang (${hang.map(p => esc(p.name)).join(', ')}): <b>${f1(mH)} °C</b>, Differenz Tal – Hang: <b>${f1(dH)} K</b>` : '';
-  $('#thTxt').innerHTML = `<p><span style="color:${col.tal}">●</span> Talstationen &nbsp;<span style="color:${col.wr}">●</span> Wetterring &nbsp;<span style="color:${col.berg}">●</span> Bergstationen</p>` +
+  $('#thTxt').innerHTML = `<p><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal &nbsp;<span style="color:${col.wr}">●</span> Wetterring &nbsp;<span style="color:${col.berg}">●</span> MeteoSchweiz, Berg</p>` +
     (d != null ? `<p>Mittleres θ im Tal (unter 700 m): <b>${f1(mT)} °C</b>${dB != null ? `<br>Mittleres θ auf den Bergstationen: <b>${f1(mB)} °C</b><br>Differenz Tal – Berg: <b>${f1(dB)} K</b>` : ''}${hangTxt}</p><p>${dB == null ? 'Vergleich mit dem Hang, weil Bergwerte fehlen: ' : ''}${d >= CFG.theta.mixed ? `Die Talluft ist so warm wie die Luft ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: gut durchmischte Föhnluft oder starke Durchmischung.` : d < CFG.theta.pool ? `Die Talluft ist deutlich kälter als ${dB == null ? 'am Hang' : 'auf den Bergen'}: Kaltluftsee im Tal.` : `Die Talluft ist etwas kälter als ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: Föhnluft mit Kaltluftanteil oder schwache Schichtung.`}</p>` : '<p class="note">Für den Vergleich fehlen Tal- oder Bergwerte.</p>') +
     `<p class="note">Richtwerte: ab ${CFG.theta.mixed} K gut durchmischt, unter ${CFG.theta.pool} K Kaltluftsee. Die Bergstationen stehen an verschiedenen Orten (Säntis, Piz Martegnas, Gütsch); die Hangstationen des Wetterrings liegen direkt über dem Rheintal.</p>`;
 }
@@ -1615,7 +1689,7 @@ const FT = {
   seicht:  { l: 'seichter Föhn', c: '#f2c14e', d: 'Föhn im Tal, aber die Südströmung reicht nicht hoch über den Kamm: schwacher Wind auf Kammhöhe bzw. Föhnschicht unter rund 3000 m.' },
   hoch:    { l: 'hochreichender Föhn', c: '#d9372b', d: 'Kräftige Südströmung über dem Alpenkamm, die Föhnschicht reicht über 3000 m. Stauniederschlag bleibt auf der Alpensüdseite oder fehlt.' },
   gueller: { l: 'Güllerföhn', c: '#2a9d8f', d: 'Föhn im Rheintal, darüber Westwind, oft im Vorfeld eines Sturmtiefs. Der Föhn reicht meist nicht hoch, Niederschlag gelangt von Westen ins Rheintal.' },
-  dimmer:  { l: 'Dimmerföhn', c: '#5b2a86', d: 'Sehr starker Südwind trägt den Stauniederschlag der Alpensüdseite über den Hauptkamm bis ins Rheintal: trüb, nass, oft stürmisch.' },
+  dimmer:  { l: 'Dimmerföhn', c: '#5b2a86', d: 'Sehr starker Südwind trägt den Stauniederschlag der Alpensüdseite über den Hauptkamm bis ins Rheintal (Chur und weiter nördlich): trüb, nass, oft stürmisch.' },
   open:    { l: 'Föhn, Typ offen', c: '#c9a27e', d: 'Föhn im Tal, aber der Wind auf Kammhöhe fehlt.' },
   na:      { l: 'keine Daten', c: 'url(#hatchND)', css: HATCH_CSS, d: 'Für diesen Zeitpunkt fehlen Messwerte oder Modelldaten.' }
 };
@@ -1628,7 +1702,9 @@ function classifyFT(x) {
   if (x.dir == null || x.sp == null) return x.top != null ? { t: x.top >= deep ? 'hoch' : 'seicht' } : { t: 'open' };
   if (x.sp <= C.shallowSpeed) return { t: 'seicht' };
   if (inSector(x.dir, C.westSector)) return { t: 'gueller', westRain: has(x.nw) || has(x.valley) };
-  if (inSector(x.dir, C.southSector) && x.sp >= C.dimmerSpeed && has(x.south) && (has(x.valley) || has(x.crestN))) return { t: 'dimmer' };
+  // Dimmerföhn erst, wenn der Niederschlag nicht nur knapp hinter dem Kamm (Vals) fällt, sondern auf der Breite von Chur
+  // oder weiter nördlich im Rheintal (Messung: Chur, Bad Ragaz, Vaduz, Wetterring; Modell: Chur, Balzers)
+  if (inSector(x.dir, C.southSector) && x.sp >= C.dimmerSpeed && has(x.south) && has(x.valley)) return { t: 'dimmer', crestN: has(x.crestN) };
   if (x.top != null) return { t: x.top >= deep ? 'hoch' : 'seicht', stau: has(x.south) };   // Modell: Föhnschicht entscheidet
   return { t: inSector(x.dir, C.southSector) ? 'hoch' : 'seicht', stau: has(x.south) };      // Messung: Südwind auf Kammhöhe
 }
@@ -1854,8 +1930,14 @@ function fallHtml(c, live) {
     c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
     c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '', verFall(c)].join('');
   const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td></tr>`).join('');
-  return `<details class="fall${live ? ' live' : ''}"${live ? ' open' : ''}><summary>${head}</summary><div class="body"><div class="kz">${kz}</div>
-    ${rows ? `<div class="scroll"><table class="list stack"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+  // Handy: je Station eine kompakte Zeile mit Messgrössen; Stationen ohne Föhn eingeklappt
+  const hh = v => v ? `${f1(v)} h` : '–';
+  const item = x => `<li><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span></li>`;
+  const stA = (c.stationen || []).filter(x => x.foehn_h || x.mischluft_h), stB = (c.stationen || []).filter(x => !(x.foehn_h || x.mischluft_h));
+  const list = (c.stationen || []).length ? `<div class="fallList"><ul>${stA.map(item).join('') || '<li class="note">Keine Station mit Föhn.</li>'}</ul>${stB.length ? `<details><summary>${stB.length} weitere Station${stB.length === 1 ? '' : 'en'} ohne Föhn</summary><ul>${stB.map(item).join('')}</ul></details>` : ''}</div>` : '';
+  const play = `<button type="button" class="fallPlay" data-von="${esc(c.beginn)}" data-bis="${live ? '' : esc(c.ende || '')}">▶ Auf der Karte abspielen</button>`;
+  return `<details class="fall${live ? ' live' : ''}"${live ? ' open' : ''}><summary>${head}</summary><div class="body">${play}<div class="kz">${kz}</div>
+    ${rows ? `<div class="scroll fallTab"><table class="list"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th></tr></thead><tbody>${rows}</tbody></table></div>${list}` : ''}
     ${c.beginn_unsicher ? '<p class="note">Der Föhn wehte schon beim Start der Aufzeichnung; der tatsächliche Beginn liegt früher.</p>' : ''}</div></details>`;
 }
 function renderFaelle() {
@@ -1866,6 +1948,7 @@ function renderFaelle() {
   if (!o) o = `<p class="note">${faelleErr && !(faelleErr.message || '').includes('404') ? 'Die Liste der Föhnfälle konnte nicht geladen werden.' : 'Seit Beginn der Aufzeichnung gab es noch keinen abgeschlossenen Föhnfall.'}${FALL_LAUF === null ? '' : ''}</p>`;
   else if (!list.length) o += '<p class="note">Noch kein abgeschlossener Föhnfall. Der laufende Fall erscheint nach seinem Ende hier in der Liste.</p>';
   box.innerHTML = o;
+  for (const btn of box.querySelectorAll('.fallPlay')) btn.addEventListener('click', () => playFall(btn.dataset.von, btn.dataset.bis || null));
 }
 
 /* ===================== Föhnstatistik (faelle/archiv, klima-vaduz.json) ===================== */

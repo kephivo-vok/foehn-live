@@ -56,6 +56,9 @@ jobs:
       - name: Föhnfälle aufzeichnen
         run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json --archiv faelle/archiv || echo "Auswertung der Föhnfälle fehlgeschlagen."
 
+      - name: Verlauf für den Zeitraffer speichern und ausdünnen
+        run: python3 verlauf.py --daten site --arbeit site/wetterring-data/verlauf --ablage faelle/verlauf --seite site/verlauf || echo "Verlauf fehlgeschlagen."
+
       - name: Föhnfälle und Stundenarchiv im Repository speichern
         run: |
           git config user.name "github-actions[bot]"
@@ -68,6 +71,8 @@ jobs:
               git add faelle/archiv; msg="${msg:-Stundenarchiv}"
             fi
           fi
+          # abgeschlossene Tage des Zeitraffer-Verlaufs (höchstens einmal täglich, nur Tage mit Föhn)
+          if [ -n "$(git status --porcelain faelle/verlauf)" ]; then git add -A faelle/verlauf; msg="${msg:-Verlauf}"; fi
           if [ -n "$msg" ]; then
             git commit -q -m "$msg"
             for i in 1 2 3 4 5; do git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done

@@ -349,19 +349,13 @@ def save_json(path, obj):
     os.replace(tmp, path)
 
 
-def main():
-    ap = argparse.ArgumentParser(description='Föhnfälle aufzeichnen')
-    ap.add_argument('--daten', default='site')
-    ap.add_argument('--liste', default='faelle/foehnfaelle.json')
-    ap.add_argument('--zustand', default='site/wetterring-data/_fall.json')
-    ap.add_argument('--archiv', default=None, help='Ordner des Stundenarchivs (Statistik, Modellkontrolle)')
-    a = ap.parse_args()
-
+def laden(daten, extra=()):
+    """Messreihen aller Stationen und Föhnindex je 10-Minuten-Termin (auch für verlauf.py)"""
     data = {}
-    for ab in list(SMN) + ['GUE', 'LUG', 'SMA', 'KLO']:
-        data[ab] = parse_csv(smn_path(a.daten, ab))
+    for ab in list(SMN) + ['GUE', 'LUG', 'SMA', 'KLO'] + list(extra):
+        data[ab] = parse_csv(smn_path(daten, ab))
     for sid in WR:
-        data[sid] = parse_csv(os.path.join(a.daten, 'wetterring-data', sid + '.csv'))
+        data[sid] = parse_csv(os.path.join(daten, 'wetterring-data', sid + '.csv'))
     gue = gue_hourly([data['GUE'][t] for t in sorted(data['GUE'])])
     idx = {}
     for ab, (_, th) in SMN.items():
@@ -372,6 +366,18 @@ def main():
     for sid, (_, h, w) in WR.items():
         rows = [data[sid][t] for t in sorted(data[sid])]
         idx[sid] = foehn_index_wr(rows, gue, w, h) if w and rows else {}
+    return data, idx
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Föhnfälle aufzeichnen')
+    ap.add_argument('--daten', default='site')
+    ap.add_argument('--liste', default='faelle/foehnfaelle.json')
+    ap.add_argument('--zustand', default='site/wetterring-data/_fall.json')
+    ap.add_argument('--archiv', default=None, help='Ordner des Stundenarchivs (Statistik, Modellkontrolle)')
+    a = ap.parse_args()
+
+    data, idx = laden(a.daten)
 
     if a.archiv:
         try:

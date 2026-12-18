@@ -57,3 +57,12 @@ Cron Trigger hinzufügen. Danach die Worker-Adresse in `foehn-live.html` bei `wr
 - **Ensemble** (`icon_ensemble.py`, Job «ensemble» im Modell-Workflow): 11 Läufe (Kontrolle + 10 gestörte), Wind 10 m; Schwelle je Station am Kontrolllauf abgestimmt → `foehn-ensemble.json`.
 - **Zeitraffer**: Regler und Abspielknopf unter der Karte, letzte 24 Stunden aus den bereits geladenen Messreihen.
 - Workflow «Modell ICON-CH1» von Hand mit «neu_rechnen» starten, um den neuesten Lauf erneut zu rechnen.
+
+## Verlauf für den Zeitraffer (Dezember 2026)
+
+`verlauf.py` speichert bei jedem Lauf die 10-Minuten-Werte aller Stationen (MeteoSchweiz, Wetterring, Windbirds im
+Kartenausschnitt): Windrichtung, Mittelwind, Böe und Föhnindex, je UTC-Tag eine kleine JSON-Datei. Laufende Tage liegen
+im Cache des Workflows (`site/wetterring-data/verlauf`), abgeschlossene Tage in `faelle/verlauf/`.
+Ausgedünnt wird automatisch: Ein Termin bleibt nur, wenn an irgendeiner Station mit Föhnindex 12 Stunden davor bis
+12 Stunden danach Föhnmischluft oder Föhn gemessen wurde. Tage ohne Föhn werden ganz gelöscht.
+Die Seite füllt damit Lücken im Zeitraffer und kann jeden aufgezeichneten Föhnfall auf der Karte abspielen.
