@@ -60,7 +60,7 @@ for _part in os.environ.get('WR_TOKENS', '').replace('\n', ',').split(','):
             WR_STATIONS[_sid] = _tok
 # MeteoSchweiz-Stationen, die die Seite liest (Gütsch für den Föhnindex, Lugano/Zürich für die Druckdifferenz)
 SMN_STATIONS = ['gut', 'arh', 'stg', 'obr', 'sae', 'vad', 'rag', 'chu', 'gue',
-                'pma', 'vls', 'sbe', 'gro', 'lug', 'sma', 'klo']
+                'pma', 'vls', 'ilz', 'dis', 'and', 'sbe', 'gro', 'lug', 'sma', 'klo']
 
 MB_URL = 'https://admin.meteobridge.com/{token}/public/template.cgi?template={tpl}'
 # Grafikseite der Meteobridge: enthält die Minutenwerte der letzten Tage (zum rückwirkenden Auffüllen)
