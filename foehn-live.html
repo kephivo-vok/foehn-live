@@ -489,7 +489,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .list tr.old td{color:var(--mut)}
 </style>
 <details class="sgrp" id="qualitaet">
- <summary><span class="grpT">Datenqualität und Grenzwerte</span><span class="grpS">Plausibilitätsprüfung der Stationen und Kontrolle der Grenzwerte nach jedem Föhnfall</span></summary>
+ <summary><span class="grpT">Datenqualität und Grenzwerte</span><span class="grpS">Interne Ansicht: Plausibilitätsprüfung und Kontrolle der Grenzwerte nach jedem Föhnfall</span></summary>
  <div class="grpB">
   <h3 style="font-size:20px;margin:6px 0 2px">Plausibilitätsprüfung</h3>
   <p class="note" id="qStand"></p>
@@ -501,7 +501,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
   <h4 style="font-size:16px;margin:16px 0 4px">MeteoSchweiz: eigene Berechnung gegenüber offiziellem Föhnindex</h4>
   <div class="scroll"><table class="list stack" id="gwSmn"><thead><tr><th>Station</th><th>Übereinstimmung</th><th>Föhnstunden berechnet</th><th>Föhnstunden offiziell</th></tr></thead><tbody id="gwSmnBody"></tbody></table></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB">
-   <p class="note"><b>Plausibilitätsprüfung</b> (alle paar Minuten, Talstationen von MeteoSchweiz und alle Wetterring-Stationen): Meteobridge antwortet seit mindestens 30 Minuten nicht; keine neuen Messwerte (Wetterring 60 Minuten, MeteoSchweiz 90 Minuten); Windrichtung seit 3 Stunden unverändert, obwohl Wind weht; Windrichtung springt bei Wind in mindestens einem Viertel der Zehnminutenschritte um mehr als 90°; bei Föhn an mindestens drei anderen Stationen und Böen ab 25 km/h kommt der Wind in mindestens 70 % der Werte von ausserhalb des Föhnsektors; Böe kleiner als der Mittelwind; Temperatur und Feuchte seit 3 Stunden unverändert; Windmesser zeigt 2 Stunden lang 0, während ringsum Wind weht; unmögliche Werte; Temperatursprung über 8 K in 10 Minuten. Bekannte Defekte erscheinen grau als Hinweis. Bleibt eine Auffälligkeit länger als eine Stunde bestehen, meldet sie der Wächter auf GitHub.</p>
+   <p class="note"><b>Plausibilitätsprüfung</b> (alle paar Minuten, Talstationen von MeteoSchweiz und alle Wetterring-Stationen): Meteobridge antwortet seit mindestens 30 Minuten nicht; keine neuen Messwerte (Wetterring 60 Minuten, MeteoSchweiz 90 Minuten); Windrichtung seit 3 Stunden unverändert, obwohl Wind weht; Windrichtung springt bei Wind in mindestens einem Viertel der Zehnminutenschritte um mehr als 90°; bei Föhn an mindestens drei anderen Stationen und Böen ab 25 km/h kommt der Wind in mindestens 70 % der Werte von ausserhalb des Föhnsektors; Böe kleiner als der Mittelwind; Temperatur und Feuchte seit 3 Stunden unverändert; Windmesser zeigt 2 Stunden lang 0, während ringsum Wind weht; unmögliche Werte; Temperatursprung über 8 K in 10 Minuten. Bekannte Defekte erscheinen grau als Hinweis. Nach jedem abgeschlossenen Föhnfall schickt der Wächter eine kurze Zusammenfassung als GitHub-Meldung.</p>
    <p class="note"><b>Grenzwerte nach Föhnfällen:</b> Als Föhnzeit einer Station gelten die 10-Minuten-Werte innerhalb des Föhnfalls, bei denen am Gütsch Südströmung herrscht und an der Station kräftiger Wind weht (Stundenböe ab 30 km/h oder Mittelwind ab 18 km/h). «Erkannt» ist der Anteil davon mit Föhn oder Föhnmischluft. «Gebremst durch» nennt, welcher Grenzwert bei den nicht erkannten Werten verletzt war (Anteil an der Föhnzeit). «Beobachtet» zeigt Windrichtung (5 %, Median, 95 %), Feuchte (Median, 95 %, höchster Wert) und Δθ (tiefster Wert, 5 %, Median). Bremst ein Grenzwert mindestens 10 % der Föhnzeit, wird ein Wert vorgeschlagen, der die beobachteten Werte mit etwas Reserve einschliesst: Feuchte 95 %-Wert plus 3 %, Δθ 5 %-Wert minus 0,5 K, Sektor 5 %- bis 95 %-Wert der Richtung plus 10°. «Föhn ausserhalb» zählt die Stunden mit Föhn ausserhalb der Föhnfälle (mit 2 Stunden Abstand) in den gespeicherten Daten; das kann echter Föhn an einzelnen Stationen sein, viele Stunden deuten auf zu lockere Grenzwerte. Der laufende Fall wird laufend vorläufig ausgewertet, abgeschlossene Fälle einmal nach ihrem Ende.</p>
   </div></details>
  </div>
@@ -849,6 +849,15 @@ function ersatzRegel() {
 }
 
 const QS = new URLSearchParams(location.search);
+// Interne Ansicht (Datenqualität und Grenzwerte) nur für den Betreiber: einmal mit ?intern öffnen, danach merkt sich der
+// Browser die Einstellung; ?intern=0 schaltet sie wieder aus. Kein Zugriffsschutz, nur ausgeblendet.
+const INTERN = (() => {
+  try {
+    if (QS.has('intern')) localStorage.setItem('foehnIntern', QS.get('intern') === '0' ? '0' : '1');
+    return localStorage.getItem('foehnIntern') === '1';
+  } catch (e) { return QS.has('intern') && QS.get('intern') !== '0'; }
+})();
+if (!INTERN) { const q = document.getElementById('qualitaet'); if (q) q.remove(); }
 const DEMO = false;
 const NOW = () => Date.now();
 
@@ -2465,16 +2474,18 @@ function initVerlauf() {
 /* ===================== Datenqualität: Plausibilität und Grenzwerte ===================== */
 let PLAUSI = null, GRENZ = null;
 async function loadQual() {
+  if (!INTERN) return;
   try { PLAUSI = await getJSON('plausi.json'); } catch (e) { PLAUSI = PLAUSI || null; }
   try { GRENZ = await getJSON('grenzwerte.json'); } catch (e) { GRENZ = GRENZ || null; }
 }
 const Q_KURZ = { abruf: 'antwortet nicht', still: 'keine neuen Werte', leer: 'keine Werte', dd_fest: 'Windrichtung hängt', dd_springt: 'Windrichtung springt',
   dd_foehn: 'Windrichtung passt nicht zur Föhnlage', boe: 'Böe unter Mittelwind', eingefroren: 'Werte eingefroren', wind_still: 'Windmesser steht still',
   werte: 'unmögliche Werte', sprung: 'Temperatursprung' };
-const qBef = (id, nurWarn) => ((PLAUSI && PLAUSI.stationen && PLAUSI.stationen[id]) || { befunde: [] }).befunde.filter(b => !nurWarn || b.schwere === 'warn');
+const qBef = (id, nurWarn) => !INTERN ? [] : ((PLAUSI && PLAUSI.stationen && PLAUSI.stationen[id]) || { befunde: [] }).befunde.filter(b => !nurWarn || b.schwere === 'warn');
 const qMark = id => { const b = qBef(id, true); return b.length ? `<span class="qWarn" title="${esc(b.map(x => x.text).join(' '))}">⚠</span>` : ''; };
 const dTxt = iso => { const d = new Date(iso); return d.toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric', ...tz }) + ' ' + hm(d); };
 function renderQual() {
+  if (!INTERN) { $('#qHero').hidden = true; return; }
   // Plausibilität
   const st = PLAUSI && PLAUSI.stationen ? Object.entries(PLAUSI.stationen) : [];
   const warn = st.filter(([, s]) => s.befunde.some(b => b.schwere === 'warn'));
@@ -2510,7 +2521,7 @@ function renderQual() {
   $('#gwSmnBody').innerHTML = b.meteoschweiz.map(s => `<tr><td>${esc(s.name)}</td><td>${s.gleich_pct} %</td><td>${f1(s.foehn_h_berechnet)} h</td><td>${f1(s.foehn_h_offiziell)} h</td></tr>`).join('')
     || '<tr><td colspan="4" class="note">Keine Vergleichswerte.</td></tr>';
 }
-$('#gwSel').addEventListener('change', () => safe('Datenqualität', renderQual));
+if (INTERN) $('#gwSel').addEventListener('change', () => safe('Datenqualität', renderQual));
 document.addEventListener('click', e => { const a = e.target.closest('.qLink'); if (!a) return; const d = $('#qualitaet'); if (d) d.open = true; });
 
 function renderAll() {
