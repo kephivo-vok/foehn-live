@@ -47,3 +47,13 @@ stündlich aus. Deshalb gibt es eine kleine, kostenlose Weiterleitung bei Cloudf
 Einrichten: Worker anlegen, Code einfügen, geheime Variablen `WR_TOKENS` (wie das GitHub-Secret) und
 `GH_TOKEN` (fine-grained GitHub-Schlüssel, nur dieses Repository, «Actions: Read and write») setzen,
 Cron Trigger hinzufügen. Danach die Worker-Adresse in `foehn-live.html` bei `wrLiveUrl` eintragen.
+
+## Statistik, Modellkontrolle, Ensemble, Zeitraffer (Dezember 2026)
+
+- **Stundenarchiv** (`faelle/archiv/JJJJ.json`, aus `foehn_faelle.py --archiv`): je Station und Stunde gültige Werte, Föhn- und Föhnmischluft-Werte (10-Minuten-Werte) und Tagesböe. Wird stündlich ins Repository geschrieben.
+- **Statistik-Grundlagen** (`foehn_archiv.py`, Workflow «Statistik-Grundlagen», täglich): MeteoSchweiz-Stationen rückwirkend ab 1. Januar; langjähriges Mittel der Föhnstunden in Vaduz (`faelle/klima-vaduz.json`, offizieller Föhnindex seit 2004).
+- **Prognose-Archiv** (`prognose_archiv.py`, im Modell-Workflow): jeder ICON-CH1-Lauf je Station und Stunde (Kategorie 0–3 wie der Ausblick), `faelle/prognosen/JJJJ-MM.json`.
+- **Modellkontrolle** (`verifikation.py`, bei jeder Aktualisierung): Treffer, Fehlalarme und Abweichung von Föhnbeginn und -ende je Station → `verifikation.json`. Ab 3 Fällen zeigt der Ausblick einen Erfahrungswert.
+- **Ensemble** (`icon_ensemble.py`, Job «ensemble» im Modell-Workflow): 11 Läufe (Kontrolle + 10 gestörte), Wind 10 m; Schwelle je Station am Kontrolllauf abgestimmt → `foehn-ensemble.json`.
+- **Zeitraffer**: Regler und Abspielknopf unter der Karte, letzte 24 Stunden aus den bereits geladenen Messreihen.
+- Workflow «Modell ICON-CH1» von Hand mit «neu_rechnen» starten, um den neuesten Lauf erneut zu rechnen.
