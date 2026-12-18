@@ -16,7 +16,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 concurrency:
@@ -56,3 +56,14 @@ jobs:
         with:
           path: model
           key: model-${{ github.run_id }}
+
+      - name: Prognose je Station archivieren (für die Modellkontrolle)
+        run: |
+          python3 prognose_archiv.py --schnitt model/foehn-section.json --archiv faelle/prognosen || echo "Prognose-Archiv fehlgeschlagen."
+          if [ -n "$(git status --porcelain faelle/prognosen)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add faelle/prognosen
+            git commit -q -m "Prognose archiviert"
+            for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
+          fi
