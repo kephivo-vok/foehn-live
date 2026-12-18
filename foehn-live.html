@@ -280,6 +280,30 @@ details.how{margin-top:18px;font-size:15px}
  </div>
 </section>
 
+<section id="statistik">
+ <div class="wrap">
+  <h2>Föhnstatistik</h2>
+  <p class="lead">Föhnstunden je Station aus dem Föhnindex: MeteoSchweiz-Stationen seit dem 1. Januar (offizieller Föhnindex), Wetterring-Stationen seit Beginn der Aufzeichnung am 17. Dezember 2026. Föhnstunden zählen den Föhn (Index 2), Föhnmischluft (Index 1) steht separat. Ein Föhntag hat mindestens eine Stunde Föhn.</p>
+  <div class="statCtl"><label for="statSel">Zeitraum</label> <select id="statSel"></select></div>
+  <div id="statFaelle" class="statKz"></div>
+  <div class="scroll"><table class="list" id="statTab"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhn&shy;mischluft h</th><th>Föhn&shy;tage</th><th>Spitzen&shy;böe</th><th>Daten</th></tr></thead><tbody id="statBody"><tr><td colspan="7" class="note">Lade …</td></tr></tbody></table></div>
+  <h3 class="statH">Vaduz: Föhnstunden je Monat</h3>
+  <svg id="statSvg" role="img" aria-label="Föhnstunden in Vaduz je Monat im Vergleich zum langjährigen Mittel"></svg>
+  <p class="note" id="statNote"></p>
+ </div>
+</section>
+<style>
+.statCtl{display:flex;align-items:center;gap:10px;margin:6px 0 14px;font-size:15px}
+.statCtl select{font:inherit;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.statKz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;margin:0 0 14px}
+.statKz div{font-size:14px;color:var(--mut)}.statKz b{display:block;font-size:19px;color:var(--ink)}
+.statH{margin:22px 0 6px;font-size:17px}
+#statSvg{width:100%;height:240px;display:block}
+#statTab td:first-child{white-space:normal}
+@media (max-width:640px){#statTab th:nth-child(2),#statTab td:nth-child(2),#statTab th:nth-child(7),#statTab td:nth-child(7){display:none}
+ #statTab{font-size:14px}#statTab th,#statTab td{padding:8px 5px}#statTab th{white-space:normal;font-size:12px}#statTab small{display:block}}
+</style>
+
 <section id="stationen">
  <div class="wrap">
   <h2>Einzelstationen</h2>
@@ -1787,6 +1811,97 @@ function renderFaelle() {
   box.innerHTML = o;
 }
 
+/* ===================== Föhnstatistik (faelle/archiv, klima-vaduz.json) ===================== */
+let STAT = null, KLIMA = null;
+async function loadStat() {
+  const y = new Date(NOW()).getUTCFullYear(), out = { tage: {}, stationen: {} };
+  for (const j of [y - 1, y]) {
+    try { const a = await getJSON(`archiv/${j}.json`); Object.assign(out.tage, a.tage || {}); Object.assign(out.stationen, (a.meta || {}).stationen || {}); } catch (e) { /* Jahr fehlt */ }
+  }
+  STAT = Object.keys(out.tage).length ? out : null;
+  try { KLIMA = await getJSON('klima-vaduz.json'); } catch (e) { KLIMA = null; }
+}
+const sumDigits = s => { let a = 0; for (const c of s || '') if (c >= '0' && c <= '9') a += +c; return a; };
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONK = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+function statAgg(from, to) {                                  // Tage 'JJJJ-MM-TT' (UTC), beide inklusive
+  const res = {};
+  for (const [tag, st] of Object.entries(STAT.tage)) {
+    if (tag < from || tag > to) continue;
+    for (const [sid, v] of Object.entries(st)) {
+      const r = res[sid] || (res[sid] = { f: 0, m: 0, n: 0, fdays: 0, g: null, gTag: null });
+      const f = sumDigits(v.f);
+      r.f += f; r.m += sumDigits(v.m); r.n += sumDigits(v.n); if (f >= 6) r.fdays++;
+      if (v.g != null && (r.g == null || v.g > r.g)) { r.g = v.g; r.gTag = tag; }
+    }
+  }
+  return res;
+}
+function fillStatSel() {
+  const sel = $('#statSel'); if (!STAT || !sel) return;
+  const y = String(new Date(NOW()).getUTCFullYear()), months = [...new Set(Object.keys(STAT.tage).filter(t => t.startsWith(y)).map(t => t.slice(0, 7)))].sort().reverse();
+  const opts = [...months.map(m => [m, `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`]), [y, `Ganzes Jahr ${y}`]];
+  const cur = sel.value || months[0] || y;
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
+}
+function renderStat() {
+  const body = $('#statBody'); if (!body) return;
+  if (!STAT) { body.innerHTML = '<tr><td colspan="7" class="note">Noch keine Statistikdaten.</td></tr>'; return; }
+  if (!$('#statSel').options.length) fillStatSel();
+  const v = $('#statSel').value, today = new Date(NOW()).toISOString().slice(0, 10);
+  const from = v.length === 4 ? v + '-01-01' : v + '-01';
+  const endM = v.length === 4 ? v + '-12-31' : new Date(Date.UTC(+v.slice(0, 4), +v.slice(5), 0)).toISOString().slice(0, 10);
+  const to = endM < today ? endM : today;
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+  const agg = statAgg(from, to), latOf = id => { const m = SMN.find(x => x.abbr === id); return m ? m.lat : 0; };
+  const rows = Object.entries(agg).filter(([, r]) => r.n > 0).sort((a, b) => latOf(b[0]) - latOf(a[0]));
+  const h = x => (x / 6).toFixed(1).replace('.', ',');
+  body.innerHTML = rows.map(([id, r]) => {
+    const m = SMN.find(x => x.abbr === id), cov = Math.min(1, r.n / (days * 144));
+    return `<tr><td>${esc(STAT.stationen[id] || (m && m.name) || id)}</td><td>${m && m.wr ? 'Wetterring' : 'MeteoSchweiz'}</td><td class="n"><b>${h(r.f)}</b></td><td class="n">${h(r.m)}</td><td class="n">${r.fdays}</td>` +
+      `<td class="n">${r.g != null ? `${r.g} km/h <small>${new Date(r.gTag + 'T12:00Z').toLocaleDateString('de-CH', { day: 'numeric', month: 'short' })}</small>` : '–'}</td><td class="n"${cov < .9 ? ' style="color:var(--mut)"' : ''}>${Math.round(cov * 100)} %</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="note">Für diesen Zeitraum liegen keine Daten vor.</td></tr>';
+  // Föhnfälle im Zeitraum
+  const fl = (FAELLE || []).filter(c => c.beginn.slice(0, 10) >= from && c.beginn.slice(0, 10) <= to);
+  const longest = fl.reduce((a, c) => !a || c.dauer_h > a.dauer_h ? c : a, null), strong = fl.reduce((a, c) => c.spitzenboe && (!a || c.spitzenboe.kmh > a.spitzenboe.kmh) ? c : a, null);
+  $('#statFaelle').innerHTML = `<div>Aufgezeichnete Föhnfälle<b>${fl.length}</b></div><div>Föhnfälle zusammen<b>${f1(fl.reduce((a, c) => a + c.dauer_h, 0))} h</b></div>` +
+    (longest ? `<div>Längster Fall<b>${f1(longest.dauer_h)} h</b>${dShort(longest.beginn)}</div>` : '') +
+    (strong ? `<div>Stärkste Böe<b>${strong.spitzenboe.kmh} km/h</b>${esc(strong.spitzenboe.station)}</div>` : '');
+  renderStatChart(v.slice(0, 4));
+}
+function renderStatChart(year) {
+  const svg = $('#statSvg'); if (!svg) return;
+  const W = svg.clientWidth || 600, Hh = 240, pl = 40, pr = 10, pt = 14, pb = 28;
+  svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+  const cur = Array.from({ length: 12 }, () => ({ f: 0, m: 0, n: 0 }));
+  for (const [tag, st] of Object.entries(STAT.tage)) { if (!tag.startsWith(year) || !st.VAD) continue; const c = cur[+tag.slice(5, 7) - 1]; c.f += sumDigits(st.VAD.f); c.m += sumDigits(st.VAD.m); c.n += sumDigits(st.VAD.n); }
+  // langjähriges Mittel: nur vollständige Monate (mind. 90 % Daten), ohne das gewählte Jahr
+  let mean = null, yrs = [];
+  if (KLIMA && KLIMA.monate) {
+    const acc = Array.from({ length: 12 }, () => []);
+    for (const [k, [cov, f]] of Object.entries(KLIMA.monate)) if (cov >= .9 && k.slice(0, 4) !== year) { acc[+k.slice(5) - 1].push(f); yrs.push(+k.slice(0, 4)); }
+    if (acc.every(a => a.length >= 3)) mean = acc.map(a => a.reduce((x, y) => x + y, 0) / a.length);
+  }
+  const vals = cur.map(c => (c.f + c.m) / 6).concat(mean || []), max = Math.max(10, ...vals) * 1.1;
+  const X = i => pl + (i + .5) * (W - pl - pr) / 12, bw = Math.min(34, (W - pl - pr) / 12 * .62), Y = v => pt + (1 - v / max) * (Hh - pt - pb);
+  let o = '';
+  const step = max > 120 ? 40 : max > 60 ? 20 : 10;
+  for (let v = 0; v <= max; v += step) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
+  cur.forEach((c, i) => {
+    const f = c.f / 6, m = c.m / 6, x = X(i) - bw / 2;
+    if (c.n) {
+      o += `<rect x="${x}" y="${Y(f + m)}" width="${bw}" height="${Y(f) - Y(f + m)}" fill="#f2c14e"><title>${MON[i]}: ${f1(m)} h Föhnmischluft</title></rect>`;
+      o += `<rect x="${x}" y="${Y(f)}" width="${bw}" height="${Y(0) - Y(f)}" fill="#d9372b"><title>${MON[i]} ${year}: ${f1(f)} h Föhn${c.n < 144 * 28 * .9 ? ' (Monat unvollständig)' : ''}</title></rect>`;
+    }
+    if (mean) o += `<line x1="${X(i) - bw / 2 - 3}" x2="${X(i) + bw / 2 + 3}" y1="${Y(mean[i])}" y2="${Y(mean[i])}" stroke="var(--ink)" stroke-width="2.5"><title>${MON[i]}, Mittel: ${f1(mean[i])} h Föhn</title></line>`;
+    o += `<text x="${X(i)}" y="${Hh - 9}" text-anchor="middle" font-size="11" fill="var(--mut)">${MONK[i]}</text>`;
+  });
+  svg.innerHTML = o;
+  const yf = cur.reduce((a, c) => a + c.f, 0) / 6, y0 = Math.min(...yrs), y1 = Math.max(...yrs);
+  $('#statNote').innerHTML = `<span style="color:#d9372b">■</span> Föhn ${year} &nbsp;<span style="color:#f2c14e">■</span> Föhnmischluft ${year}` + (mean ? ` &nbsp;<b>—</b> langjähriges Mittel Föhn ${y0}–${y1}` : '') +
+    `<br>Vaduz ${year}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro Jahr. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
+}
+
 /* ===================== Ablauf ===================== */
 // Jeder Teil einzeln: ein Fehler in einem Teil verhindert nicht die Anzeige der übrigen
 const RENDER_ERR = new Map();
@@ -1796,7 +1911,7 @@ function safe(name, f) {
 }
 function renderAll() {
   for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap],
-    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle]]) safe(n, f);
+    ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat]]) safe(n, f);
   showRenderErr();
 }
 function showRenderErr() {
@@ -1810,6 +1925,7 @@ function showErr(msg) {
 }
 $('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)`;
 $('#roseSel').addEventListener('change', renderRose);
+$('#statSel').addEventListener('change', () => safe('Statistik', renderStat));
 $('.roseH').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { roseH = +b.dataset.h; renderRose(); } });
 $('#secRange').addEventListener('input', e => { selK = +e.target.value; renderCombined(); });
 $('#secPlay').addEventListener('click', () => {
@@ -1838,7 +1954,7 @@ initSecZoom();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
@@ -1849,7 +1965,7 @@ initSecZoom();
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle()]); fillRoseSel(); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat()]); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }
