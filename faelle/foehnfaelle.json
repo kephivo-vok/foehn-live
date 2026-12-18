@@ -26,7 +26,11 @@
     "mischluft_h": 0.2,
     "boe_kmh": 67,
     "boe_zeit": "2026-12-18T01:10Z",
-    "mittel_kmh": 29
+    "mittel_kmh": 29,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "STG",
@@ -36,7 +40,11 @@
     "mischluft_h": 0.2,
     "boe_kmh": 45,
     "boe_zeit": "2026-12-18T01:30Z",
-    "mittel_kmh": 19
+    "mittel_kmh": 19,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T01:30Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "balzers-maels",
@@ -46,7 +54,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 44,
     "boe_zeit": "2026-12-18T02:20Z",
-    "mittel_kmh": 14
+    "mittel_kmh": 14,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "RAG",
@@ -56,7 +68,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 37,
     "boe_zeit": "2026-12-18T01:20Z",
-    "mittel_kmh": 23
+    "mittel_kmh": 23,
+    "stufe_max": 1,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "CHU",
@@ -66,7 +82,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 30,
     "boe_zeit": "2026-12-18T01:50Z",
-    "mittel_kmh": 16
+    "mittel_kmh": 16,
+    "stufe_max": 1,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "schellenberg",
@@ -76,7 +96,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 28,
     "boe_zeit": "2026-12-18T02:00Z",
-    "mittel_kmh": 10
+    "mittel_kmh": 10,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "triesen-langgasse",
@@ -86,7 +110,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 17,
     "boe_zeit": "2026-12-18T01:00Z",
-    "mittel_kmh": 8
+    "mittel_kmh": 8,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "triesenberg",
@@ -96,7 +124,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 17,
     "boe_zeit": "2026-12-18T02:10Z",
-    "mittel_kmh": 8
+    "mittel_kmh": 8,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "mauren",
@@ -106,7 +138,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 15,
     "boe_zeit": "2026-12-18T02:10Z",
-    "mittel_kmh": 8
+    "mittel_kmh": 8,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "ARH",
@@ -116,7 +152,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 14,
     "boe_zeit": "2026-12-18T01:40Z",
-    "mittel_kmh": 10
+    "mittel_kmh": 10,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "OBR",
@@ -126,7 +166,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 12,
     "boe_zeit": "2026-12-18T02:20Z",
-    "mittel_kmh": 7
+    "mittel_kmh": 7,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "GUT",
@@ -136,7 +180,11 @@
     "mischluft_h": 0.0,
     "boe_kmh": 11,
     "boe_zeit": "2026-12-18T01:20Z",
-    "mittel_kmh": 7
+    "mittel_kmh": 7,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    },
    {
     "id": "VAD",
@@ -146,8 +194,13 @@
     "mischluft_h": 0.0,
     "boe_kmh": 10,
     "boe_zeit": "2026-12-18T02:00Z",
-    "mittel_kmh": 5
+    "mittel_kmh": 5,
+    "stufe_max": 0,
+    "stufe_zeit": "2026-12-18T01:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0
    }
-  ]
+  ],
+  "stufe_max": 2
  }
 ]
