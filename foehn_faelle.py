@@ -47,6 +47,7 @@ WRC = {
     'RUG': dict(ddm=200, sec=(100, 280), uu=55, dth=-2.8, ff=3.3, fx=6),
     'BAL': dict(ddm=120, sec=(50, 220), uu=52, dth=-2.8, ff=3.3, fx=6),
     'TRI': dict(ddm=170, sec=(60, 260), uu=50, dth=-2.8, ff=3.3, fx=6),
+    'SCH': dict(ddm=190, sec=(170, 230), uu=55, dth=-2.0, ff=3.3, fx=6),   # aus der Föhnlage vom 18.12.2026, 12–15 Uhr
 }
 WR = {  # id: (Name, Höhe, Grenzwerte oder None)
     'balzers-oksaboda': ('Balzers Oksaboda', 520, WRC['BAL']),
@@ -57,7 +58,7 @@ WR = {  # id: (Name, Höhe, Grenzwerte oder None)
     'mauren': ('Mauren', 450, WRC['MAU']),
     'gamprin': ('Gamprin', 470, WRC['VAD']),
     'ruggell': ('Ruggell', 433, WRC['RUG']),
-    'schellenberg': ('Schellenberg', 610, None),
+    'schellenberg': ('Schellenberg', 620, WRC['SCH']),
 }
 LEAD = ['VAD', 'balzers-oksaboda']
 GUE_SEC = (90, 240)

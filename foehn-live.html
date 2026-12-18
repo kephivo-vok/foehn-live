@@ -580,9 +580,12 @@ const WRC = {
   RUG: { name: 'Ruggell', ddm: 200, sec: [100, 280], uu: 55, dth: -2.8, ff: 3.3, fx: 6 },
   BAL: { name: 'Balzers Oksaboda', ddm: 120, sec: [50, 220], uu: 52, dth: -2.8, ff: 3.3, fx: 6 },
   TRI: { name: 'Triesen', ddm: 170, sec: [60, 260], uu: 50, dth: -2.8, ff: 3.3, fx: 6 },
-  SCA: { name: 'Schaan', ddm: 180, sec: [90, 260], uu: 52, dth: -2.8, ff: 3.3, fx: 6 }
+  SCA: { name: 'Schaan', ddm: 180, sec: [90, 260], uu: 52, dth: -2.8, ff: 3.3, fx: 6 },
+  // Schellenberg: Sektor 170–230° laut Wetterring; übrige Werte aus der Föhnlage vom 18.12.2026, 12–15 Uhr
+  // (Richtung im Median 191°, Feuchte 45–50 %, Δθ −0,4 bis +1,6 K, Mittelwind 3,7–6,4 m/s, Stundenböe 13,9–16 m/s)
+  SCH: { name: 'Schellenberg', ddm: 190, sec: [170, 230], uu: 55, dth: -2.0, ff: 3.3, fx: 6 }
 };
-const WRC_H = { VAD: 460, TRB: 1040, MAL: 1611, STE: 1295, MAU: 450, RUG: 433, BAL: 520, TRI: 530, SCA: 456 };
+const WRC_H = { VAD: 460, TRB: 1040, MAL: 1611, STE: 1295, MAU: 450, RUG: 433, BAL: 520, TRI: 530, SCA: 456, SCH: 620 };
 const WR = [
   // Höhen und Grenzwerte (wc) aus Grenzwerte_Stationen.xlsx des Wetterrings; altP: Höhe aus dem Luftdruck abgeleitet (±20 m).
   // prov: keine eigenen Grenzwerte, vorläufig die der genannten Station
@@ -596,7 +599,7 @@ const WR = [
   { abbr: 'mauren', name: 'Mauren', lat: 47.2180, lon: 9.5430, alt: 450, wc: WRC.MAU },
   { abbr: 'gamprin', name: 'Gamprin', lat: 47.2200, lon: 9.5090, alt: 470, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
   { abbr: 'ruggell', name: 'Ruggell', lat: 47.2380, lon: 9.5270, alt: 433, wc: WRC.RUG },
-  { abbr: 'schellenberg', name: 'Schellenberg', lat: 47.2310, lon: 9.5470, alt: 610, altP: true }
+  { abbr: 'schellenberg', name: 'Schellenberg', lat: 47.2310, lon: 9.5470, alt: 620, wc: WRC.SCH }
 ].map(w => ({ ...w, wr: true, approx: true, th: null, wc: w.wc ? { ...w.wc, h: w.alt } : null }));
 SMN.push(...WR);
 CFG.ft.valley.push(...WR.map(w => w.abbr));   // Niederschlag der Wetterring-Stationen zählt für das Rheintal

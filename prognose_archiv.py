@@ -36,7 +36,7 @@ STATIONEN = {
     'mauren': ('Mauren', 47.2180, 9.5430, 450),
     'gamprin': ('Gamprin', 47.2200, 9.5090, 470),
     'ruggell': ('Ruggell', 47.2380, 9.5270, 433),
-    'schellenberg': ('Schellenberg', 47.2310, 9.5470, 610),
+    'schellenberg': ('Schellenberg', 47.2310, 9.5470, 620),
 }
 SEKTOR = (120, 250)      # Südsektor (Wind aus …), wie CFG.prof.sector
 MIN_SPEED = 5.0          # m/s, wie CFG.prof.minSpeed
