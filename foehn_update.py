@@ -26,6 +26,7 @@ Aufruf
   python3 foehn_update.py --out ORDNER --nur smn  nur MeteoSchweiz
 """
 import argparse
+import json
 import math
 import calendar
 import concurrent.futures as cf
@@ -338,12 +339,94 @@ def pull_wr(out, base, chart_url=CHART_URL):
     return ok, len(todo)
 
 
+SMN_KEEP = 48 * 3600        # so lange hält die fortlaufende Reihe je Station
+SMN_NEED = 36 * 3600        # ab so vielen fehlenden Stunden in diesem Zeitraum wird nachgetragen
+
+
+def ogd_rows(text):
+    """MeteoSchweiz-CSV -> (Spaltenliste, {Zeit (Unix): {Spalte: Wert}})"""
+    lines = text.strip().splitlines()
+    if not lines:
+        return [], {}
+    head = [h.strip() for h in lines[0].split(';')]
+    if 'reference_timestamp' not in head:
+        return head, {}
+    it = head.index('reference_timestamp')
+    rows = {}
+    for line in lines[1:]:
+        c = line.split(';')
+        m = re.match(r'(\d+)\.(\d+)\.(\d+) (\d+):(\d+)', c[it] if len(c) > it else '')
+        if not m:
+            continue
+        t = calendar.timegm((int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), 0))
+        rows[t] = {h: (c[i] if i < len(c) else '') for i, h in enumerate(head)}
+    return head, rows
+
+
+def merge_smn(out, a, raw, base, now=None):
+    """MeteoSchweiz liefert in «t_now» nur die Werte seit Mitternacht UTC. Deshalb hier eine fortlaufende Reihe der
+    letzten 48 Stunden je Station führen (im Cache des Workflows unter wetterring-data/smn) und Lücken einmal täglich
+    aus der «t_recent»-Datei (1. Januar bis gestern) nachtragen. Die Seite liest diese längere Reihe."""
+    now = now or int(time.time())
+    store = os.path.join(out, 'wetterring-data', 'smn')
+    os.makedirs(store, exist_ok=True)
+    head, rows = ogd_rows(raw.decode('utf-8', 'replace'))
+    if not rows:
+        return raw, 0
+    try:
+        with open(os.path.join(store, a + '.csv'), encoding='utf-8') as f:
+            h0, old = ogd_rows(f.read())
+    except OSError:
+        h0, old = [], {}
+    cols = list(head) + [h for h in h0 if h not in head]
+    merged = {t: r for t, r in old.items() if t >= now - SMN_KEEP}
+    merged.update(rows)                                   # neueste Lieferung gilt
+    # Lücken in den letzten 36 Stunden (ohne die letzte Stunde, die MeteoSchweiz noch nachliefert)?
+    soll = range((now - SMN_NEED) // 600 * 600, (now - 3600) // 600 * 600, 600)
+    fehlt = sum(1 for t in soll if t not in merged)
+    nachgetragen = 0
+    zpfad = os.path.join(store, '_recent.json')
+    heute = time.strftime('%Y-%m-%d', time.gmtime(now))
+    if fehlt > 6:
+        try:
+            with open(zpfad) as f:
+                zustand = json.load(f)
+        except (OSError, ValueError):
+            zustand = {}
+        if zustand.get(a) != heute:                       # höchstens einmal pro Tag und Station
+            try:
+                st, rec = fetch(base.format(a=a).replace('_t_now.csv', '_t_recent.csv'), timeout=60, tries=2)
+                if st == 200:
+                    txt = rec.decode('utf-8', 'replace')
+                    kopf, rest = txt.split('\n', 1)
+                    tail = rest.strip().splitlines()[-400:]          # nur die letzten Tage auswerten
+                    hr, rrows = ogd_rows(kopf + '\n' + '\n'.join(tail))
+                    cols += [h for h in hr if h not in cols]
+                    for t, r in rrows.items():
+                        if t >= now - SMN_KEEP and t not in merged:
+                            merged[t] = r
+                            nachgetragen += 1
+            except Exception as e:
+                print(f'MeteoSchweiz {a.upper()}: Nachtrag aus t_recent nicht möglich: {e}')
+            zustand[a] = heute
+            write_atomic(zpfad, json.dumps(zustand).encode())
+    text = ';'.join(cols) + '\n' + ''.join(';'.join(merged[t].get(h, '') for h in cols) + '\n' for t in sorted(merged))
+    data = text.encode('utf-8')
+    write_atomic(os.path.join(store, a + '.csv'), data)
+    return data, nachgetragen
+
+
 def pull_smn_one(out, a, base):
     status, raw = fetch(base.format(a=a))
     if status != 200 or not raw.startswith(b'station_abbr'):
         raise RuntimeError(f'unerwartete Antwort (HTTP {status})')
-    write_atomic(os.path.join(out, 'smn-data', a, f'ogd-smn_{a}_t_now.csv'), raw)
-    return len(raw)
+    try:
+        data, nach = merge_smn(out, a, raw, base)
+    except Exception as e:                                # die Reihe darf den Abruf nie verhindern
+        print(f'MeteoSchweiz {a.upper()}: fortlaufende Reihe nicht möglich: {e}')
+        data, nach = raw, 0
+    write_atomic(os.path.join(out, 'smn-data', a, f'ogd-smn_{a}_t_now.csv'), data)
+    return len(data), nach
 
 
 def pull_smn(out, base):
@@ -353,9 +436,9 @@ def pull_smn(out, base):
         for fu in cf.as_completed(futs):
             a = futs[fu]
             try:
-                n = fu.result()
+                n, nach = fu.result()
                 ok += 1
-                print(f'MeteoSchweiz {a.upper()}: ok ({n // 1024} KB)')
+                print(f'MeteoSchweiz {a.upper()}: ok ({n // 1024} KB' + (f', {nach} Werte aus t_recent nachgetragen' if nach else '') + ')')
             except Exception as e:
                 print(f'MeteoSchweiz {a.upper()}: {e}')
     return ok, len(SMN_STATIONS)

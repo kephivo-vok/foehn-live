@@ -1104,6 +1104,25 @@ async function loadVerlauf(t0, t1) {
     VL_TAGE.set(d, p); await p;
   }));
 }
+// Lücken der MeteoSchweiz-Reihen (letzte 26 Stunden) aus dem gespeicherten Verlauf auffüllen,
+// z. B. wenn die fortlaufende Reihe auf dem Server einmal fehlt. Gibt die Zahl der ergänzten Werte zurück.
+function vlFill() {
+  const t0 = NOW() - 26 * 36e5; let n = 0;
+  const d = (v, f) => v == null ? null : v / f;
+  for (const m of SMN) {
+    if (m.wr) continue;
+    const s = smn.get(m.abbr), V = VL.get(m.abbr); if (!s || !V) continue;
+    const have = new Set(s.rows.map(r => r.t)), add = [];
+    for (const [t, e] of V) {
+      if (t <= t0 || have.has(t)) continue;
+      add.push({ t, DD: e[0], FF: d(e[1], 3.6), FX: d(e[2], 3.6), FI: e[3] >= 0 ? e[3] : null, R: d(e[4], 10), T: d(e[5], 10), P: d(e[6], 10), Q: d(e[7], 10), U: null, vl: true });
+    }
+    if (!add.length) continue;
+    s.rows = s.rows.concat(add).sort((a, b) => a.t - b.t); n += add.length;
+    if (s.th && gueH) s.fi = foehnIndex(s.rows, gueH, s.th);
+  }
+  return n;
+}
 // gespeicherter Wert einer Station zum Zeitpunkt t (höchstens 20 Minuten alt)
 function vlAt(sid, t) {
   const m = VL.get(sid); if (!m) return null;
@@ -2174,7 +2193,6 @@ if (window.parent !== window) {
 initMap();
 initSecZoom();
 initMapTime();
-mapVl().then(() => safe('Übersicht', renderHero));
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
@@ -2185,11 +2203,13 @@ mapVl().then(() => safe('Übersicht', renderHero));
   if (errs.length) showErr('Nicht alle Livedaten konnten geladen werden (' + errs.join('; ') + '). Die übrigen Daten werden angezeigt.');
   fillRoseSel();
   renderAll();
+  // gespeicherter Verlauf: Windbird-Spitzenböen und Lücken der MeteoSchweiz-Reihen
+  mapVl().then(() => { vlFill(); renderAll(); });
   if (st.size) { await loadHist(); renderAll(); }
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns()]); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns()]); vlFill(); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }

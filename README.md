@@ -74,3 +74,11 @@ Die Seite füllt damit Lücken im Zeitraffer und kann jeden aufgezeichneten Föh
 (MeteoSchweiz Vaduz, Wetterring, Modelllauf, Zeitraffer-Verlauf). Überfällige Abläufe startet er neu. Bleibt ein
 Problem bestehen, eröffnet er eine Meldung (Issue mit dem Etikett «waechter»); GitHub schickt dazu eine E-Mail.
 Sobald wieder alles läuft, schliesst er die Meldung. Fehlerhaften Code behebt der Wächter nicht.
+
+## Fortlaufende MeteoSchweiz-Reihe (Dezember 2026)
+
+Die «t_now»-Dateien von MeteoSchweiz enthalten nur die Werte seit Mitternacht UTC. `foehn_update.py` führt deshalb je
+Station eine fortlaufende Reihe der letzten 48 Stunden (Cache: `site/wetterring-data/smn/`) und trägt Lücken einmal
+täglich aus der «t_recent»-Datei nach. Die Seite liest diese längere Reihe, damit alle 24-Stunden-Anzeigen (Föhntyp,
+Druckdifferenz, Föhnstunden, Spitzenböe, Zeitraffer) vollständig sind. Zusätzlich speichert `verlauf.py` für jede
+Station Niederschlag, Temperatur und Druck; fehlen der Seite Werte, füllt sie diese aus dem gespeicherten Verlauf auf.

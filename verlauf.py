@@ -4,8 +4,11 @@ verlauf.py – kleiner, sparsamer Speicher der 10-Minuten-Werte aller Stationen 
 Je UTC-Tag eine Datei  JJJJ-MM-TT.json:
     {"tag": "2026-12-18", "t0": <Unix-Zeit 00:10 UTC>,
      "wb": {"w1732": ["Name", lat, lon], ...},          # Windbirds (Lage, damit sie auch offline zeichenbar sind)
-     "s":  {"VAD": [[dd, ff, fx, i] oder 0, ... 144 Einträge], ...}}
-    dd Windrichtung in Grad, ff Mittelwind und fx Böe in km/h (ganzzahlig), i Föhnindex 0/1/2, -1 = keine Einstufung.
+     "s":  {"VAD": [[dd, ff, fx, i, r, t, p, q] oder 0, ... 144 Einträge], ...}}
+    dd Windrichtung in Grad, ff Mittelwind und fx Böe in km/h (ganzzahlig), i Föhnindex 0/1/2, -1 = keine Einstufung,
+    r Niederschlag der 10 Minuten in 0,1 mm, t Temperatur in 0,1 °C, p Stationsdruck und q Druck auf Meereshöhe in 0,1 hPa
+    (fehlende Grössen: null; ältere Einträge haben nur die ersten vier Felder). Damit lassen sich Föhnindex,
+    Föhntyp (Kammwind, Niederschlag), Druckdifferenz Lugano–Zürich und Luftmasse auch später noch auswerten.
     Eintrag k gehört zum 10-Minuten-Intervall, das um t0 + k·600 s endet (wie MeteoSchweiz).
 
 Arbeitsordner (--arbeit, im Cache des Workflows): die laufenden Tage.
@@ -30,7 +33,7 @@ TEN = 600
 DAY = 86400
 RAND = 12 * 3600            # 12 Stunden vor und nach Föhn behalten
 SICHER = RAND + 3600        # erst ausdünnen, wenn auch verspätete MeteoSchweiz-Werte da sind
-EXTRA = ['SAE', 'PMA', 'VLS', 'SBE', 'GRO']   # Berg- und Südstationen ohne Föhnindex
+EXTRA = ['SAE', 'PMA', 'VLS', 'ILZ', 'DIS', 'AND', 'SBE', 'GRO']   # Berg-, Kamm- und Südstationen ohne Föhnindex
 BOX = dict(s=46.80, n=47.68, w=9.12, e=9.88)   # wie CFG.box in foehn-live.html
 OWM = 'https://api.openwindmap.org/v1'
 
@@ -115,18 +118,17 @@ def eintragen(S, data, idx, seit):
     """MeteoSchweiz und Wetterring aus den CSV-Dateien der Seite"""
     n = 0
     for sid, rows in data.items():
-        if sid in ('LUG', 'SMA', 'KLO'):
-            continue
         ix = idx.get(sid, {})
         for t, r in rows.items():
             if t < seit or t % TEN:
                 continue
             ff, fx, dd = r.get('FF'), r.get('FX'), r.get('DD')
-            if ff is None and fx is None:
+            z = lambda k: i0(r[k] * 10) if r.get(k) is not None else None
+            if ff is None and fx is None and r.get('Q') is None and r.get('R') is None:
                 continue
             i = ix.get(t)
             e = [i0(dd), i0(ff * 3.6) if ff is not None else None, i0(fx * 3.6) if fx is not None else None,
-                 -1 if i is None else int(i)]
+                 -1 if i is None else int(i), z('R'), z('T'), z('P'), z('Q')]
             S.setzen(sid, t, e)
             n += 1
     return n
