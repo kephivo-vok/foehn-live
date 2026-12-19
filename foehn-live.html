@@ -832,7 +832,8 @@ function foehnIndexWR(rows, gue, w) {
    Föhn, wenn die Böe (10 Minuten) über fxKmh liegt UND an der Referenzstation gleichzeitig Föhn oder Föhnmischluft gemessen wird.
    Eintrag entfernen, sobald die Windrichtung wieder stimmt. */
 const DD_DEFEKT = {
-  triesenberg: { ref: 'triesen-langgasse', refName: 'Triesen Langgasse', fxKmh: 30, seit: '18.12.2026' }
+  // Beispiel: triesenberg: { ref: 'triesen-langgasse', refName: 'Triesen Langgasse', fxKmh: 30, seit: '18.12.2026' }
+  // (Triesenberg 18.–19.12.2026, Windrichtung repariert)
 };
 function ersatzRegel() {
   for (const [id, e] of Object.entries(DD_DEFEKT)) {

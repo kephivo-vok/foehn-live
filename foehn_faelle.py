@@ -385,7 +385,7 @@ def save_json(path, obj):
 # Vorübergehend: Windrichtung defekt -> Föhn, wenn Böe (10 min) > fx_kmh und an der Referenzstation gleichzeitig Föhnindex >= 1.
 # Eintrag entfernen, sobald die Windrichtung wieder stimmt.
 DD_DEFEKT = {
-    'triesenberg': {'ref': 'triesen-langgasse', 'fx_kmh': 30},
+    # 'triesenberg': {'ref': 'triesen-langgasse', 'fx_kmh': 30},   # 18.–19.12.2026, Windrichtung repariert
 }
 
 
