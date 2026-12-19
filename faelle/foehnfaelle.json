@@ -31,7 +31,9 @@
     "stufe_max": 3,
     "stufe_zeit": "2026-12-18T07:00Z",
     "sturm_h": 8.8,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "triesen-langgasse",
@@ -45,7 +47,9 @@
     "stufe_max": 3,
     "stufe_zeit": "2026-12-18T12:30Z",
     "sturm_h": 0.5,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "balzers-maels",
@@ -59,21 +63,89 @@
     "stufe_max": 2,
     "stufe_zeit": "2026-12-18T06:00Z",
     "sturm_h": 0.0,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "VAD",
     "name": "Vaduz",
     "netz": "MeteoSchweiz",
     "foehn_h": 11.7,
-    "mischluft_h": 1.8,
+    "mischluft_h": 2.5,
     "boe_kmh": 74,
     "boe_zeit": "2026-12-18T14:30Z",
     "mittel_kmh": 43,
     "stufe_max": 2,
     "stufe_zeit": "2026-12-18T07:30Z",
     "sturm_h": 0.0,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
+   },
+   {
+    "id": "RAG",
+    "name": "Bad Ragaz",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 10.7,
+    "mischluft_h": 6.7,
+    "boe_kmh": 54,
+    "boe_zeit": "2026-12-18T14:00Z",
+    "mittel_kmh": 32,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T07:40Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
+   },
+   {
+    "id": "triesenberg",
+    "name": "Triesenberg",
+    "netz": "Wetterring",
+    "foehn_h": 9.0,
+    "mischluft_h": 0.0,
+    "boe_kmh": 64,
+    "boe_zeit": "2026-12-18T07:00Z",
+    "mittel_kmh": 17,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T10:10Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
+   },
+   {
+    "id": "schellenberg",
+    "name": "Schellenberg",
+    "netz": "Wetterring",
+    "foehn_h": 7.2,
+    "mischluft_h": 2.0,
+    "boe_kmh": 58,
+    "boe_zeit": "2026-12-18T10:50Z",
+    "mittel_kmh": 23,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T10:20Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
+   },
+   {
+    "id": "CHU",
+    "name": "Chur",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 6.8,
+    "mischluft_h": 10.5,
+    "boe_kmh": 51,
+    "boe_zeit": "2026-12-18T10:30Z",
+    "mittel_kmh": 30,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T09:40Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "mauren",
@@ -87,83 +159,15 @@
     "stufe_max": 2,
     "stufe_zeit": "2026-12-18T10:30Z",
     "sturm_h": 0.0,
-    "orkan_h": 0.0
-   },
-   {
-    "id": "CHU",
-    "name": "Chur",
-    "netz": "MeteoSchweiz",
-    "foehn_h": 6.7,
-    "mischluft_h": 3.2,
-    "boe_kmh": 51,
-    "boe_zeit": "2026-12-18T10:30Z",
-    "mittel_kmh": 30,
-    "stufe_max": 2,
-    "stufe_zeit": "2026-12-18T09:40Z",
-    "sturm_h": 0.0,
-    "orkan_h": 0.0
-   },
-   {
-    "id": "triesenberg",
-    "name": "Triesenberg",
-    "netz": "Wetterring",
-    "foehn_h": 6.3,
-    "mischluft_h": 1.5,
-    "boe_kmh": 64,
-    "boe_zeit": "2026-12-18T07:00Z",
-    "mittel_kmh": 17,
-    "stufe_max": 2,
-    "stufe_zeit": "2026-12-18T10:10Z",
-    "sturm_h": 0.0,
-    "orkan_h": 0.0
-   },
-   {
-    "id": "STG",
-    "name": "St. Gallen",
-    "netz": "MeteoSchweiz",
-    "foehn_h": 4.5,
-    "mischluft_h": 0.0,
-    "boe_kmh": 70,
-    "boe_zeit": "2026-12-18T09:00Z",
-    "mittel_kmh": 40,
-    "stufe_max": 2,
-    "stufe_zeit": "2026-12-18T06:00Z",
-    "sturm_h": 0.0,
-    "orkan_h": 0.0
-   },
-   {
-    "id": "schellenberg",
-    "name": "Schellenberg",
-    "netz": "Wetterring",
-    "foehn_h": 3.0,
-    "mischluft_h": 1.8,
-    "boe_kmh": 58,
-    "boe_zeit": "2026-12-18T10:50Z",
-    "mittel_kmh": 23,
-    "stufe_max": 2,
-    "stufe_zeit": "2026-12-18T10:20Z",
-    "sturm_h": 0.0,
-    "orkan_h": 0.0
-   },
-   {
-    "id": "RAG",
-    "name": "Bad Ragaz",
-    "netz": "MeteoSchweiz",
-    "foehn_h": 0.3,
-    "mischluft_h": 0.2,
-    "boe_kmh": 54,
-    "boe_zeit": "2026-12-18T14:00Z",
-    "mittel_kmh": 32,
-    "stufe_max": 2,
-    "stufe_zeit": "2026-12-18T07:40Z",
-    "sturm_h": 0.0,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "OBR",
     "name": "Oberriet / Kriessern",
     "netz": "MeteoSchweiz",
-    "foehn_h": 0.3,
+    "foehn_h": 5.7,
     "mischluft_h": 0.0,
     "boe_kmh": 48,
     "boe_zeit": "2026-12-18T11:00Z",
@@ -171,7 +175,25 @@
     "stufe_max": 2,
     "stufe_zeit": "2026-12-18T06:00Z",
     "sturm_h": 0.0,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
+   },
+   {
+    "id": "STG",
+    "name": "St. Gallen",
+    "netz": "MeteoSchweiz",
+    "foehn_h": 4.5,
+    "mischluft_h": 0.3,
+    "boe_kmh": 70,
+    "boe_zeit": "2026-12-18T09:00Z",
+    "mittel_kmh": 40,
+    "stufe_max": 2,
+    "stufe_zeit": "2026-12-18T06:00Z",
+    "sturm_h": 0.0,
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "ARH",
@@ -185,7 +207,9 @@
     "stufe_max": 0,
     "stufe_zeit": "2026-12-18T06:00Z",
     "sturm_h": 0.0,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    },
    {
     "id": "GUT",
@@ -199,7 +223,9 @@
     "stufe_max": 0,
     "stufe_zeit": "2026-12-18T06:00Z",
     "sturm_h": 0.0,
-    "orkan_h": 0.0
+    "orkan_h": 0.0,
+    "foehnorkan_h": 0.0,
+    "extrem_h": 0.0
    }
   ]
  },
