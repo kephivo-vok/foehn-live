@@ -169,7 +169,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <div id="vlBox"><svg id="vlSvg" role="img" aria-label="Föhnverlauf: Mittelwind und Böen der Stationen"></svg></div>
   <div class="vlLeg" id="vlLeg"></div>
   <details id="vlSt"><summary>Stationen auswählen</summary><div id="vlStList"></div></details>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h, Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 135 km/h (ein weiterer 10-Minuten-Wert über der Schwelle innerhalb von 60 Minuten, an derselben oder einer anderen Station). Wetterring-Stationen reichen 36 Stunden zurück, Windbirds 24 Stunden.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h, Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 135 km/h (ein weiterer 10-Minuten-Wert über der Schwelle innerhalb von 60 Minuten, an derselben oder einer anderen Station). Neuere Werte kommen direkt von den Stationen; ältere (Wetterring über 36 Stunden, Windbirds über 24 Stunden) und Lücken aus dem gespeicherten Verlauf der Seite. Dieser behält Zeiten ohne Föhn nur bis 12 Stunden vor und nach Föhn; was länger ruhig war, erscheint dort als «keine Daten».</p></div></details>
  </div>
 </section>
 
@@ -2345,6 +2345,7 @@ function safe(name, f) {
   catch (e) { console.error(name, e); RENDER_ERR.set(name, e.message || String(e)); }
 }
 /* ===================== Föhnverlauf der Stationen ===================== */
+let vlAb = null;   // ab hier ist der gespeicherte Verlauf angefordert
 const VLV = { mode: 'band', v: 'cat', h: 24, sel: null, off: new Set() };
 try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: z.h || 24 }); if (z.sel) { VLV.sel = new Set(z.sel); VLV.custom = true; } } } catch (e) {}
 const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, sel: VLV.custom && VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
@@ -2371,13 +2372,16 @@ function vlSeries(t0, t1) {
   const out = [], slot = t => Math.ceil(t / TEN) * TEN;
   for (const m of SMN) {
     if (!m.wr && (m.aux || m.mountain || m.nomap)) continue;
-    const s = smn.get(m.abbr); if (!s || !s.rows.length) continue;
-    const fi = new Map((s.fi || []).map(r => [r.t, r.idx])), d = new Map();
-    for (const r of s.rows) {
+    const s = smn.get(m.abbr), V = VL.get(m.abbr); if ((!s || !s.rows.length) && !V) continue;
+    const fi = new Map(((s && s.fi) || []).map(r => [r.t, r.idx])), d = new Map();
+    for (const r of (s && s.rows) || []) {
       if (r.t <= t0 || r.t > t1 || (r.FF == null && r.FX == null)) continue;
       const i = r.FI != null ? r.FI : fi.get(r.t) ?? null, fx = r.FX != null ? r.FX * 3.6 : null;
       d.set(r.t, { ff: r.FF != null ? r.FF * 3.6 : null, fx, c: vlCat(i, fx ?? 0, r.t, m.abbr) });
     }
+    // ältere Termine (Wetterring-Reihe reicht nur 36 h zurück) und Lücken aus dem gespeicherten Verlauf
+    if (V) for (const [t, e] of V) if (t > t0 && t <= t1 && !d.has(t) && (e[1] != null || e[2] != null))
+      d.set(t, { ff: e[1], fx: e[2], c: vlCat(e[3] != null && e[3] >= 0 ? e[3] : null, e[2] ?? 0, t, m.abbr) });
     if (d.size) out.push({ id: m.abbr, name: m.name, net: m.wr ? 'Wetterring' : 'MeteoSchweiz', lat: m.lat, d, idx: true });
   }
   for (const s of st.values()) {
@@ -2405,6 +2409,8 @@ function vlStations(all) {
 function renderVerlauf() {
   const svg = $('#vlSvg'); if (!svg) return;
   const t1 = Math.floor(NOW() / TEN) * TEN, t0 = t1 - VLV.h * 36e5, n = VLV.h * 6;
+  // gespeicherten Verlauf für den ganzen gewählten Zeitraum laden (Windbird-Archiv 24 h, Wetterring-Reihe 36 h)
+  if (vlAb == null || t0 < vlAb) { vlAb = t0; loadVerlauf(t0, t1).then(() => safe('Föhnverlauf', renderVerlauf)); }
   const all = vlSeries(t0, t1); vlStations(all);
   let S = all.filter(x => VLV.sel.has(x.id));
   $$('#vlMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === VLV.mode)));
