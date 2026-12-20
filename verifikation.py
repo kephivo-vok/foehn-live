@@ -11,6 +11,11 @@ Der Modellwert zur vollen Stunde T wird mit der gemessenen Stunde (T−1 h, T] v
 1) Stunden: Treffer, Fehlalarme, verpasste Föhnstunden je Station und Vorlaufzeit (1–6, 7–12, 13–24, 25–33 h).
 2) Föhnbeginn und Föhnende: Für jede gemessene Föhnphase (mind. 2 h, Lücken bis 1 h überbrückt) der letzte Lauf,
    der mindestens 3 Stunden vorher gerechnet wurde. Abweichung = Modell minus Messung (positiv: Modell zu spät).
+   Gemessen auf 10 Minuten genau aus dem gespeicherten Verlauf (faelle/verlauf und Arbeitsordner), sonst stündlich.
+3) Beurteilung je Föhnphase: Übereinstimmung von gemessener und vorhergesagter Föhnzeit auf 10 Minuten genau,
+   aus dem letzten Lauf mindestens 3 Stunden vor Föhnbeginn, im Fenster 12 h vor Beginn bis 12 h nach Ende:
+   gemeinsame Föhnzeit / (gemeinsame + nur gemessene + nur vorhergesagte Föhnzeit).
+   100 % nur, wenn Beginn und Ende auf 10 Minuten genau stimmen; jede Abweichung und jeder Fehlalarm im Fenster zählt.
 
 Nur Python-Standardbibliothek. Aufruf:
   python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json
@@ -61,6 +66,85 @@ def messung(archiv_dir):
                         continue
                     d[t0 + h * H] = int(f) >= 3
     return out, namen
+
+
+TEN = 600
+
+
+def verlauf10(ordner_liste):
+    """-> {station: {intervallbeginn_unix: True (Föhn, Index 2) / False}} aus den Tagesdateien des Verlaufs"""
+    out = {}
+    for ordner in ordner_liste:                     # später genannte Ordner sind neuer und überschreiben
+        for p in sorted(glob.glob(os.path.join(ordner, '????-??-??.json'))):
+            d = lade_json(p, {})
+            t0 = d.get('t0')
+            if not t0:
+                continue
+            for sid, a in (d.get('s') or {}).items():
+                m = out.setdefault(sid, {})
+                for k, e in enumerate(a):
+                    if e and len(e) > 3 and e[3] is not None and e[3] >= 0:
+                        m[t0 + k * TEN - TEN] = e[3] >= 2
+    return out
+
+
+def phasen10(serie, jetzt):
+    """Gemessene Föhnphasen auf 10 Minuten: [(beginn, ende, abgeschlossen)], Lücken bis 1 h überbrückt, mind. 2 h"""
+    zeiten = sorted(t for t, on in serie.items() if on)
+    roh, start, last, n = [], None, None, 0
+    for t in zeiten:
+        if start is not None and t - last <= H + TEN:
+            last, n = t, n + 1
+            continue
+        if start is not None:
+            roh.append((start, last + TEN, n))
+        start, last, n = t, t, 1
+    if start is not None:
+        roh.append((start, last + TEN, n))
+    res = []
+    for b, e, n in roh:
+        if e - b < 2 * H or n < 6:
+            continue
+        nach = [serie.get(e + k * TEN) for k in range(7)]
+        res.append((b, e, all(x is False for x in nach) or jetzt - e > 6 * H))
+    return res
+
+
+def modell10(pred):
+    """Stundenwerte eines Laufs -> Föhnblöcke [(beginn, ende)] (Lücken bis 1 h überbrückt) und abgedeckter Zeitraum"""
+    gueltig = sorted(t for t, v in pred.items() if v is not None)
+    return bloecke(pred), (gueltig[0], gueltig[-1] + H) if gueltig else (None, None)
+
+
+def beurteilung(serie, b, e, pred, ref, andere):
+    """Übereinstimmung einer Föhnphase mit einem Lauf (10-Minuten-Raster), dazu Beginn und Ende laut Modell"""
+    bl, (h0, h1) = modell10(pred)
+    w0, w1 = max(b - FENSTER, ref, h0 or 0), min(e + FENSTER, h1 or 0)
+    if w1 <= w0 or h1 < e:                       # Lauf reicht nicht bis zum Ende der Phase
+        return None
+    gem = nur_m = nur_p = 0
+    for t in range(w0 - w0 % TEN, w1, TEN):
+        if any(a0 <= t < a1 for a0, a1 in andere):   # andere gemessene Föhnphase: nicht werten
+            continue
+        m = b <= t < e
+        if not m and serie.get(t) is None:       # ausserhalb der Phase ohne Messung: nicht werten
+            continue
+        p = any(x0 <= t < x1 for x0, x1 in bl)
+        if m and p:
+            gem += 1
+        elif m:
+            nur_m += 1
+        elif p:
+            nur_p += 1
+    tot = gem + nur_m + nur_p
+    if not tot:
+        return None
+    nah = [x for x in bl if x[1] > w0 and x[0] < w1]
+    r = {'gemessen': [iso(b), iso(e)], 'lauf': iso(ref), 'vorlauf_h': round((b - ref) / H, 1),
+         'pct': round(100 * gem / tot), 'gemeinsam_min': gem * 10, 'nur_gemessen_min': nur_m * 10, 'nur_modell_min': nur_p * 10}
+    if nah:
+        r['modell'] = [iso(max(w0, min(x[0] for x in nah))), iso(min(w1, max(x[1] for x in nah)))]
+    return r
 
 
 def prognosen(prog_dir):
@@ -128,7 +212,7 @@ def letzter_lauf(laeufe, bis, sid):
     return None, None
 
 
-def auswerten(laeufe, mess, namen, jetzt):
+def auswerten(laeufe, mess, namen, jetzt, m10=None):
     res = {}
     for sid in sorted(set(mess) | {s for _, st in laeufe for s in st}):
         serie = mess.get(sid, {})
@@ -144,15 +228,17 @@ def auswerten(laeufe, mess, namen, jetzt):
                         c = stunden['%d-%d' % (a, b)]
                         c[0 if p and m else 1 if p else 2 if m else 3] += 1
                         break
-        beginn, ende = [], []
-        for b, e, fertig in phasen(serie, jetzt):
+        beginn, ende, urteil = [], [], []
+        s10 = (m10 or {}).get(sid)
+        ph = phasen10(s10, jetzt) if s10 else phasen(serie, jetzt)
+        for b, e, fertig in ph:
             ref, pred = letzter_lauf(laeufe, b - VORLAUF_MIN, sid)
             if ref is not None and max(pred) >= b:                 # Lauf deckt den Beginn ab
-                kand = [t for t, on in sorted(pred.items()) if on and t > ref and abs(t - b) <= FENSTER]
+                kand = [t for t, on in sorted(pred.items()) if on and t >= ref and abs(t - b) <= FENSTER]
                 ev = {'gemessen': iso(b), 'lauf': iso(ref), 'vorlauf_h': round((b - ref) / H, 1)}
                 if kand:
                     ev['modell'] = iso(kand[0])
-                    ev['abw_h'] = round((kand[0] - b) / H, 1)
+                    ev['abw_h'] = round((kand[0] - b) / H, 2)
                 else:
                     ev['verpasst'] = True
                 beginn.append(ev)
@@ -164,12 +250,20 @@ def auswerten(laeufe, mess, namen, jetzt):
                     if bl:
                         pe = max(x[1] for x in bl)
                         ev['modell'] = iso(pe)
-                        ev['abw_h'] = round((pe - e) / H, 1)
+                        ev['abw_h'] = round((pe - e) / H, 2)
                     else:
                         ev['verpasst'] = True
                     ende.append(ev)
+                # Beurteilung: Lauf vor dem Föhnbeginn, Beginn und Ende auf 10 Minuten genau
+                ref, pred = letzter_lauf(laeufe, b - VORLAUF_MIN, sid)
+                if ref is not None and s10:
+                    andere = [(b2, e2) for b2, e2, _ in ph if (b2, e2) != (b, e)]
+                    u = beurteilung(s10, b, e, pred, ref, andere)
+                    if u:
+                        urteil.append(u)
         if any(sum(v) for v in stunden.values()) or beginn or ende:
-            res[sid] = {'name': namen.get(sid, sid), 'stunden': stunden, 'beginn': beginn[-60:], 'ende': ende[-60:]}
+            res[sid] = {'name': namen.get(sid, sid), 'stunden': stunden, 'beginn': beginn[-60:], 'ende': ende[-60:],
+                        'beurteilung': urteil[-60:], 'raster_min': 10 if s10 else 60}
     return res
 
 
@@ -178,17 +272,21 @@ def main():
     ap.add_argument('--prognosen', default='faelle/prognosen')
     ap.add_argument('--archiv', default='faelle/archiv')
     ap.add_argument('--out', default='site/verifikation.json')
+    ap.add_argument('--verlauf', action='append', default=None,
+                    help='Ordner mit 10-Minuten-Verlauf (mehrfach möglich; Standard: faelle/verlauf und site/wetterring-data/verlauf)')
     a = ap.parse_args()
     laeufe = prognosen(a.prognosen)
     mess, namen = messung(a.archiv)
+    m10 = verlauf10(a.verlauf or ['faelle/verlauf', 'site/wetterring-data/verlauf'])
     jetzt = int(time.time())
     out = {
         'stand': iso(jetzt),
         'laeufe': len(laeufe),
         'erster_lauf': iso(laeufe[0][0]) if laeufe else None,
         'regeln': {'gemessen': 'mind. 30 min Föhn (Index 2) in der Stunde', 'modell': 'Föhn bis zum Boden (Kategorie 2 oder 3)',
-                   'vorlauf_min_h': VORLAUF_MIN // H, 'fenster_h': FENSTER // H},
-        'stationen': auswerten(laeufe, mess, namen, jetzt) if laeufe else {},
+                   'vorlauf_min_h': VORLAUF_MIN // H, 'fenster_h': FENSTER // H,
+                   'beurteilung': 'gemeinsame Föhnzeit / (gemeinsame + nur gemessene + nur vorhergesagte), 10-Minuten-Raster'},
+        'stationen': auswerten(laeufe, mess, namen, jetzt, m10) if laeufe else {},
     }
     d = os.path.dirname(a.out)
     if d:
