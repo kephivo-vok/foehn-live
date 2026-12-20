@@ -21,7 +21,7 @@ jobs:
       - run: python3 foehn_update.py --out site --nur smn || true
       - name: In Zweig testdaten schreiben
         run: |
-          mkdir -p /tmp/snap && cp -r site/smn-data /tmp/snap/ && mkdir -p /tmp/snap/wetterring-data && cp site/wetterring-data/*.csv /tmp/snap/wetterring-data/ && cp site/wetterring-data/_fall.json /tmp/snap/wetterring-data/ 2>/dev/null || true
+          mkdir -p /tmp/snap && cp -r site/smn-data /tmp/snap/ && mkdir -p /tmp/snap/wetterring-data && cp site/wetterring-data/*.csv /tmp/snap/wetterring-data/ && cp site/wetterring-data/_fall.json /tmp/snap/wetterring-data/ 2>/dev/null; cp -r site/wetterring-data/verlauf /tmp/snap/wetterring-data/ 2>/dev/null; ls -la site/wetterring-data > /tmp/snap/inhalt.txt; true
           cd /tmp/snap && git init -q -b testdaten && git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Schnappschuss $(date -u +%FT%TZ)"
           git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" testdaten
