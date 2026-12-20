@@ -11,11 +11,14 @@ Der Modellwert zur vollen Stunde T wird mit der gemessenen Stunde (T−1 h, T] v
 1) Stunden: Treffer, Fehlalarme, verpasste Föhnstunden je Station und Vorlaufzeit (1–6, 7–12, 13–24, 25–33 h).
 2) Föhnbeginn und Föhnende: Für jede gemessene Föhnphase (mind. 2 h, Lücken bis 1 h überbrückt) der letzte Lauf,
    der mindestens 3 Stunden vorher gerechnet wurde. Abweichung = Modell minus Messung (positiv: Modell zu spät).
-   Gemessen auf 10 Minuten genau aus dem gespeicherten Verlauf (faelle/verlauf und Arbeitsordner), sonst stündlich.
-3) Beurteilung je Föhnphase: Übereinstimmung von gemessener und vorhergesagter Föhnzeit auf 10 Minuten genau,
+   Gemessene Föhnphasen aus dem 10-Minuten-Verlauf (faelle/verlauf und Arbeitsordner), sonst stündlich.
+   Weil das Modell nur Stundenwerte liefert, werden Beginn (Zeit der ersten Föhnmessung) und Ende (Zeit der
+   letzten Föhnmessung) auf die Stunde gerundet: xx:10, xx:20, xx:30 zur vorhergehenden vollen Stunde,
+   xx:40, xx:50 zur nächsten, xx:00 bleibt.
+3) Beurteilung je Föhnphase: Übereinstimmung von gemessener (gerundeter) und vorhergesagter Föhnzeit in Stunden,
    aus dem letzten Lauf mindestens 3 Stunden vor Föhnbeginn, im Fenster 12 h vor Beginn bis 12 h nach Ende:
-   gemeinsame Föhnzeit / (gemeinsame + nur gemessene + nur vorhergesagte Föhnzeit).
-   100 % nur, wenn Beginn und Ende auf 10 Minuten genau stimmen; jede Abweichung und jeder Fehlalarm im Fenster zählt.
+   gemeinsame Föhnstunden / (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden).
+   100 % nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Abweichung und jeder Fehlalarm im Fenster zählt.
 
 Nur Python-Standardbibliothek. Aufruf:
   python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json
@@ -116,18 +119,29 @@ def modell10(pred):
     return bloecke(pred), (gueltig[0], gueltig[-1] + H) if gueltig else (None, None)
 
 
+def runde(ts):
+    """Messzeit auf die Stunde: xx:10–xx:30 zur vorhergehenden, xx:40–xx:50 zur nächsten, xx:00 bleibt"""
+    m = ts % H
+    return ts if m == 0 else ts - m if m <= 1800 else ts - m + H
+
+
+def stundenphase(b, e):
+    """10-Minuten-Phase [b, e) (b = Beginn des ersten Föhnintervalls, e = Zeit der letzten Föhnmessung) -> Stunden"""
+    return runde(b + TEN), runde(e)
+
+
 def beurteilung(serie, b, e, pred, ref, andere):
-    """Übereinstimmung einer Föhnphase mit einem Lauf (10-Minuten-Raster), dazu Beginn und Ende laut Modell"""
+    """Übereinstimmung einer Föhnphase (auf Stunden gerundet) mit einem Lauf (Stundenraster)"""
     bl, (h0, h1) = modell10(pred)
     w0, w1 = max(b - FENSTER, ref, h0 or 0), min(e + FENSTER, h1 or 0)
     if w1 <= w0 or h1 < e:                       # Lauf reicht nicht bis zum Ende der Phase
         return None
     gem = nur_m = nur_p = 0
-    for t in range(w0 - w0 % TEN, w1, TEN):
+    for t in range(w0 - w0 % H, w1, H):
         if any(a0 <= t < a1 for a0, a1 in andere):   # andere gemessene Föhnphase: nicht werten
             continue
         m = b <= t < e
-        if not m and serie.get(t) is None:       # ausserhalb der Phase ohne Messung: nicht werten
+        if not m and all(serie.get(t + k * TEN) is None for k in range(6)):   # Stunde ohne Messung: nicht werten
             continue
         p = any(x0 <= t < x1 for x0, x1 in bl)
         if m and p:
@@ -141,7 +155,7 @@ def beurteilung(serie, b, e, pred, ref, andere):
         return None
     nah = [x for x in bl if x[1] > w0 and x[0] < w1]
     r = {'gemessen': [iso(b), iso(e)], 'lauf': iso(ref), 'vorlauf_h': round((b - ref) / H, 1),
-         'pct': round(100 * gem / tot), 'gemeinsam_min': gem * 10, 'nur_gemessen_min': nur_m * 10, 'nur_modell_min': nur_p * 10}
+         'pct': round(100 * gem / tot), 'gemeinsam_h': gem, 'nur_gemessen_h': nur_m, 'nur_modell_h': nur_p}
     if nah:
         r['modell'] = [iso(max(w0, min(x[0] for x in nah))), iso(min(w1, max(x[1] for x in nah)))]
     return r
@@ -230,12 +244,18 @@ def auswerten(laeufe, mess, namen, jetzt, m10=None):
                         break
         beginn, ende, urteil = [], [], []
         s10 = (m10 or {}).get(sid)
-        ph = phasen10(s10, jetzt) if s10 else phasen(serie, jetzt)
-        for b, e, fertig in ph:
+        if s10:   # gemessene Phasen auf 10 Minuten, Beginn und Ende auf die Stunde gerundet (Modell: Stundenwerte)
+            ph = [(*stundenphase(b, e), f, b + TEN, e) for b, e, f in phasen10(s10, jetzt)]
+            ph = [x for x in ph if x[1] > x[0]]
+        else:
+            ph = [(b, e, f, None, None) for b, e, f in phasen(serie, jetzt)]
+        for b, e, fertig, b10, e10 in ph:
             ref, pred = letzter_lauf(laeufe, b - VORLAUF_MIN, sid)
             if ref is not None and max(pred) >= b:                 # Lauf deckt den Beginn ab
                 kand = [t for t, on in sorted(pred.items()) if on and t >= ref and abs(t - b) <= FENSTER]
                 ev = {'gemessen': iso(b), 'lauf': iso(ref), 'vorlauf_h': round((b - ref) / H, 1)}
+                if b10:
+                    ev['messung'] = iso(b10)
                 if kand:
                     ev['modell'] = iso(kand[0])
                     ev['abw_h'] = round((kand[0] - b) / H, 2)
@@ -247,6 +267,8 @@ def auswerten(laeufe, mess, namen, jetzt, m10=None):
                 if ref is not None and max(pred) >= e:
                     bl = [x for x in bloecke(pred) if x[1] > b and x[0] < e + FENSTER]
                     ev = {'gemessen': iso(e), 'lauf': iso(ref), 'vorlauf_h': round((e - ref) / H, 1)}
+                    if e10:
+                        ev['messung'] = iso(e10)
                     if bl:
                         pe = max(x[1] for x in bl)
                         ev['modell'] = iso(pe)
@@ -257,13 +279,14 @@ def auswerten(laeufe, mess, namen, jetzt, m10=None):
                 # Beurteilung: Lauf vor dem Föhnbeginn, Beginn und Ende auf 10 Minuten genau
                 ref, pred = letzter_lauf(laeufe, b - VORLAUF_MIN, sid)
                 if ref is not None and s10:
-                    andere = [(b2, e2) for b2, e2, _ in ph if (b2, e2) != (b, e)]
+                    andere = [(x[0], x[1]) for x in ph if (x[0], x[1]) != (b, e)]
                     u = beurteilung(s10, b, e, pred, ref, andere)
                     if u:
+                        u['messung'] = [iso(b10), iso(e10)]
                         urteil.append(u)
         if any(sum(v) for v in stunden.values()) or beginn or ende:
             res[sid] = {'name': namen.get(sid, sid), 'stunden': stunden, 'beginn': beginn[-60:], 'ende': ende[-60:],
-                        'beurteilung': urteil[-60:], 'raster_min': 10 if s10 else 60}
+                        'beurteilung': urteil[-60:]}
     return res
 
 
@@ -285,7 +308,7 @@ def main():
         'erster_lauf': iso(laeufe[0][0]) if laeufe else None,
         'regeln': {'gemessen': 'mind. 30 min Föhn (Index 2) in der Stunde', 'modell': 'Föhn bis zum Boden (Kategorie 2 oder 3)',
                    'vorlauf_min_h': VORLAUF_MIN // H, 'fenster_h': FENSTER // H,
-                   'beurteilung': 'gemeinsame Föhnzeit / (gemeinsame + nur gemessene + nur vorhergesagte), 10-Minuten-Raster'},
+                   'beurteilung': 'gemeinsame Föhnstunden / (gemeinsame + nur gemessene + nur vorhergesagte); Messbeginn/-ende gerundet: xx:10–30 abrunden, xx:40–50 aufrunden'},
         'stationen': auswerten(laeufe, mess, namen, jetzt, m10) if laeufe else {},
     }
     d = os.path.dirname(a.out)
