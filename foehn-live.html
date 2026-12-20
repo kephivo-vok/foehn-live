@@ -558,7 +558,7 @@ const CFG = {
   // Minutenwerte des Wetterrings über die Cloudflare-Weiterleitung (cloudflare-worker.js); leer = aus
   wrLiveUrl: 'https://foehn-live.kephivo.workers.dev', wrLiveEvery: 60e3,
   // Druckdifferenz Lugano – Zürich (QFF), Stufengrenzen in hPa (ab 4 hPa Föhn möglich; darüber Richtwerte)
-  dp: { steps: [2, 4, 8, 12] },
+  dp: { steps: [0, 4, 8, 12] },   // unter 0: kein Südüberdruck, 0–4: schwacher Antrieb
   // Luftmasse über die potenzielle Temperatur θ (Richtwerte in K):
   // Δθ = θ Talboden − θ Kammhöhe. Ab mixed: gut durchmischte Föhnluft; unter pool: Kaltluftsee
   theta: { mixed: -1, pool: -6, poolLayer: 800 },
@@ -1424,7 +1424,7 @@ function renderDruck() {
   $('#dpNow').innerHTML = now ? `<span style="color:${now.c >= 3 ? DPC[now.c].c : 'inherit'}">${now.v > 0 ? '+' : ''}${f1(now.v)} hPa</span>` : '–';
   $('#dpNowL').textContent = now ? `${DPC[now.c].t} · Stand ${hm(now.t)} Uhr` : 'Keine aktuellen Druckwerte';
   const S = CFG.dp.steps;
-  $('#dpLeg').innerHTML = DPC.map((c, i) => `<span><i style="background:${c.c}"></i>${i === 0 ? `unter ${S[0]} hPa` : i < DPC.length - 1 ? `${S[i - 1]} bis ${S[i]} hPa` : `ab ${S[S.length - 1]} hPa`}: ${c.t}</span>`).join('');
+  $('#dpLeg').innerHTML = DPC.map((c, i) => `<span><i style="background:${c.c}"></i>${i === 0 ? (S[0] === 0 ? 'negativ' : `unter ${S[0]} hPa`) : i < DPC.length - 1 ? `${S[i - 1]} bis ${S[i]} hPa` : `ab ${S[S.length - 1]} hPa`}: ${c.t}</span>`).join('');
   const svg = $('#dpSvg'), W = svg.clientWidth || 800, H = 260, pl = 40, pr = 8, pt = 10, pb = 24;
   const all = [...obs, ...mod]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (!all.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mut)" font-size="14">Keine Daten</text>`; return; }
