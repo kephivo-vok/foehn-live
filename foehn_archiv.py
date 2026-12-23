@@ -8,6 +8,8 @@
      '-' = keine Daten.  g = höchste Böe des Tages in km/h.
    Föhnstunden = Summe(f) / 6, gleich wie «Föhnstunden letzte 24 h» auf der Seite.
 
+   Daten vor dem Start der Seite (foehn_faelle.START, 18.12.2026 00:00 Uhr Ortszeit) werden nie eingetragen.
+
 2) Rückwirkend (--rueckwirkend): MeteoSchweiz-Stationen ab 1. Januar des laufenden Jahres aus den
    «recent»-Dateien von MeteoSchweiz (offizieller Föhnindex, sonst eigene Berechnung nach Dürr 2008).
    Läuft nur einmal pro Jahr (Vermerk im Archiv).
@@ -87,6 +89,8 @@ def eintragen(archive, sid, std, nur_besser=True):
     for (tag, h), (n, f, m, g) in std.items():
         arch = archive.get(tag[:4])
         if arch is None:
+            continue
+        if calendar.timegm(time.strptime(tag, '%Y-%m-%d')) + h * H < ff.START:   # vor dem Start der Seite: nichts eintragen
             continue
         st = arch['tage'].setdefault(tag, {}).setdefault(sid, _leer())
         alt = st['n'][h]

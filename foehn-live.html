@@ -357,7 +357,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <section id="faelle">
  <div class="wrap">
   <h2>Aufgezeichnete Föhnfälle</h2>
-  <p class="lead">Seit dem 17. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
+  <p class="lead">Seit dem 18. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
   <div id="faelleBox"><p class="note">Lade …</p></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p><p class="note">Höchste Stufe: die stärkste Einstufung, die eine Station im Fall erreicht hat. Föhnsturm bzw. orkanartiger Föhn gilt für jeden 10-Minuten-Wert mit Föhn oder Föhnmischluft und einer Böe über 75 bzw. 100 km/h. Föhnorkan bzw. extremer Föhnorkan gilt bei Böen über 120 bzw. 135 km/h, wenn innerhalb von 60 Minuten mindestens ein weiterer 10-Minuten-Wert über derselben Schwelle auftritt (an derselben oder einer anderen Station); eine einzelne Böe bleibt «orkanartiger Föhn». Die Stundenzahl zählt diese Werte zusammen.</p></div></details>
  </div>
@@ -373,7 +373,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
   <h3 class="statH">Vaduz: Föhnstunden je Monat</h3>
   <svg id="statSvg" role="img" aria-label="Föhnstunden in Vaduz je Monat im Vergleich zum langjährigen Mittel"></svg>
   <p class="note" id="statNote"></p>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz-Stationen seit dem 1. Januar (offizieller Föhnindex), Wetterring-Stationen seit Beginn der Aufzeichnung am 17. Dezember 2026. Föhnstunden zählen den Föhn (Index 2), Föhnmischluft (Index 1) steht separat. Ein Föhntag hat mindestens eine Stunde Föhn.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Alle Stationen seit dem Start der Seite am 18. Dezember 2026, 00:00 Uhr (MeteoSchweiz mit offiziellem Föhnindex). «Daten» ist der Anteil gültiger 10-Minuten-Werte im gewählten Zeitraum ab diesem Start bis jetzt. Föhnstunden zählen den Föhn (Index 2), Föhnmischluft (Index 1) steht separat. Ein Föhntag hat mindestens eine Stunde Föhn.</p></div></details>
  </div>
 </section>
 
@@ -541,6 +541,7 @@ addEventListener('unhandledrejection', e => { const m = document.getElementById(
 {
 /* ===================== Einstellungen ===================== */
 const CFG = {
+  start: '2026-12-17T23:00Z',   // Start der Seite: 18.12.2026, 00:00 Uhr Ortszeit (keine Daten davor)
   owm: 'https://api.openwindmap.org/v1',
   smnBase: 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/',
   smnLocal: 'smn-data/',                              // Kopien der MeteoSchweiz-Dateien auf dem eigenen Server (von foehn_update.py)
@@ -2282,11 +2283,14 @@ function renderStat() {
   const endM = v.length === 4 ? v + '-12-31' : new Date(Date.UTC(+v.slice(0, 4), +v.slice(5), 0)).toISOString().slice(0, 10);
   const to = endM < today ? endM : today;
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+  // Datenanteil: mögliche 10-Minuten-Werte ab Start der Seite (bzw. Zeitraumbeginn) bis jetzt (bzw. Zeitraumende)
+  const tA = Math.max(Date.parse(from + 'T00:00Z'), Date.parse(CFG.start)), tB = Math.min(Date.parse(to + 'T00:00Z') + 864e5, NOW());
+  const slots = Math.max(1, (tB - tA) / TEN);
   const agg = statAgg(from, to), latOf = id => { const m = SMN.find(x => x.abbr === id); return m ? m.lat : 0; };
   const rows = Object.entries(agg).filter(([, r]) => r.n > 0).sort((a, b) => latOf(b[0]) - latOf(a[0]));
   const h = x => (x / 6).toFixed(1).replace('.', ',');
   body.innerHTML = rows.map(([id, r]) => {
-    const m = SMN.find(x => x.abbr === id), cov = Math.min(1, r.n / (days * 144));
+    const m = SMN.find(x => x.abbr === id), cov = Math.min(1, r.n / slots);
     return `<tr><td>${esc(STAT.stationen[id] || (m && m.name) || id)}</td><td>${m && m.wr ? 'Wetterring' : 'MeteoSchweiz'}</td><td class="n"><b>${h(r.f)}</b></td><td class="n">${h(r.m)}</td><td class="n">${r.fdays}</td>` +
       `<td class="n">${r.g != null ? `${r.g} km/h <small>${new Date(r.gTag + 'T12:00Z').toLocaleDateString('de-CH', { day: 'numeric', month: 'short' })}</small>` : '–'}</td><td class="n"${cov < .9 ? ' style="color:var(--mut)"' : ''}>${Math.round(cov * 100)} %</td></tr>`;
   }).join('') || '<tr><td colspan="7" class="note">Für diesen Zeitraum liegen keine Daten vor.</td></tr>';

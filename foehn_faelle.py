@@ -27,6 +27,8 @@ import time
 
 TEN = 600
 H = 3600
+# Start der Seite: Freitag, 18. Dezember 2026, 00:00 Uhr Ortszeit (17.12. 23:00 UTC). Keine Daten davor.
+START = calendar.timegm((2026, 12, 17, 23, 0, 0))
 START_SLOTS = 3            # 30 Minuten Föhn am Stück eröffnen einen Fall
 END_GAP = 2 * H            # 2 Stunden ohne Föhn beenden ihn
 
