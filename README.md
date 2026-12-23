@@ -111,3 +111,9 @@ Fehlt der Südüberdruck während mehr als der Hälfte der gemessenen Föhnzeit 
 Er steht nicht in der Liste der Föhnfälle und nicht in der Statistik, sondern darunter unter «Verdachtsfälle»;
 die Zusammenfassung im GitHub-Issue nennt ihn ebenfalls als Verdachtsfall.
 
+## Start der Seite
+
+Die Seite gilt ab **Freitag, 18. Dezember 2026, 00:00 Uhr** (Ortszeit; `START` in foehn_faelle.py, `CFG.start` in der Seite).
+Ältere Daten wurden gelöscht, und das Statistik-Archiv nimmt nichts vor diesem Zeitpunkt auf. Der Datenanteil in der
+Statistik zählt ab dem Start bzw. dem Beginn des gewählten Zeitraums bis jetzt.
+

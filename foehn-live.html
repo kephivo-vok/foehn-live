@@ -2332,7 +2332,7 @@ function renderStatChart(year) {
   svg.innerHTML = o;
   const yf = cur.reduce((a, c) => a + c.f, 0) / 6, y0 = Math.min(...yrs), y1 = Math.max(...yrs);
   $('#statNote').innerHTML = `<span style="color:#d9372b">■</span> Föhn ${year} &nbsp;<span style="color:#f2c14e">■</span> Föhnmischluft ${year}` + (mean ? ` &nbsp;<b>—</b> langjähriges Mittel Föhn ${y0}–${y1}` : '') +
-    `<br>Vaduz ${year}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro Jahr. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
+    `<br>Vaduz ${year}${year === CFG.start.slice(0, 4) ? ' (seit dem Start der Seite am 18. Dezember)' : ''}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im langjährigen Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro ganzes Jahr bzw. ${f1(mean[11])} h im Dezember. Quelle Mittel: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
 }
 
 /* ===================== Ensemble ICON-CH1-EPS (icon_ensemble.py) ===================== */
