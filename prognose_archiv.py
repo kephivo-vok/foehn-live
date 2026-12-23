@@ -4,7 +4,10 @@
 Läuft im Modell-Workflow nach icon_foehn_profile.py. Liest foehn-section.json (Querschnitt mit Wind je Höhe)
 und bestimmt für jede Station und jede Vorhersagestunde dieselbe Kategorie wie der Ausblick in foehn-live.html:
   0 = kein Föhnsignal, 1 = Föhn nur in der Höhe, 2 = seichter Föhn bis zum Boden, 3 = hochreichender Föhn,
+  4 = föhnähnlicher Bergwind (Südwind bis zum Boden, aber ohne Südantrieb; zählt nicht als Föhn),
   - = keine Modellsäule in der Nähe bzw. keine Daten.
+Föhn (1–3) nur mit Antrieb: Südüberdruck Lugano – Zürich über 0 hPa (aus foehn-profile.json) und Südwind auf der
+Alpensüdseite (mittlerer Wind der Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus dem Südsektor, mind. 5 m/s).
 Föhn am Boden laut Modell = Kategorie 2 oder 3.
 
 Ablage: faelle/prognosen/JJJJ-MM.json  {Lauf (UTC): {"t0": erste Stunde, "st": {Station: "0012233…"}}}
@@ -42,6 +45,9 @@ SEKTOR = (120, 250)      # Südsektor (Wind aus …), wie CFG.prof.sector
 MIN_SPEED = 5.0          # m/s, wie CFG.prof.minSpeed
 DEEP_TOP = 3000          # m, wie CFG.prof.deepTop
 MAX_KM = 7.0             # Modellsäule höchstens so weit von der Station entfernt
+DP_MIN = 0.0             # hPa, Südüberdruck Lugano – Zürich, wie CFG.prof.drive.dpMin
+SUED = ('Bellinzona', 'S. Bernardino')   # Säulen der Alpensüdseite, wie CFG.prof.drive.south
+SUED_H = (2000, 3000)    # m ü. M.
 
 
 def uv_dir(u, v):
@@ -93,8 +99,48 @@ def kategorie(sec, k, i, alt):
     return 2 if top < DEEP_TOP else 3
 
 
-def auswerten(sec):
+def antrieb(sec, prof=None):
+    """Je Stunde des Querschnitts: (Südüberdruck ja/nein/None, Südwind Alpensüdseite ja/nein/None)."""
+    dp = {}
+    if prof and prof.get('pmsl') and prof['pmsl'].get('lugano'):
+        for t, a, b in zip(prof['times'], prof['pmsl']['lugano'], prof['pmsl']['zuerich']):
+            if a is not None and b is not None:
+                dp[t] = a - b
+    pts, H = sec['points'], sec['heights']
+    dd = {p['name']: p['d'] for p in pts if p.get('name')}
+    cols = [i for i, p in enumerate(pts) if SUED[0] in dd and SUED[1] in dd and dd[SUED[0]] <= p['d'] <= dd[SUED[1]]]
+    js = [j for j, h in enumerate(H) if SUED_H[0] <= h <= SUED_H[1]]
+    res = []
+    for k, t in enumerate(sec['times']):
+        su = sv = n = 0
+        for i in cols:
+            for j in js:
+                try:
+                    u, v = sec['u'][k][i][j], sec['v'][k][i][j]
+                except (IndexError, TypeError):
+                    continue
+                if u is None or v is None or H[j] < pts[i].get('ground', 0):
+                    continue
+                su, sv, n = su + u, sv + v, n + 1
+        sued = None
+        if n:
+            u, v = su / n, sv / n
+            sued = SEKTOR[0] <= uv_dir(u, v) <= SEKTOR[1] and math.hypot(u, v) >= MIN_SPEED
+        d = dp.get(t)
+        res.append((None if d is None else d > DP_MIN, sued))
+    return res
+
+
+def mit_antrieb(c, a):
+    """Kategorie nur mit Antrieb; ohne Antrieb: Südwind bis zum Boden -> 4 (Bergwind), sonst 0."""
+    if c in (1, 2, 3) and a is not None and (a[0] is False or a[1] is False):
+        return 4 if c >= 2 else 0
+    return c
+
+
+def auswerten(sec, prof=None):
     out = {}
+    an = antrieb(sec, prof)
     for sid, (_, lat, lon, alt) in STATIONEN.items():
         i = saeule(sec['points'], lat, lon, alt)
         if i < 0:
@@ -102,7 +148,7 @@ def auswerten(sec):
         s = ''
         for k in range(len(sec['times'])):
             try:
-                c = kategorie(sec, k, i, alt)
+                c = mit_antrieb(kategorie(sec, k, i, alt), an[k] if k < len(an) else None)
             except (IndexError, TypeError):
                 c = None
             s += '-' if c is None else str(c)
@@ -114,7 +160,13 @@ def main():
     ap = argparse.ArgumentParser(description='ICON-CH1-Prognosen je Station archivieren')
     ap.add_argument('--schnitt', default='model/foehn-section.json')
     ap.add_argument('--archiv', default='faelle/prognosen')
+    ap.add_argument('--profil', default='model/foehn-profile.json', help='für die Druckdifferenz Lugano – Zürich')
     a = ap.parse_args()
+    try:
+        with open(a.profil, encoding='utf-8') as f:
+            prof = json.load(f)
+    except (OSError, ValueError):
+        prof = None
     try:
         with open(a.schnitt, encoding='utf-8') as f:
             sec = json.load(f)
@@ -131,7 +183,9 @@ def main():
             arch = json.load(f)
     except (OSError, ValueError):
         arch = {}
-    arch[ref] = {'t0': times[0], 'n': len(times), 'st': auswerten(sec)}
+    if prof and prof.get('ref_time') != ref:
+        prof = None                                   # anderer Lauf: Druck nicht verwenden
+    arch[ref] = {'t0': times[0], 'n': len(times), 'st': auswerten(sec, prof)}
     os.makedirs(a.archiv, exist_ok=True)
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:

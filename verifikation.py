@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Modellkontrolle: Wie gut lag ICON-CH1 mit dem Föhn?
 
-Vergleicht das Prognose-Archiv (faelle/prognosen, je Lauf und Station Kategorie 0–3 je Stunde)
+Vergleicht das Prognose-Archiv (faelle/prognosen, je Lauf und Station Kategorie 0–4 je Stunde; Föhn = 2 oder 3, 4 = Bergwind ohne Südantrieb)
 mit dem Stundenarchiv der Messungen (faelle/archiv, Föhnindex je 10 Minuten).
 
 Gemessen Föhn in einer Stunde: mindestens 30 Minuten Föhn (Index 2), mindestens 40 Minuten gültige Werte.

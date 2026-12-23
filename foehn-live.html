@@ -394,6 +394,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 .statH{margin:22px 0 6px;font-size:17px}
 #statSvg{width:100%;height:240px;display:block}
 #statTab td:first-child{white-space:normal}
+#statTab th,#statTab td,#statTab td.n{text-align:left}   /* Föhnstatistik: alles linksbündig */
 @media (max-width:640px){#statTab th:nth-child(2),#statTab td:nth-child(2),#statTab th:nth-child(7),#statTab td:nth-child(7){display:none}
  #statTab{font-size:14px}#statTab th,#statTab td{padding:8px 5px}#statTab th{white-space:normal;font-size:12px}#statTab small{display:block}}
 </style>
@@ -586,6 +587,10 @@ const CFG = {
     aloftSpeed: 8,           // «Föhn nur in der Höhe»: Südwind mindestens so stark zwischen 1000 und 4000 m, m/s
     groundLayer: 200,        // Föhn gilt als bis zum Boden durchgebrochen, wenn er in den untersten 200 m über Modellboden weht (unterste Modellschicht)
     deepTop: 3000,           // Föhnschicht reicht mindestens bis hier: hochreichender Föhn, sonst seichter Föhn
+    // Föhn im Modell nur mit Antrieb: Südüberdruck (Lugano – Zürich über 0 hPa) UND Südwind auf der Alpensüdseite
+    // (mittlerer Wind der Querschnitt-Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus dem Südsektor, mindestens minSpeed).
+    // Fehlt der Antrieb, gilt Südwind bis zum Boden als föhnähnlicher Bergwind (kein Föhn).
+    drive: { dpMin: 0, south: ['Bellinzona', 'S. Bernardino'], hMin: 2000, hMax: 3000 },
     ridge: 2700              // Linie für die mittlere Kammhöhe im Diagramm
   }
 };
@@ -1451,7 +1456,50 @@ const PCAT = [
   { t: 'kein Föhnsignal', c: '#2e9e5b' },
   { t: 'Föhn nur in der Höhe', c: '#f2c14e' },
   { t: 'seichter Föhn', c: '#f08a24' },
-  { t: 'hochreichender Föhn', c: '#8e1b4f' }];
+  { t: 'hochreichender Föhn', c: '#8e1b4f' },
+  { t: 'föhnähnlicher Bergwind', c: '#7fb8d8' }];         // 4: Südwind bis zum Boden, aber ohne Südantrieb (kein Föhn)
+const isF = c => c === 2 || c === 3;                       // Föhn bis zum Boden laut Modell
+// Antrieb je Modellstunde: Druckdifferenz Lugano – Zürich (Profil) und Wind auf der Alpensüdseite (Querschnitt)
+let DRIVE = null, driveKey = null;
+function modelDrive() {
+  const key = `${PROF ? PROF.ref_time : ''}|${SEC ? SEC.ref_time : ''}`;
+  if (DRIVE && driveKey === key) return DRIVE;
+  const D = new Map(), C = CFG.prof.drive;
+  if (PROF && PROF.pmsl && PROF.pmsl.lugano) PROF.times.forEach((t, k) => {
+    const a = PROF.pmsl.lugano[k], b = PROF.pmsl.zuerich[k];
+    if (a != null && b != null) D.set(t, { dp: a - b });
+  });
+  if (SEC && SEC.points && SEC.times) {
+    const dOf = n => { const q = SEC.points.find(p => p.name === n); return q ? q.d : null; };
+    const d0 = dOf(C.south[0]), d1 = dOf(C.south[1]);
+    if (d0 != null && d1 != null) {
+      const cols = SEC.points.map((q, i) => i).filter(i => SEC.points[i].d >= d0 && SEC.points[i].d <= d1);
+      const js = SEC.heights.map((h, j) => j).filter(j => SEC.heights[j] >= C.hMin && SEC.heights[j] <= C.hMax);
+      SEC.times.forEach((t, k) => {
+        let su = 0, sv = 0, n = 0;
+        for (const i of cols) for (const j of js) {
+          const u = SEC.u[k][i][j], v = SEC.v[k][i][j];
+          if (u == null || v == null || SEC.heights[j] < SEC.points[i].ground) continue;
+          su += u; sv += v; n++;
+        }
+        if (!n) return;
+        const u = su / n, v = sv / n, dir = uvDir(u, v), sp = Math.hypot(u, v);
+        const x = D.get(t) || {}; x.sDir = dir; x.sSp = sp; x.south = inSecP(dir) && sp >= CFG.prof.minSpeed; D.set(t, x);
+      });
+    }
+  }
+  DRIVE = D; driveKey = key; return D;
+}
+// Einstufung einer Modellstunde nur mit Antrieb; ohne Antrieb wird Südwind bis zum Boden zum föhnähnlichen Bergwind
+function withDrive(r, t) {
+  const d = modelDrive().get(t), C = CFG.prof.drive;
+  if (!r || r.cat == null || r.cat === 0 || !d) return r;
+  const noDp = d.dp != null && !(d.dp > C.dpMin), noS = d.south === false;
+  if (!noDp && !noS) return r;
+  const why = [noDp ? `kein Südüberdruck (Lugano – Zürich ${d.dp > 0 ? '+' : ''}${f1(d.dp)} hPa)` : null,
+               noS ? `kein Südwind auf der Alpensüdseite (${r0(d.sDir)}°, ${r0(d.sSp * 3.6)} km/h)` : null].filter(Boolean).join(', ');
+  return { ...r, cat: isF(r.cat) ? 4 : 0, top: isF(r.cat) ? r.top : null, ohne: why };
+}
 const uvDir = (u, v) => (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;   // Richtung, aus der der Wind kommt
 const inSecP = d => d >= CFG.prof.sector[0] && d <= CFG.prof.sector[1];
 // Föhnmächtigkeit für eine Stunde: zusammenhängende Südwindschicht ab Boden
@@ -1482,7 +1530,8 @@ function profAnalyse(k) {
   const th0 = lv[0].th, thCrest = thAt(3000), thPool = thAt(lv[0].h + CFG.theta.poolLayer);
   const dthCrest = th0 != null && thCrest != null ? th0 - thCrest : null;
   const pool = th0 != null && thPool != null && th0 - thPool <= CFG.theta.pool / 2 && !(base.some(l => l.south));
-  return { cat, top, lv, dthCrest, pool, airmass: airMass(cat >= 2, dthCrest, cat === 1 || pool) };
+  const g2 = withDrive({ cat, top }, PROF.times[k]); cat = g2.cat; top = g2.top;
+  return { cat, top, ohne: g2.ohne, lv, dthCrest, pool, airmass: airMass(isF(cat), dthCrest, cat === 1 || pool) };
 }
 // Luftmasse aus Δθ = θ Talboden − θ Kammhöhe
 function airMass(foehn, dth, aloft) {
@@ -1511,7 +1560,7 @@ function outlookFrom(an, times, ref, where) {
   const T = times.map(t => Date.parse(t)), last = T.length - 1, now = NOW();
   if (T[last] < now) return null;                                  // Modelllauf zu alt
   let k0 = 0, dmin = Infinity; T.forEach((t, k) => { const d = Math.abs(t - now); if (d < dmin) { dmin = d; k0 = k; } });
-  const on = k => an[k] && an[k].cat >= 2;
+  const on = k => an[k] && isF(an[k].cat);
   const dkey = t => new Date(t).toLocaleDateString('de-CH', tz);
   const when = t => { const d = Math.round((Date.parse(new Date(t).toLocaleDateString('en-CA', tz)) - Date.parse(new Date(now).toLocaleDateString('en-CA', tz))) / 864e5);
     const day = d === 0 ? 'heute' : d === 1 ? 'morgen' : d === 2 ? 'übermorgen' : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'long' });
@@ -1522,7 +1571,9 @@ function outlookFrom(an, times, ref, where) {
   let ks = -1; for (let k = k0; k <= last; k++) if (on(k)) { ks = k; break; }
   if (ks < 0) {
     const aloft = an.slice(k0).some(a => a && a.cat === 1);
-    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src, an, T, k0, last: T[last] };
+    const kb = an.findIndex((a, k) => k >= k0 && a && a.cat === 4);
+    const berg = kb >= 0 ? ` · föhnähnlicher Bergwind ab ${when(T[kb])}, kein Föhn: ${an[kb].ohne}` : '';
+    return { on: false, t: `Bis ${when(T[last])} kein Föhn im Tal erwartet${aloft ? ' (Südwind nur in der Höhe)' : ''}`, s: src + berg, an, T, k0, last: T[last] };
   }
   let ke = ks; while (ke < last && on(ke + 1)) ke++;
   const end = ke < last ? `voraussichtlich bis ${when(T[ke])}` : `über ${when(T[last])} hinaus`;
@@ -1537,7 +1588,7 @@ function outlookFrom(an, times, ref, where) {
 const stOutCache = new Map();
 function stationOutlook(lat, lon, alt, name) {
   if (!SEC || !SEC.points || !SEC.times || !SEC.times.length) return null;
-  const key = `${SEC.ref_time}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
+  const key = `${SEC.ref_time}|${PROF ? PROF.ref_time : ''}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
   if (stOutCache.has(key)) return stOutCache.get(key);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 111.2 * Math.cos(a.lat * Math.PI / 180));
   let iB = -1, sB = Infinity, dB = null;
@@ -1553,9 +1604,9 @@ function stationOutlook(lat, lon, alt, name) {
       }
       if (!lv.length) return { cat: null };
       const b0 = [lv[0]];                                     // unterste Modellschicht auf Stationshöhe
-      if (!b0.some(l => l.south)) return { cat: lv.some(l => l.h >= 1000 && l.south) ? 1 : 0 };
+      if (!b0.some(l => l.south)) return withDrive({ cat: lv.some(l => l.h >= 1000 && l.south) ? 1 : 0 }, SEC.times[k]);
       let top = null, gap = 0; for (let i = lv.findIndex(l => l.south); i < lv.length; i++) { if (lv[i].south) { top = lv[i].h; gap = 0; } else if (++gap > 1) break; }
-      return { cat: top < P.deepTop ? 2 : 3, top };
+      return withDrive({ cat: top < P.deepTop ? 2 : 3, top }, SEC.times[k]);
     });
     res = outlookFrom(an, SEC.times, SEC.ref_time, `${name || q.name || 'die Station'} (Modellsäule ${f1(dB)} km entfernt, Boden ${Math.round(q.ground)} m)`);
   }
@@ -1588,7 +1639,7 @@ function whenShort(t) {
 function outlookShort(o, since) {
   if (since != null) {
     if (!o) return { t: `Föhn seit ${hm(since)}`, p: [`Föhn seit ${hm(since)}`], on: true };
-    const on = k => o.an[k] && o.an[k].cat >= 2, n = o.an.length - 1;
+    const on = k => o.an[k] && isF(o.an[k].cat), n = o.an.length - 1;
     let k = o.k0; while (k <= n && !on(k)) k++;
     if (k > n) return { t: `Föhn seit ${hm(since)} · Modell ohne Föhn`, p: [`Föhn seit ${hm(since)}`, 'Modell ohne Föhn'], on: true };
     while (k < n && on(k + 1)) k++;
@@ -1619,17 +1670,19 @@ function renderProfile() {
   const nowK = (() => { const n = NOW(); let b = 0, dm = Infinity; T.forEach((t, k) => { const d = Math.abs(Date.parse(t) - n); if (d < dm) { dm = d; b = k; } }); return b; })();
   if (selK == null || selK >= T.length) selK = nowK;
   const r = $('#secRange'); r.max = T.length - 1; r.value = selK; $('#secTime').textContent = dayHm(T[selK]);
-  const desc = a => a.cat == null ? 'keine Daten' : a.top != null ? `${PCAT[a.cat].t} bis ${a.top} m` : PCAT[a.cat].t + (a.pool ? ' über Kaltluftsee' : '');
+  const desc = a => a.cat == null ? 'keine Daten' : (a.top != null ? `${PCAT[a.cat].t} bis ${a.top} m` : PCAT[a.cat].t + (a.pool ? ' über Kaltluftsee' : '')) + (a.ohne ? ` – ${a.ohne}` : '');
   if (PROF) {
     const an = PROF.an[nowK];
     $('#profNow').innerHTML = `Balzers jetzt: <span style="color:${an.cat == null ? 'var(--mut)' : PCAT[an.cat].c}">${desc(an)}</span>`;
     const fut = PROF.an.map((a, k) => ({ a, k })).filter(x => x.k >= nowK);
-    const maxA = fut.reduce((m, x) => (x.a.cat > (m ? m.a.cat : -1) || (m && x.a.cat === m.a.cat && (x.a.top || 0) > (m.a.top || 0))) ? x : m, null);
-    const firstF = fut.find(x => x.a.cat >= 2);
+    const rk = c => c === 4 ? 0.5 : c ?? -1;              // Bergwind zählt nicht als Föhn
+    const maxA = fut.reduce((m, x) => (rk(x.a.cat) > (m ? rk(m.a.cat) : -1) || (m && x.a.cat === m.a.cat && (x.a.top || 0) > (m.a.top || 0))) ? x : m, null);
+    const firstF = fut.find(x => isF(x.a.cat)), firstB = fut.find(x => x.a.cat === 4);
     let sum = `Modelllauf ${hm(Date.parse(PROF.ref_time))} Uhr.`;
-    if (maxA && maxA.a.cat >= 2) sum += ` Stärkste Föhnlage: ${desc(maxA.a)} um ${dayHm(PROF.times[maxA.k])}.`;
+    if (maxA && isF(maxA.a.cat)) sum += ` Stärkste Föhnlage: ${desc(maxA.a)} um ${dayHm(PROF.times[maxA.k])}.`;
     if (firstF && firstF.k > nowK) sum += ` Föhn bis zum Boden erwartet ab ${dayHm(PROF.times[firstF.k])}.`;
     if (!firstF) sum += ' Kein bis zum Boden durchgreifender Föhn in Sicht.';
+    if (!firstF && firstB) sum += ` Föhnähnlicher Bergwind ab ${dayHm(PROF.times[firstB.k])}: Südwind im Tal, aber ${firstB.a.ohne}.`;
     $('#profSum').textContent = sum;
     // Zeitband: eine Zelle pro Stunde, Farbe = Föhnmächtigkeit über Balzers
     const svg = $('#bandSvg'), W = svg.clientWidth || 900, n = T.length, cw = W / n;
@@ -1647,7 +1700,7 @@ function renderProfile() {
       ${sA.airmass ? `<div style="margin-bottom:6px">Luftmasse: <b style="color:${sA.airmass.c}">${sA.airmass.t}</b>${sA.dthCrest != null ? ` (Δθ Boden–3000 m ${f1(sA.dthCrest)} K)` : ''}</div>` : ''}
       <table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
       <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
-    $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.complete === false ? ' Achtung: Der Lauf ist unvollständig.' : ''}`;
+    $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°, mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.complete === false ? ' Achtung: Der Lauf ist unvollständig.' : ''}`;
   }
   $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + '<span><i style="background:#6b5d4f"></i>Modellgelände</span>';
 }
@@ -1988,7 +2041,7 @@ function ftModel() {
   };
   return PROF.times.map((t, k) => {
     const u = i3 >= 0 ? PROF.u[k][i3] : null, v = i3 >= 0 ? PROF.v[k][i3] : null, cat = PROF.an[k].cat;
-    const x = { foehn: cat == null ? null : cat >= 2, dir: u == null ? null : uvDir(u, v), sp: u == null ? null : Math.hypot(u, v), src: 'ICON 3000 m',
+    const x = { foehn: cat == null ? null : isF(cat), dir: u == null ? null : uvDir(u, v), sp: u == null ? null : Math.hypot(u, v), src: 'ICON 3000 m',
       south: maxOf([rate('sanbernardino', k), rate('grono', k)]), crestN: maxOf([rate('vals', k), rate('ilanz', k)]),
       valley: maxOf([rate('chur', k), rate('balzers', k)]), nw: rate('stgallen', k), top: PROF.an[k].top,
       dp: PROF.pmsl && PROF.pmsl.lugano && PROF.pmsl.lugano[k] != null && PROF.pmsl.zuerich[k] != null ? PROF.pmsl.lugano[k] - PROF.pmsl.zuerich[k] : null,
@@ -2569,6 +2622,10 @@ document.addEventListener('click', e => { const a = e.target.closest('.qLink'); 
 
 function renderAll() {
   safe('Föhnorkan', orkBuild);
+  safe('Modellantrieb', () => {                // Einstufung des Profils mit Antrieb aus Querschnitt und Druck
+    if (!PROF || !PROF.times) return; const k = `${PROF.ref_time}|${SEC ? SEC.ref_time : ''}`;
+    if (PROF._dk !== k) { PROF.an = PROF.times.map((_, i) => profAnalyse(i)); PROF._dk = k; }
+  });
   for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap], ['Föhnverlauf', renderVerlauf],
     ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat], ['Modellkontrolle', renderVer], ['Datenqualität', renderQual]]) safe(n, f);
   showRenderErr();

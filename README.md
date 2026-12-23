@@ -92,3 +92,14 @@ Station Niederschlag, Temperatur und Druck; fehlen der Seite Werte, füllt sie d
 `grenzwerte.py` prüft für jeden Föhnfall (laufend vorläufig, abgeschlossen einmal, Ablage in `faelle/grenzwerte/`), ob der Wetterring-Föhnindex den Föhn erkannt hat: Föhnzeit einer Station = Werte im Föhnfall mit Südströmung am Gütsch und kräftigem Wind (Stundenböe ab 30 km/h oder Mittelwind ab 18 km/h). Ausgewiesen werden Trefferquote, bremsende Grenzwerte, beobachtete Werte und – wenn ein Grenzwert mindestens 10 % der Föhnzeit bremst – ein Vorschlag. Für MeteoSchweiz-Stationen: Übereinstimmung der eigenen Berechnung mit dem offiziellen Index. Vorschläge werden nie automatisch übernommen. Nach jedem abgeschlossenen Föhnfall schickt der Wächter eine kurze Zusammenfassung (Grenzwerte und Datenqualität) als Kommentar in der GitHub-Meldung «Föhnfälle: Zusammenfassung Datenqualität und Grenzwerte».
 
 `werkzeuge/referenz.py` (Ablauf «Referenzwerte einer Station», von Hand) wertet eine Station in einem frei wählbaren Zeitfenster aus. Der Ablauf «Testdaten-Schnappschuss» schreibt die aktuellen Messreihen zum Testen in den Zweig `testdaten`.
+
+## Föhn im Modell nur mit Südantrieb
+
+Eine Modellstunde gilt nur als Föhn (Höhenföhn, seichter oder hochreichender Föhn), wenn das Modell zur selben Stunde
+1. Südüberdruck rechnet (Luftdruck Lugano minus Zürich über 0 hPa) und
+2. Südwind auf der Alpensüdseite (mittlerer Wind der Querschnitt-Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus 120–250°, mindestens 18 km/h).
+
+Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn
+(Seite, Prognose-Archiv Kategorie 4, Modellkontrolle). Im Ensemble wird der Antrieb je Mitglied aus dem Luftdruck (PMSL)
+und dem 10-m-Wind auf den Pässen San Bernardino und Splügen bestimmt.
+

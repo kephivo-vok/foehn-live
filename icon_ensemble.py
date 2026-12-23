@@ -8,6 +8,10 @@ Die Schwelle S wird je Station am Kontrolllauf abgestimmt: gewählt wird der Wer
 Kontrolllaufs am besten mit der Föhneinstufung des Ausblicks übereinstimmt (Wind in der untersten Schicht des
 Querschnitts, foehn-section.json). So meint die Wahrscheinlichkeit dasselbe wie der Ausblick auf der Seite.
 
+Föhn nur mit Antrieb (wie die Seite): je Mitglied Südüberdruck Lugano – Zürich (PMSL) über 0 hPa und Südwind auf
+der Alpensüdseite, hier aus dem 10-m-Wind auf den Pässen San Bernardino und Splügen (Schwelle am Kontrolllauf auf
+den Südwind im Querschnitt abgestimmt). Ohne Antrieb zählt ein Mitglied nicht als Föhn (föhnähnlicher Bergwind).
+
 Ergebnis: model/foehn-ensemble.json
   {"ref_time", "times", "mitglieder": 11, "stationen": {Station: {"m": ["0011…", …], "schwelle": 3.0, "passung": 0.93}}}
   m: je Mitglied eine Zeichenkette mit 1 (Föhn) / 0 / - (keine Daten) je Vorhersagestunde.
@@ -36,6 +40,7 @@ import prognose_archiv as pa
 SEKTOR = (120, 250)
 SCHWELLEN = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0]   # m/s, Kandidaten für die Abstimmung
 STANDARD = 3.0
+PAESSE = {'sanbernardino': (46.4966, 9.1716), 'spluegen': (46.5058, 9.3300)}   # Kammhöhe, für den Südantrieb
 log = logging.getLogger("foehn-ensemble")
 
 
@@ -109,7 +114,15 @@ def main():
     ref = dt.datetime.strptime(ref_iso, '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc)
     t_ref = ref.timestamp()
     leads = [round((dt.datetime.strptime(t, '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc).timestamp() - t_ref) / 3600) for t in times]
-    ausblick = pa.auswerten(sec)                       # Kategorie je Station und Stunde, wie die Seite
+    try:
+        prof = json.load(open(os.path.join(os.path.dirname(a.schnitt) or '.', 'foehn-profile.json'), encoding='utf-8'))
+        prof = prof if prof.get('ref_time') == ref_iso else None
+    except (OSError, ValueError):
+        prof = None
+    ausblick = pa.auswerten(sec, prof)                 # Kategorie je Station und Stunde, wie die Seite (mit Antrieb)
+    antrieb = pa.antrieb(sec, prof)                    # Kontrolllauf: (Südüberdruck, Südwind Alpensüdseite) je Stunde
+    zusatz = {**{'p_' + k: v for k, v in ip.PRESSURE_POINTS.items()}, **{'w_' + k: v for k, v in PAESSE.items()}}
+    extra = {k: [] for k in zusatz}                    # je Stunde: (Kontrolle, Mitglieder-Array) oder None
 
     idx = None
     stationen = {sid: v for sid, v in pa.STATIONEN.items()}
@@ -126,6 +139,7 @@ def main():
                     if idx is None:
                         lat, lon = np.asarray(da['lat'].values), np.asarray(da['lon'].values)
                         idx = {sid: ip.nearest_cell(lat, lon, la, lo)[0] for sid, (_, la, lo, _) in stationen.items()}
+                        idx.update({k: ip.nearest_cell(lat, lon, la, lo)[0] for k, (la, lo) in zusatz.items()})
                     felder[(pert, var)] = {sid: werte(da, i) for sid, i in idx.items()}
                     del da
                     gc.collect()
@@ -133,6 +147,20 @@ def main():
                 cu, cv = felder[(False, 'U_10M')][sid][0], felder[(False, 'V_10M')][sid][0]
                 ctrl[sid].append((cu, cv))
                 ens[sid].append((felder[(True, 'U_10M')][sid], felder[(True, 'V_10M')][sid]))
+            # Antrieb je Mitglied: Luftdruck Lugano/Zürich und Wind auf den Pässen (fehlt er, gilt der Kontrolllauf)
+            try:
+                for pert in (False, True):
+                    da = lade('PMSL', ref, lead, pert)
+                    felder[(pert, 'PMSL')] = {k: werte(da, idx[k]) for k in zusatz if k.startswith('p_')}
+                    del da
+            except Exception as e:
+                log.warning('  +%02dh Luftdruck der Mitglieder fehlt: %s', lead, e)
+            for k in zusatz:
+                var = ('PMSL',) if k.startswith('p_') else ('U_10M', 'V_10M')
+                if all((False, v) in felder and (True, v) in felder for v in var):
+                    extra[k].append(tuple((felder[(False, v)][k][0], felder[(True, v)][k]) for v in var))
+                else:
+                    extra[k].append(None)
             n_ok += 1
             log.info('  +%02dh fertig (%d Mitglieder)', lead, 1 + len(felder[(True, 'U_10M')][next(iter(stationen))]))
         except Exception as e:
@@ -140,14 +168,44 @@ def main():
             for sid in stationen:
                 ctrl[sid].append(None)
                 ens[sid].append(None)
+            for k in zusatz:
+                extra[k].append(None)
     if n_ok == 0:
         log.error('Keine Stunde verarbeitet')
         return 1
 
+    # Südwind auf den Pässen: Schwelle am Kontrolllauf auf den Südwind im Querschnitt abgestimmt
+    def pass_uv(k, m):
+        a, b = extra['w_sanbernardino'][k], extra['w_spluegen'][k]
+        if a is None or b is None:
+            return None
+        pick = (lambda x: x[0]) if m == 0 else (lambda x: x[1][m - 1] if len(x[1]) >= m else np.nan)
+        u = (pick(a[0]) + pick(b[0])) / 2; v = (pick(a[1]) + pick(b[1])) / 2
+        return (u, v) if np.isfinite(u) and np.isfinite(v) else None
+    pass_schwelle, pass_passung = abstimmen([pass_uv(k, 0) for k in range(len(leads))],
+                                            [x[1] if k < len(antrieb) else None for k, x in enumerate(antrieb)])
+    log.info('Südantrieb Pässe: Schwelle %.1f m/s (Passung %s)', pass_schwelle, pass_passung)
+
+    def mit_antrieb(k, m):
+        a = antrieb[k] if k < len(antrieb) else (None, None)
+        dp_ok, sued = a
+        pl, pz = extra['p_lugano'][k], extra['p_zuerich'][k]
+        if pl is not None and pz is not None:
+            x = pl[0][0] if m == 0 else (pl[0][1][m - 1] if len(pl[0][1]) >= m else np.nan)
+            y = pz[0][0] if m == 0 else (pz[0][1][m - 1] if len(pz[0][1]) >= m else np.nan)
+            if np.isfinite(x) and np.isfinite(y):
+                d = x - y
+                dp_ok = (d / 100 if abs(d) > 200 else d) > pa.DP_MIN      # Pa oder hPa
+        uv = pass_uv(k, m)
+        if uv is not None:
+            sued = foehn(uv[0], uv[1], pass_schwelle)
+        return dp_ok is not False and sued is not False
+
     out_st, arch_st = {}, {}
     for sid in stationen:
         kat = ausblick.get(sid)
-        aus = [None if (kat is None or c == '-') else c in '23' for c in (kat or '-' * len(leads))]
+        # Abstimmung nur auf den Südwind im Tal: Stunden ohne Antrieb (Bergwind, Kategorie 4) zählen als Südwind
+        aus = [None if (kat is None or c == '-') else c in '234' for c in (kat or '-' * len(leads))]
         schwelle, passung = abstimmen(ctrl[sid], aus)
         n_m = 1 + max((len(x[0]) for x in ens[sid] if x is not None), default=0)
         mitglieder = []
@@ -160,13 +218,16 @@ def main():
                     e = ens[sid][k]
                     uv = (e[0][m - 1], e[1][m - 1]) if e is not None and len(e[0]) >= m else None
                 f = foehn(*uv, schwelle) if uv is not None else None
+                if f:
+                    f = mit_antrieb(k, m)
                 s += '-' if f is None else ('1' if f else '0')
             mitglieder.append(s)
         out_st[sid] = {'m': mitglieder, 'schwelle': schwelle, 'passung': passung}
         arch_st[sid] = mitglieder
     res = {'source': 'MeteoSchweiz ICON-CH1-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m (Open Government Data)',
            'ref_time': ref_iso, 'times': times, 'complete': n_ok == len(leads),
-           'mitglieder': max(len(v['m']) for v in out_st.values()), 'sektor': SEKTOR, 'stationen': out_st}
+           'mitglieder': max(len(v['m']) for v in out_st.values()), 'sektor': SEKTOR, 'stationen': out_st,
+           'antrieb': {'dp_min_hpa': pa.DP_MIN, 'paesse': list(PAESSE), 'pass_schwelle': pass_schwelle, 'pass_passung': pass_passung}}
     ip.write_json(__import__('pathlib').Path(a.out), res)
     log.info('Ensemble gespeichert: %s (%d von %d Stunden)', a.out, n_ok, len(leads))
 
