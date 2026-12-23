@@ -103,3 +103,11 @@ Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z
 (Seite, Prognose-Archiv Kategorie 4, Modellkontrolle). Im Ensemble wird der Antrieb je Mitglied aus dem Luftdruck (PMSL)
 und dem 10-m-Wind auf den Pässen San Bernardino und Splügen bestimmt.
 
+## Verdachtsfälle (Föhn gemessen ohne Südüberdruck)
+
+Die Föhneinstufung aus den Messungen bleibt unverändert. Weht gemessener Föhn (Föhn oder Föhnmischluft), während die
+Druckdifferenz Lugano – Zürich (QFF) höchstens 0 hPa beträgt, wird das vermerkt (Fall und Station: «ohne_suedueberdruck_h»).
+Fehlt der Südüberdruck während mehr als der Hälfte der gemessenen Föhnzeit eines Falls, ist es ein **Verdachtsfall**:
+Er steht nicht in der Liste der Föhnfälle und nicht in der Statistik, sondern darunter unter «Verdachtsfälle»;
+die Zusammenfassung im GitHub-Issue nennt ihn ebenfalls als Verdachtsfall.
+

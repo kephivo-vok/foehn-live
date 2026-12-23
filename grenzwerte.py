@@ -62,6 +62,7 @@ def bericht(case, data, gue, idx, fenster_alle, t_daten0, t_daten1, vorlaeufig):
     b1 = t_iso(case['ende']) if case.get('ende') else t_daten1
     ab = max(b0, t_daten0)
     out = {'id': case['id'], 'beginn': case['beginn'], 'ende': case.get('ende'), 'vorlaeufig': vorlaeufig,
+           'verdacht': bool(case.get('verdacht')), 'ohne_suedueberdruck_h': case.get('ohne_suedueberdruck_h'),
            'ausgewertet_ab': F.iso(ab) if ab > b0 else None, 'erstellt': F.iso(int(time.time())),
            'kriterien': {'boe_kmh': 30, 'mittel_kmh': 18, 'anteil_pct': int(ANTEIL_MIN * 100)},
            'wetterring': [], 'meteoschweiz': []}

@@ -239,7 +239,7 @@ def foehn_index_wr_detail(rows, gue, w, h):
 
 # ---- Kennzahlen eines Falles ----
 def new_stats():
-    return {'st': {}, 'gust': None, 'dp': None, 'vad': {'tmax': None, 'umin': None, 'rr': 0.0},
+    return {'st': {}, 'gust': None, 'dp': None, 'dp_min': None, 'odp': 0, 'vad': {'tmax': None, 'umin': None, 'rr': 0.0},
             'bal_rr': 0.0, 'n': 0}
 
 
@@ -291,6 +291,15 @@ def mn(a, b):
 def add_slot(S, t, data, idx):
     """Messwerte zum Zeitpunkt t in die Kennzahlen S aufnehmen."""
     S['n'] += 1
+    # Druckdifferenz Lugano – Zürich (QFF): gemessener Föhn ohne Südüberdruck wird nur vermerkt, nicht anders eingestuft
+    lug = data.get('LUG', {}).get(t)
+    zrh = data.get('SMA', {}).get(t) or data.get('KLO', {}).get(t)
+    dp = round(lug['Q'] - zrh['Q'], 1) if lug and zrh and lug.get('Q') is not None and zrh.get('Q') is not None else None
+    ohne_dp = dp is not None and dp <= 0
+    if dp is not None:
+        S['dp'] = mx(S['dp'], dp)
+        S['dp_min'] = mn(S.get('dp_min'), dp)
+    irgendwo = False
     for sid, (name, net) in STNAMES.items():
         r = data.get(sid, {}).get(t)
         i = idx.get(sid, {}).get(t)
@@ -301,6 +310,10 @@ def add_slot(S, t, data, idx):
             s['f'] += 1
         elif i == 1:
             s['m'] += 1
+        if i in (1, 2):
+            irgendwo = True
+            if ohne_dp:
+                s['odp'] = s.get('odp', 0) + 1
         # Föhnstufe dieses 10-Minuten-Werts: Föhn oder Föhnmischluft mit Böe über 75 bzw. 100 km/h = Föhnsturm bzw. orkanartig
         k = stufe_von(i, r.get('FX') if r else None, t, sid)
         if k is not None:
@@ -317,10 +330,10 @@ def add_slot(S, t, data, idx):
             s['ff'] = mx(s['ff'], r.get('FF'))
             if r.get('FX') is not None and (S['gust'] is None or r['FX'] > S['gust'][0]):
                 S['gust'] = [r['FX'], sid, t]
-    lug = data.get('LUG', {}).get(t)
-    zrh = data.get('SMA', {}).get(t) or data.get('KLO', {}).get(t)
-    if lug and zrh and lug.get('Q') is not None and zrh.get('Q') is not None:
-        S['dp'] = mx(S['dp'], round(lug['Q'] - zrh['Q'], 1))
+    if irgendwo and dp is not None:            # Föhntermine mit bekannter Druckdifferenz, davon ohne Südüberdruck
+        S['fdp'] = S.get('fdp', 0) + 1
+        if ohne_dp:
+            S['odp'] = S.get('odp', 0) + 1
     v = data.get('VAD', {}).get(t)
     if v:
         S['vad']['tmax'] = mx(S['vad']['tmax'], v.get('T'))
@@ -339,6 +352,7 @@ def merge(A, B):
         if s.get('k', -1) > a.get('k', -1):
             a['k'], a['kt'] = s['k'], s.get('kt')
         a['s3'] = a.get('s3', 0) + s.get('s3', 0)
+        a['odp'] = a.get('odp', 0) + s.get('odp', 0)
         for n in (4, 5, 6):
             a['s%d' % n] = a.get('s%d' % n, 0) + s.get('s%d' % n, 0)
         if s['fx'] is not None and (a['fx'] is None or s['fx'] > a['fx']):
@@ -346,6 +360,9 @@ def merge(A, B):
     if B['gust'] and (not A['gust'] or B['gust'][0] > A['gust'][0]):
         A['gust'] = B['gust']
     A['dp'] = mx(A['dp'], B['dp'])
+    A['dp_min'] = mn(A.get('dp_min'), B.get('dp_min'))
+    A['odp'] = A.get('odp', 0) + B.get('odp', 0)
+    A['fdp'] = A.get('fdp', 0) + B.get('fdp', 0)
     A['vad']['tmax'] = mx(A['vad']['tmax'], B['vad']['tmax'])
     A['vad']['umin'] = mn(A['vad']['umin'], B['vad']['umin'])
     A['vad']['rr'] += B['vad']['rr']
@@ -374,7 +391,9 @@ def summary(case, end=None):
                    # höchste erreichte Stufe (0 kein Föhn … 4 orkanartiger Föhn) und Dauer von Föhnsturm/orkanartigem Föhn
                    'stufe_max': s.get('k') if s.get('k', -1) >= 0 else None, 'stufe_zeit': iso(s['kt']) if s.get('kt') else None,
                    'sturm_h': round(s.get('s3', 0) / 6, 1), 'orkan_h': round(s.get('s4', 0) / 6, 1),
-                   'foehnorkan_h': round(s.get('s5', 0) / 6, 1), 'extrem_h': round(s.get('s6', 0) / 6, 1)})
+                   'foehnorkan_h': round(s.get('s5', 0) / 6, 1), 'extrem_h': round(s.get('s6', 0) / 6, 1),
+                   # Föhn oder Föhnmischluft gemessen, während Lugano – Zürich höchstens 0 hPa (Hinweis, keine Umstufung)
+                   'ohne_suedueberdruck_h': round(s.get('odp', 0) / 6, 1)})
     st.sort(key=lambda x: (-x['foehn_h'], -(x['boe_kmh'] or 0)))
     g = S['gust']
     return {
@@ -386,6 +405,10 @@ def summary(case, end=None):
         'spitzenboe': {'kmh': kmh(g[0]), 'station': STNAMES[g[1]][0], 'zeit': iso(g[2])} if g else None,
         'stufe_max': max([x['stufe_max'] for x in st if x.get('stufe_max') is not None] or [None], key=lambda v: -1 if v is None else v),
         'dp_max_hpa': S['dp'],
+        'dp_min_hpa': S.get('dp_min'),
+        'ohne_suedueberdruck_h': round(S.get('odp', 0) / 6, 1),
+        # Verdachtsfall: mehr als die Hälfte der gemessenen Föhnzeit ohne Südüberdruck (Lugano – Zürich höchstens 0 hPa)
+        'verdacht': bool(S.get('fdp')) and S.get('odp', 0) > S.get('fdp', 0) / 2,
         'vaduz': {'tmax': S['vad']['tmax'], 'umin': S['vad']['umin'], 'regen_mm': round(S['vad']['rr'], 1)},
         'balzers_oksaboda_regen_mm': round(S['bal_rr'], 1),
         'stationen': st,
@@ -513,7 +536,7 @@ def main():
     neu_liste = False
     # Ändern sich die Ersatzregeln (DD_DEFEKT), die Kennzahlen des laufenden Falls und der abgeschlossenen Fälle, deren
     # Messdaten noch vorhanden sind, rückwirkend neu berechnen
-    sig = json.dumps([DD_DEFEKT, STURM_KMH, 'v2'], sort_keys=True)
+    sig = json.dumps([DD_DEFEKT, STURM_KMH, 'v3'], sort_keys=True)   # v3: Hinweis Föhn ohne Südüberdruck
     if Z.get('defekt') != sig and 'last' in Z:
         if case:
             neu_rechnen(case)

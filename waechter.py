@@ -182,7 +182,12 @@ def zusammenfassung(b, plausi):
     if b.get('ende'):
         h = (dt.datetime.strptime(b['ende'][:16], '%Y-%m-%dT%H:%M') - dt.datetime.strptime(b['beginn'][:16], '%Y-%m-%dT%H:%M')).total_seconds() / 3600
         dauer = f' ({de(h)} h)'
-    z = [f"**Föhnfall {lokal(b['beginn'])} bis {lokal(b['ende'], '%H:%M') if b.get('ende') else '?'} Uhr{dauer}**", '', '**Grenzwerte Wetterring**']
+    art = 'Verdachtsfall' if b.get('verdacht') else 'Föhnfall'
+    z = [f"**{art} {lokal(b['beginn'])} bis {lokal(b['ende'], '%H:%M') if b.get('ende') else '?'} Uhr{dauer}**"]
+    if b.get('ohne_suedueberdruck_h'):
+        z.append(f"Föhn ohne Südüberdruck (Lugano – Zürich höchstens 0 hPa): {de(b['ohne_suedueberdruck_h'])} h"
+                 + (' – mehr als die Hälfte der Föhnzeit, deshalb Verdachtsfall (nicht in der Liste der Föhnfälle). Bitte prüfen, ob es Föhn war.' if b.get('verdacht') else ''))
+    z += ['', '**Grenzwerte Wetterring**']
     for s in b.get('wetterring', []):
         if s.get('hinweis'):
             if 'Keine Grenzwerte' not in s['hinweis'] and 'Keine Messwerte' not in s['hinweis']:

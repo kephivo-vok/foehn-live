@@ -337,6 +337,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 </style>
 <style>
 #faelle .fall{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;background:var(--card)}
+#faelle details.verdacht{margin:18px 0 0}#faelle details.verdacht>summary{cursor:pointer;font-weight:600;color:var(--mut);padding:6px 0}#faelle details.verdacht .fall{opacity:.92;border-style:dashed}
 #faelle .fall summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;list-style:none;min-height:44px}
 #faelle .fall summary::-webkit-details-marker{display:none}
 #faelle .fall summary b{font-size:17px}
@@ -1050,6 +1051,8 @@ function renderHero() {
   $('#lvlSub').textContent = !nList ? 'Föhnindex an den Stationen von MeteoSchweiz und Wetterring'
     : !nF && !nM ? `Kein Föhn an den ${nList} Stationen`
     : `Föhn an ${nF}${nM ? `, Föhnmischluft an ${nM}` : ''} von ${nList} Stationen`;
+  { const d = dpNow();                       // gemessener Föhn ohne Südüberdruck: nur Hinweis, Einstufung bleibt
+    if ((nF || nM) && d && d.v <= 0) $('#lvlSub').textContent += ` · Verdachtsfall: kein Südüberdruck (Lugano – Zürich ${d.v < 0 ? '−' : '±'}${f1(Math.abs(d.v))} hPa)`; }
   const fc = foehnOutlook(), bSince = measuredSmn('balzers-oksaboda');
   if (bSince != null) {
     const x = outlookShort(fc, bSince);
@@ -2197,15 +2200,16 @@ async function loadFaelle() {
 }
 const dLong = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dShort = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-function fallHtml(c, live) {
+function fallHtml(c, live, verd) {
   const g = c.spitzenboe, L = c.stufe_max != null ? stufeLabel(c.stufe_max) : g ? foehnLabel(2, g.kmh) : null;
   const stTop = (c.stationen || []).filter(x => x.stufe_max != null && x.stufe_max >= 3).sort((a, b) => b.stufe_max - a.stufe_max || b.sturm_h - a.sturm_h);
-  const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${L && !live ? labelChip(L) : live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}`;
+  const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}${verd ? '<span class="chip" style="background:#e3e8ed;color:#3d4a57">Verdachtsfall</span>' : L && !live ? labelChip(L) : ''}`;
   const stTxt = x => `${esc(x.name)} (${x.stufe_max >= 6 && x.extrem_h ? f1(x.extrem_h) + ' h extremer Föhnorkan, ' : ''}${x.stufe_max >= 5 && x.foehnorkan_h ? f1(x.foehnorkan_h) + ' h Föhnorkan, ' : ''}${x.stufe_max >= 4 && x.orkan_h ? f1(x.orkan_h) + ' h orkanartig, ' : ''}${f1(x.sturm_h)} h Föhnsturm oder stärker)`;
   const kz = [
     c.stufe_max != null ? `<div>Höchste Stufe${live ? ' bisher' : ''}<b>${stufeLabel(c.stufe_max).t}</b>${stTop.length ? stTop.map(stTxt).join(', ') : ''}</div>` : '',
     g ? `<div>Spitzenböe<b>${g.kmh} km/h</b>${esc(g.station)}, ${hm(Date.parse(g.zeit))} Uhr</div>` : '',
-    c.dp_max_hpa != null ? `<div>Druckdifferenz Lugano–Zürich, höchstens<b>${c.dp_max_hpa > 0 ? '+' : ''}${f1(c.dp_max_hpa)} hPa</b></div>` : '',
+    c.dp_max_hpa != null ? `<div>Druckdifferenz Lugano–Zürich, höchstens<b>${c.dp_max_hpa > 0 ? '+' : ''}${f1(c.dp_max_hpa)} hPa</b>${c.dp_min_hpa != null ? `tiefstens ${c.dp_min_hpa > 0 ? '+' : ''}${f1(c.dp_min_hpa)} hPa` : ''}</div>` : '',
+    c.ohne_suedueberdruck_h ? `<div>Föhn ohne Südüberdruck<b>${f1(c.ohne_suedueberdruck_h)} h</b>Lugano – Zürich höchstens 0 hPa${verd ? ' – deshalb Verdachtsfall' : ''}</div>` : '',
     c.vaduz && c.vaduz.tmax != null ? `<div>Vaduz, höchste Temperatur<b>${f1(c.vaduz.tmax)} °C</b></div>` : '',
     c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
     c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
@@ -2223,11 +2227,15 @@ function fallHtml(c, live) {
 }
 function renderFaelle() {
   const box = $('#faelleBox'); if (!box) return;
-  const list = FAELLE || [];
-  let o = FALL_LAUF ? fallHtml(FALL_LAUF.laufend, true) : '';
+  const all = FAELLE || [], list = all.filter(c => !c.verdacht), verd = all.filter(c => c.verdacht);
+  const lauf = FALL_LAUF && FALL_LAUF.laufend;
+  let o = lauf && !lauf.verdacht ? fallHtml(lauf, true) : '';
   o += list.map(c => fallHtml(c, false)).join('');
   if (!o) o = `<p class="note">${faelleErr && !(faelleErr.message || '').includes('404') ? 'Die Liste der Föhnfälle konnte nicht geladen werden.' : 'Seit Beginn der Aufzeichnung gab es noch keinen abgeschlossenen Föhnfall.'}${FALL_LAUF === null ? '' : ''}</p>`;
   else if (!list.length) o += '<p class="note">Noch kein abgeschlossener Föhnfall. Der laufende Fall erscheint nach seinem Ende hier in der Liste.</p>';
+  // Verdachtsfälle: Föhn gemessen, aber während mehr als der Hälfte der Föhnzeit kein Südüberdruck – nicht in der Liste oben
+  const vn = verd.length + (lauf && lauf.verdacht ? 1 : 0);
+  if (vn) o += `<details class="verdacht"><summary>${vn} Verdachtsfall${vn === 1 ? '' : 'fälle'}: Föhn gemessen, aber kein Südüberdruck</summary><p class="note">Hier steht gemessener Föhn, bei dem während mehr als der Hälfte der Föhnzeit kein Südüberdruck herrschte (Luftdruck Lugano minus Zürich höchstens 0 hPa). Die Einstufung der Stationen bleibt, der Fall zählt aber nicht als Föhnfall und erscheint nicht in der Statistik. Zum Nachprüfen, ob es Föhn oder z. B. Bergwind war.</p>${lauf && lauf.verdacht ? fallHtml(lauf, true, true) : ''}${verd.map(c => fallHtml(c, false, true)).join('')}</details>`;
   box.innerHTML = o;
   for (const btn of box.querySelectorAll('.fallPlay')) btn.addEventListener('click', () => playFall(btn.dataset.von, btn.dataset.bis || null));
 }
@@ -2283,7 +2291,7 @@ function renderStat() {
       `<td class="n">${r.g != null ? `${r.g} km/h <small>${new Date(r.gTag + 'T12:00Z').toLocaleDateString('de-CH', { day: 'numeric', month: 'short' })}</small>` : '–'}</td><td class="n"${cov < .9 ? ' style="color:var(--mut)"' : ''}>${Math.round(cov * 100)} %</td></tr>`;
   }).join('') || '<tr><td colspan="7" class="note">Für diesen Zeitraum liegen keine Daten vor.</td></tr>';
   // Föhnfälle im Zeitraum
-  const fl = (FAELLE || []).filter(c => c.beginn.slice(0, 10) >= from && c.beginn.slice(0, 10) <= to);
+  const fl = (FAELLE || []).filter(c => !c.verdacht && c.beginn.slice(0, 10) >= from && c.beginn.slice(0, 10) <= to);
   const longest = fl.reduce((a, c) => !a || c.dauer_h > a.dauer_h ? c : a, null), strong = fl.reduce((a, c) => c.spitzenboe && (!a || c.spitzenboe.kmh > a.spitzenboe.kmh) ? c : a, null);
   $('#statFaelle').innerHTML = `<div>Aufgezeichnete Föhnfälle<b>${fl.length}</b></div><div>Föhnfälle zusammen<b>${f1(fl.reduce((a, c) => a + c.dauer_h, 0))} h</b></div>` +
     (longest ? `<div>Längster Fall<b>${f1(longest.dauer_h)} h</b>${dShort(longest.beginn)}</div>` : '') +
