@@ -1,0 +1,26 @@
+total 124
+drwxr-xr-x 4 runner runner  4096 Dec 23 17:52 .
+drwxr-xr-x 4 runner runner  4096 Dec 23 17:53 ..
+-rw-r--r-- 1 runner runner     0 Dec 17 14:25 .auffuellen-balzers-maels
+-rw-r--r-- 1 runner runner     0 Dec 17 14:25 .auffuellen-balzers-oksaboda
+-rw-r--r-- 1 runner runner     0 Dec 19 15:40 .auffuellen-mauren
+-rw-r--r-- 1 runner runner     0 Dec 17 14:25 .auffuellen-schellenberg
+-rw-r--r-- 1 runner runner     0 Dec 17 14:25 .auffuellen-triesen-langgasse
+-rw-r--r-- 1 runner runner     0 Dec 17 14:25 .auffuellen-triesenberg
+-rw-r--r-- 1 runner runner     0 Dec 17 11:37 .backfill-balzers-maels
+-rw-r--r-- 1 runner runner     0 Dec 17 11:37 .backfill-balzers-oksaboda
+-rw-r--r-- 1 runner runner     0 Dec 17 11:37 .backfill-mauren
+-rw-r--r-- 1 runner runner     0 Dec 17 11:37 .backfill-schellenberg
+-rw-r--r-- 1 runner runner     0 Dec 17 11:37 .backfill-triesen-langgasse
+-rw-r--r-- 1 runner runner     0 Dec 17 11:37 .backfill-triesenberg
+-rw-r--r-- 1 runner runner   493 Dec 23 17:52 _abruf.json
+-rw-r--r-- 1 runner runner   229 Dec 23 17:52 _fall.json
+-rw-r--r-- 1 runner runner    40 Dec 23 17:52 _plausi.json
+-rw-r--r-- 1 runner runner 14573 Dec 23 17:52 balzers-maels.csv
+-rw-r--r-- 1 runner runner 15272 Dec 23 17:52 balzers-oksaboda.csv
+-rw-r--r-- 1 runner runner 12714 Dec 23 17:52 mauren.csv
+-rw-r--r-- 1 runner runner 14236 Dec 23 17:52 schellenberg.csv
+drwxr-xr-x 2 runner runner  4096 Dec 23 17:53 smn
+-rw-r--r-- 1 runner runner 15275 Dec 23 17:52 triesen-langgasse.csv
+-rw-r--r-- 1 runner runner 13741 Dec 23 17:52 triesenberg.csv
+drwxr-xr-x 2 runner runner  4096 Dec 23 17:52 verlauf
