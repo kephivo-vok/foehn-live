@@ -2338,13 +2338,21 @@ function renderStatChart(year) {
 /* ===================== Ensemble ICON-CH1-EPS (icon_ensemble.py) ===================== */
 let ENS = null;
 async function loadEns() { try { ENS = await getJSON('foehn-ensemble.json'); } catch (e) { ENS = null; } }
+// Föhn eines Mitglieds nur mit Südantrieb. Neuere Ensemble-Dateien (Feld «antrieb») prüfen das je Mitglied schon;
+// bei älteren gilt der Antrieb des Hauptlaufs (Südüberdruck und Südwind auf der Alpensüdseite) zur selben Stunde.
+function ensOn(m, k) {
+  if (m[k] !== '1') return false;
+  if (ENS.antrieb) return true;
+  const d = modelDrive().get(ENS.times[k]); if (!d) return true;
+  return !(d.dp != null && !(d.dp > CFG.prof.drive.dpMin)) && d.south !== false;
+}
 // Anteil der Ensemble-Mitglieder mit Föhn irgendwann im Zeitfenster [von, bis] (ms); null ohne Daten
 function ensProb(sid, von, bis) {
   if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
   const T = ENS.times.map(t => Date.parse(t)); if (T[T.length - 1] < von) return null;
   const ks = T.map((t, k) => t >= von && t <= bis ? k : -1).filter(k => k >= 0); if (!ks.length) return null;
   let n = 0, f = 0;
-  for (const m of ENS.stationen[sid].m) { const c = ks.map(k => m[k]).filter(x => x !== '-'); if (!c.length) continue; n++; if (c.includes('1')) f++; }
+  for (const m of ENS.stationen[sid].m) { const c = ks.filter(k => m[k] !== '-'); if (!c.length) continue; n++; if (c.some(k => ensOn(m, k))) f++; }
   return n >= 5 ? { p: Math.round(100 * f / n), f, n } : null;
 }
 // erste Stunde, ab der mindestens die Hälfte der Mitglieder Föhn hat
@@ -2352,7 +2360,7 @@ function ensStart(sid) {
   if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
   const now = NOW(), M = ENS.stationen[sid].m;
   for (let k = 0; k < ENS.times.length; k++) { const t = Date.parse(ENS.times[k]); if (t < now - 36e5) continue;
-    const c = M.map(m => m[k]).filter(x => x !== '-'); if (c.length >= 5 && c.filter(x => x === '1').length / c.length >= .5) return t; }
+    const c = M.filter(m => m[k] !== '-'); if (c.length >= 5 && c.filter(m => ensOn(m, k)).length / c.length >= .5) return t; }
   return null;
 }
 function withEns(x, sid) {
