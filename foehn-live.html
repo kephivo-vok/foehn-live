@@ -261,7 +261,9 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .ftDesc{font-size:15px;margin:0 0 10px}
 .ft table{width:100%;border-collapse:collapse;font-size:14px}
 .ft td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
-.ft td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.ft{min-width:0}
+.ft td:first-child{width:52%}
+.ft td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:normal;overflow-wrap:anywhere}   /* lange Werte umbrechen statt über den Rand */
 .ftKey{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 20px;margin-top:18px;font-size:14px}
 .ftKey div{display:flex;gap:10px;align-items:flex-start}
 .ftKey i{width:16px;height:16px;border-radius:4px;flex:none;margin-top:2px}
