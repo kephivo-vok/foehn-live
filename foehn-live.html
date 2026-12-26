@@ -125,7 +125,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="karte">
  <div class="wrap">
   <h2>Föhnlage auf der Karte</h2>
-  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte und den Ausblick, ab wann das Modell ICON-CH1 dort Föhn erwartet. Mit dem Zeitraffer unter der Karte lassen sich die letzten 24 Stunden abspielen oder mit dem Regler einzeln ansehen.</p>
+  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte und den Ausblick, ab wann die Modelle ICON-CH1 und ICON-CH2 (bis 5 Tage) dort Föhn erwarten. Mit dem Zeitraffer unter der Karte lassen sich die letzten 24 Stunden abspielen oder mit dem Regler einzeln ansehen.</p>
   <div class="mapBar"><button type="button" id="vAll">Chur bis Bodensee</button><button type="button" id="vFL">Liechtenstein</button></div>
   <div id="map" role="region" aria-label="Zoombare Karte der Föhnlage zwischen Chur und Bodensee"></div>
   <div class="mapTime"><button type="button" id="mapPlay">▶ Zeitraffer 24 h</button><input type="range" id="mapRange" min="-144" max="0" step="1" value="0" aria-label="Zeitpunkt der Karte in den letzten 24 Stunden"><span id="mapTimeTxt">jetzt</span></div>
@@ -184,7 +184,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="druck">
  <div class="wrap">
   <h2>Föhnantrieb: Druckdifferenz Lugano–Zürich</h2>
-  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1.</p>
+  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1, gepunktet: Mittelfrist ICON-CH2.</p>
   <div id="dpBox">
    <svg id="dpSvg" role="img" aria-label="Druckdifferenz Lugano minus Zürich"></svg>
    <div><div id="dpNow">–</div><div id="dpNowL" class="note"></div><div class="dpLeg" id="dpLeg"></div></div>
@@ -200,7 +200,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 #profSum{color:var(--mut);font-size:15px;max-width:72ch}
 #secGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,270px);gap:18px;align-items:start}
 @media(max-width:900px){#secGrid{grid-template-columns:minmax(0,1fr)}}
-#bandSvg{width:100%;height:44px;display:block;cursor:pointer;touch-action:pan-y}
+#bandSvg{width:100%;height:58px;display:block;cursor:pointer;touch-action:pan-y}
 #secSvg{width:100%;display:block;touch-action:pan-y;cursor:grab}
 .secZoom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:14px;color:var(--mut)}
 .secZoom button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;min-height:36px}
@@ -228,7 +228,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="querschnitt">
  <div class="wrap">
   <h2>Föhn im Querschnitt Lugano – Bodensee</h2>
-  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden. Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
+  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden, danach die Mittelfrist aus ICON-CH2 bis 5 Tage (gröber und unsicherer). Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
   <div class="secBar"><button type="button" id="secPlay">Abspielen</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
@@ -271,7 +271,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehntyp">
  <div class="wrap">
   <h2>Welcher Föhn ist es?</h2>
-  <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1. Einzelne Fälle können abweichen.</p>
+  <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1, danach bis 5 Tage aus ICON-CH2. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p></div></details>
@@ -307,7 +307,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .strip .lab{font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
 .strip svg{width:100%;height:16px;display:block;border-radius:4px}
 .axis{position:relative;height:18px;font-size:12px;color:var(--mut)}
-.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}.axis span.d{font-weight:600;color:var(--ink)}
 .fiKey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mut);margin-bottom:16px;align-items:center}
 details.how{margin-top:18px;font-size:15px}
 details.calc{margin:14px 0 4px;font-size:15px}
@@ -382,13 +382,14 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <section id="modellkontrolle">
  <div class="wrap">
   <h2>Wie gut lag das Modell?</h2>
-  <p class="lead">Jeder Lauf von ICON-CH1 wird gespeichert und später mit dem gemessenen Föhn verglichen.</p>
+  <p class="lead">Jeder Lauf von ICON-CH1 und ICON-CH2 wird gespeichert und später mit dem gemessenen Föhn verglichen, getrennt nach Modell.</p>
+  <div class="verMod" id="verMod" role="group" aria-label="Modell"><button type="button" data-m="1" aria-pressed="true">ICON-CH1 (bis 33 h)</button><button type="button" data-m="2" aria-pressed="false">ICON-CH2 (bis 5 Tage)</button></div>
   <div class="scroll"><table class="list" id="verTab"><thead><tr><th>Station</th><th>Beur&shy;teilung</th><th>Föhn&shy;stunden erkannt</th><th>Fehl&shy;alarme</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="verBody"><tr><td colspan="6" class="note">Lade …</td></tr></tbody></table></div>
   <details class="how" id="verLead"><summary>Nach Vorlaufzeit</summary><div id="verLeadBox"></div></details>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Beurteilung</b>: Übereinstimmung von gemessener und vorhergesagter Föhnzeit, je Föhnphase aus dem letzten Modelllauf, der mindestens 3 Stunden vor dem gemessenen Föhnbeginn gerechnet wurde; gewertet wird von 12 Stunden vor Beginn bis 12 Stunden nach Ende. Weil das Modell ICON-CH1 nur Stundenwerte liefert, wird stundengenau verglichen: Beginn (erste Föhnmessung) und Ende (letzte Föhnmessung) werden auf die volle Stunde gerundet, Messungen um xx:10, xx:20 und xx:30 zur vorhergehenden Stunde (13:20 → 13 Uhr), um xx:40 und xx:50 zur nächsten (13:40 → 14 Uhr), xx:00 bleibt (14:00 → 14 Uhr). Beurteilung = gemeinsame Föhnstunden ÷ (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden), gemittelt über die Föhnphasen. 100 % gibt es nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Stunde Abweichung beim Einsetzen oder Ende und jeder Fehlalarm im Zeitraum senkt den Wert. Eine Föhnphase: mindestens 2 Stunden Föhn (Index 2), Unterbrüche bis 1 Stunde zählen dazu.</p><p class="note"><b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell 1 bis 24 Stunden im Voraus erwartet hatte. <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh), mit derselben Rundung der Messzeiten auf die Stunde.</p><p class="note" id="verNote"></p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Beurteilung</b>: Übereinstimmung von gemessener und vorhergesagter Föhnzeit, je Föhnphase aus dem letzten Modelllauf, der mindestens 3 Stunden vor dem gemessenen Föhnbeginn gerechnet wurde; gewertet wird von 12 Stunden vor Beginn bis 12 Stunden nach Ende. Weil das Modell ICON-CH1 nur Stundenwerte liefert, wird stundengenau verglichen: Beginn (erste Föhnmessung) und Ende (letzte Föhnmessung) werden auf die volle Stunde gerundet, Messungen um xx:10, xx:20 und xx:30 zur vorhergehenden Stunde (13:20 → 13 Uhr), um xx:40 und xx:50 zur nächsten (13:40 → 14 Uhr), xx:00 bleibt (14:00 → 14 Uhr). Beurteilung = gemeinsame Föhnstunden ÷ (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden), gemittelt über die Föhnphasen. 100 % gibt es nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Stunde Abweichung beim Einsetzen oder Ende und jeder Fehlalarm im Zeitraum senkt den Wert. Eine Föhnphase: mindestens 2 Stunden Föhn (Index 2), Unterbrüche bis 1 Stunde zählen dazu.</p><p class="note"><b>ICON-CH2</b>: dieselben Regeln, Vorlaufzeit aber in Tagen (Tag 1 = 1–24 Stunden, … Tag 5 = 97–120 Stunden). Unter «Nach Vorlaufzeit» steht zusätzlich die Beurteilung je Vorlauftag: Für Tag 2 zählt zum Beispiel der letzte Lauf, der 24 bis 48 Stunden vor dem Föhnbeginn gerechnet wurde. So sieht man, wie viele Tage im Voraus die Mittelfrist den Föhn schon brauchbar trifft.</p><p class="note"><b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell im Voraus erwartet hatte (ICON-CH1: 1 bis 24 Stunden, ICON-CH2: 1 bis 120 Stunden). <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh), mit derselben Rundung der Messzeiten auf die Stunde.</p><p class="note" id="verNote"></p></div></details>
  </div>
 </section>
-<style>#verTab td{white-space:normal}#verTab td small{color:var(--mut)}@media (max-width:640px){#verTab{font-size:14px}#verTab th,#verTab td{padding:8px 5px}#verTab th{white-space:normal;font-size:12px}#verTab small{display:block}#verTab td.n{white-space:nowrap}#verTab td:nth-child(3) small{display:none}}</style>
+<style>.verMod{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.verMod button{font:inherit;font-size:15px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.verMod button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}#verTab td{white-space:normal}#verTab td small{color:var(--mut)}@media (max-width:640px){#verTab{font-size:14px}#verTab th,#verTab td{padding:8px 5px}#verTab th{white-space:normal;font-size:12px}#verTab small{display:block}#verTab td.n{white-space:nowrap}#verTab td:nth-child(3) small{display:none}}</style>
 <style>
 .statCtl{display:flex;align-items:center;gap:10px;margin:6px 0 14px;font-size:15px}
 .statCtl select{font:inherit;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -570,6 +571,8 @@ const CFG = {
   sectionUrl: 'foehn-section.json',
   // Höhenföhn aus ICON-CH1 (Datei von icon_foehn_profile.py)
   profileUrl: 'foehn-profile.json',
+  profile2Url: 'foehn-profile-ch2.json',     // Mittelfrist ICON-CH2 (bis 120 h), schliesst nahtlos an ICON-CH1 an
+  section2Url: 'foehn-section-ch2.json',
   faelleUrl: 'foehnfaelle.json',
   // Föhntyp im Rheintal (Wetterring, angelehnt an Jansing et al. 2022)
   ft: {
@@ -716,6 +719,19 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const tz = { timeZone: 'Europe/Zurich' };
 const hm = d => new Date(d).toLocaleTimeString('de-CH', { ...tz, hour: '2-digit', minute: '2-digit' });
+const fmtHour = new Intl.DateTimeFormat('en-GB', { ...tz, hour: '2-digit', hourCycle: 'h23' });
+// Beschriftung einer Zeitachse: bis 2 Tage alle 6 Stunden die Uhrzeit, länger je Tag (Mitternacht) der Wochentag
+function axisTicks(t0, t1, pxPerH) {
+  const out = [], long = t1 - t0 > 50 * 36e5;
+  for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) {
+    const h = +fmtHour.format(t);
+    if (long) {
+      if (h === 0) out.push({ t, txt: new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }).replace('.', '') + ' ' + new Date(t).toLocaleDateString('de-CH', { ...tz, day: 'numeric' }), day: true });
+      else if (h === 12 && pxPerH * 12 >= 60) out.push({ t, txt: '12', day: false });
+    } else if (h % 6 === 0) out.push({ t, txt: hm(t), day: h === 0 });
+  }
+  return out;
+}
 const dirTxt = d => d == null ? '–' : DIRS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
 const gustCol = v => { let c = GUST[0][1]; for (const g of GUST) if (v != null && v >= g[0]) c = g[1]; return c; };
 const r0 = v => v == null || isNaN(v) ? '–' : Math.round(v);
@@ -1065,7 +1081,8 @@ function renderHero() {
     $('#lvlFc').className = fc && fc.on ? 'on' : '';
     const ep = ensProb('balzers-oksaboda', NOW(), NOW() + 24 * 36e5), es = ensStart('balzers-oksaboda');
     const ensTxt = ep ? ` · Ensemble: Föhn in den nächsten 24 h bei ${ep.f} von ${ep.n} Modellläufen (${ep.p} %)${es && es > NOW() ? `, mehrheitlich ab ${whenShort(es)}` : ''}` : '';
-    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s + ensTxt)}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
+    const e2 = ens2Txt('balzers-oksaboda'), ens2 = e2 ? ` · Ensemble ICON-CH2 (${ENS2.mitglieder} Läufe), Föhn je Tag: ${e2}` : '';
+    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s + ensTxt + ens2)}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
   }
 
   // Kennzahlen
@@ -1427,7 +1444,7 @@ function dpSeries() {
 function dpNow() { const a = dpSeries(); if (!a.length) return null; const p = a[a.length - 1]; return NOW() - p.t < 90 * 60e3 ? { ...p, c: dpClass(p.v) } : null; }
 function dpModel() {
   if (!PROF || !PROF.pmsl || !PROF.pmsl.lugano) return [];
-  return PROF.times.map((t, k) => { const a = PROF.pmsl.lugano[k], b = PROF.pmsl.zuerich[k]; return a == null || b == null ? null : { t: Date.parse(t), v: a - b }; }).filter(Boolean);
+  return PROF.times.map((t, k) => { const a = PROF.pmsl.lugano[k], b = PROF.pmsl.zuerich[k]; return a == null || b == null ? null : { t: Date.parse(t), v: a - b, m2: isCh2(PROF, k) }; }).filter(Boolean);
 }
 function renderDruck() {
   const obs = dpSeries().filter(p => p.t > NOW() - 864e5), mod = dpModel().filter(p => p.t >= NOW() - 36e5);
@@ -1447,10 +1464,12 @@ function renderDruck() {
   for (let i = 0; i < bands.length - 1; i++) o += `<rect x="${pl}" y="${Y(bands[i + 1])}" width="${W - pl - pr}" height="${Y(bands[i]) - Y(bands[i + 1])}" fill="${DPC[i].c}" opacity=".22"/>`;
   for (let v = Math.ceil(lo / 4) * 4; v <= hi; v += 4) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v > 0 ? '+' : ''}${v}</text>`;
   o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".4"/>`;
-  const step = (t1 - t0 > 40 * 36e5 ? 12 : 6) * 36e5;
-  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) o += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)">${hm(t)}</text>`;
+  for (const a of axisTicks(t0, t1, (W - pl - pr) / Math.max(1, (t1 - t0) / 36e5))) o += `<text x="${X(a.t)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
   const line = a => a.map((p, i) => (i && p.t - a[i - 1].t > 3 * 36e5 || !i ? 'M' : 'L') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
-  if (mod.length) o += `<path d="${line(mod)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  const m1 = mod.filter(p => !p.m2), m2 = mod.filter(p => p.m2);
+  if (m1.length && m2.length) m2.unshift(m1[m1.length - 1]);                    // Linie ohne Lücke an der Modellgrenze
+  if (m1.length) o += `<path d="${line(m1)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  if (m2.length) o += `<path d="${line(m2)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round"/>`;
   if (obs.length) o += `<path d="${line(obs)}" fill="none" stroke="var(--ink)" stroke-width="2.6"/>`;
   const xn = X(NOW()); if (xn > pl && xn < W - pr) o += `<line x1="${xn}" x2="${xn}" y1="${pt}" y2="${H - pb}" stroke="var(--sky)" stroke-width="2"/><text x="${xn + 4}" y="${pt + 12}" font-size="12" fill="var(--sky)">jetzt</text>`;
   svg.innerHTML = o;
@@ -1510,7 +1529,7 @@ const uvDir = (u, v) => (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;   // R
 const inSecP = d => d >= CFG.prof.sector[0] && d <= CFG.prof.sector[1];
 // Föhnmächtigkeit für eine Stunde: zusammenhängende Südwindschicht ab Boden
 function profAnalyse(k) {
-  const P = CFG.prof, H = PROF.heights, g = PROF.site.ground_m || 0, lv = [];
+  const P = CFG.prof, H = PROF.heights, g = PROF.gk ? PROF.gk[k] : PROF.site.ground_m || 0, lv = [];
   for (let i = 0; i < H.length; i++) {
     const u = PROF.u[k][i], v = PROF.v[k][i];
     if (u == null || v == null) continue;
@@ -1547,22 +1566,88 @@ function airMass(foehn, dth, aloft) {
   if (dth < C.pool) return aloft ? { t: 'Kaltluftsee im Tal, Föhn in der Höhe', c: '#2a7fbf' } : { t: 'Kaltluftsee im Tal', c: '#5a8fbf' };
   return { t: 'keine Föhnluft im Tal', c: '#9aa6b1' };
 }
+let PROF1 = null, PROF2 = null, SEC1 = null, SEC2 = null;   // Rohdaten ICON-CH1 und ICON-CH2
 async function loadProfile() {
-  try {
-    PROF = JSON.parse(await getText(CFG.profileUrl));
-    PROF.an = PROF.times.map((_, k) => profAnalyse(k));
-    profErr = null;
-  } catch (e) { profErr = e; }
+  const [a, b] = await Promise.allSettled([getText(CFG.profileUrl), getText(CFG.profile2Url)]);
+  try { if (a.status !== 'fulfilled') throw a.reason; PROF1 = JSON.parse(a.value); profErr = null; } catch (e) { profErr = e; }
+  try { if (b.status === 'fulfilled') PROF2 = JSON.parse(b.value); } catch (e) { /* ohne Mittelfrist */ }
+  combineModels();
 }
+/* ICON-CH1 bis zu seiner letzten Stunde, danach ICON-CH2 (Mittelfrist bis 120 h). Profil und Querschnitt werden zu je
+   einer Zeitreihe zusammengesetzt; src[k] = 1 oder 2 sagt, aus welchem Modell eine Stunde stammt. */
+let combKey = null;
+function combineModels() {
+  const key = [PROF1, PROF2, SEC1, SEC2].map(o => o ? `${o.ref_time}/${o.created || ''}` : '-').join('|');
+  if (key === combKey) return; combKey = key;
+  const lastT = o => o && o.times && o.times.length ? Date.parse(o.times[o.times.length - 1]) : null;
+  const ends = [lastT(PROF1), lastT(SEC1)].filter(x => x != null), cut = ends.length ? Math.min(...ends) : -Infinity;
+  const ks = (o, f) => o && o.times ? o.times.map((t, k) => f(Date.parse(t)) ? k : -1).filter(k => k >= 0) : [];
+  const cat = (a, ka, b, kb, f) => [...ka.map(k => f(a, k)), ...kb.map(k => f(b, k))];
+  // Profil
+  {
+    const ka = ks(PROF1, t => t <= cut), kb = PROF2 && (!PROF1 || PROF2.heights + '' === PROF1.heights + '') ? ks(PROF2, t => t > cut) : [];
+    if (!ka.length && !kb.length) PROF = PROF1 || null;
+    else {
+      const base = ka.length ? PROF1 : PROF2, P = { ...base };
+      P.times = cat(PROF1, ka, PROF2, kb, (o, k) => o.times[k]);
+      for (const f of ['u', 'v', 'theta']) P[f] = cat(PROF1, ka, PROF2, kb, (o, k) => o[f] ? o[f][k] : null);
+      P.src = [...ka.map(() => 1), ...kb.map(() => 2)];
+      P.gk = cat(PROF1, ka, PROF2, kb, o => o.site.ground_m || 0);
+      P.n1 = ka.length; P.ref1 = ka.length ? PROF1.ref_time : null; P.ref2 = kb.length ? PROF2.ref_time : null;
+      P.pmsl = {}; for (const q of Object.keys(base.pmsl || {})) P.pmsl[q] = cat(PROF1, ka, PROF2, kb, (o, k) => o.pmsl && o.pmsl[q] ? o.pmsl[q][k] : null);
+      if (base.prec && base.prec.acc) {                      // Niederschlag aufsummiert: ICON-CH2 an ICON-CH1 anstückeln
+        const acc = {};
+        for (const q of Object.keys(base.prec.acc)) {
+          const A = PROF1 && PROF1.prec ? PROF1.prec.acc[q] || [] : [], B = PROF2 && PROF2.prec ? PROF2.prec.acc[q] || [] : [];
+          let off = 0;
+          if (ka.length && kb.length) {
+            const la = A[ka[ka.length - 1]], kc = PROF2.times.indexOf(PROF1.times[ka[ka.length - 1]]), rb = kc >= 0 ? B[kc] : B[kb[0]];
+            off = la != null && rb != null ? la - rb : 0;
+          }
+          acc[q] = [...ka.map(k => A[k] ?? null), ...kb.map(k => B[k] == null ? null : Math.round((B[k] + off) * 100) / 100)];
+        }
+        P.prec = { ...base.prec, acc };
+      }
+      P.complete = (!ka.length || PROF1.complete !== false) && (!kb.length || PROF2.complete !== false);
+      delete P.an; delete P._dk;
+      PROF = P;
+    }
+  }
+  // Querschnitt (gleiche Säulen in beiden Modellen; Geländehöhe je Modell)
+  {
+    const same = SEC1 && SEC2 && SEC1.points.length === SEC2.points.length && SEC1.heights + '' === SEC2.heights + '';
+    const ka = ks(SEC1, t => t <= cut), kb = SEC2 && (!SEC1 || same) ? ks(SEC2, t => t > cut) : [];
+    if (!ka.length && !kb.length) SEC = SEC1 || null;
+    else {
+      const base = ka.length ? SEC1 : SEC2, S = { ...base };
+      S.times = cat(SEC1, ka, SEC2, kb, (o, k) => o.times[k]);
+      for (const f of ['u', 'v', 'theta']) S[f] = cat(SEC1, ka, SEC2, kb, (o, k) => o[f][k]);
+      S.src = [...ka.map(() => 1), ...kb.map(() => 2)];
+      S.n1 = ka.length; S.ref1 = ka.length ? SEC1.ref_time : null; S.ref2 = kb.length ? SEC2.ref_time : null;
+      S.g2 = ka.length && kb.length ? SEC2.points.map(q => q.ground) : null;
+      SEC = S;
+    }
+  }
+  DRIVE = null; stOutCache.clear();
+}
+// Quelle eines zusammengesetzten Modells (Profil oder Querschnitt) für Texte
+const runTxt = r => `Lauf ${whenShort(Date.parse(r)).replace(/^morgen /, '')}`;
+function modelSrc(M) {
+  if (!M) return 'Modell ICON-CH1';
+  if (M.ref2 && M.n1) return `Modell ICON-CH1 (${runTxt(M.ref1)}) bis ${whenShort(Date.parse(M.times[M.n1 - 1]))}, danach ICON-CH2 (${runTxt(M.ref2)})`;
+  if (M.ref2) return `Modell ICON-CH2, ${runTxt(M.ref2)}`;
+  return `Modell ICON-CH1, Lauf ${hm(Date.parse(M.ref_time))} Uhr`;
+}
+const isCh2 = (M, k) => !!(M && M.src && M.src[k] === 2);
 // Ausblick aus ICON-CH1 für Balzers: wird Föhn bis zum Boden erwartet, ab wann und bis wann?
 function foehnOutlook() {
   const o = stationOutlook(47.0675, 9.5060, 520, 'Balzers');      // wie alle Stationen: Talboden-Säule des Querschnitts
   if (o) return o;
   if (!PROF || !PROF.an || !PROF.times.length) return null;
-  return outlookFrom(PROF.an, PROF.times, PROF.ref_time, 'Balzers');
+  return outlookFrom(PROF.an, PROF.times, PROF.ref_time, 'Balzers', PROF);
 }
 // an: je Modellstunde { cat } (cat ≥ 2: Föhn bis zum Boden bzw. bis zur Station)
-function outlookFrom(an, times, ref, where) {
+function outlookFrom(an, times, ref, where, M) {
   const T = times.map(t => Date.parse(t)), last = T.length - 1, now = NOW();
   if (T[last] < now) return null;                                  // Modelllauf zu alt
   let k0 = 0, dmin = Infinity; T.forEach((t, k) => { const d = Math.abs(t - now); if (d < dmin) { dmin = d; k0 = k; } });
@@ -1572,7 +1657,8 @@ function outlookFrom(an, times, ref, where) {
     const day = d === 0 ? 'heute' : d === 1 ? 'morgen' : d === 2 ? 'übermorgen' : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'long' });
     return `${day} ${new Date(t).toLocaleTimeString('de-CH', { ...tz, hour: '2-digit', minute: '2-digit' })} Uhr`; };
   const inH = t => { const h = (t - now) / 36e5; return h < 1 ? 'in weniger als einer Stunde' : `in rund ${Math.round(h)} Stunde${Math.round(h) === 1 ? '' : 'n'}`; };
-  const src = `Modell ICON-CH1, Lauf ${hm(Date.parse(ref))} Uhr, für ${where}`;
+  const src = `${M ? modelSrc(M) : `Modell ICON-CH1, Lauf ${hm(Date.parse(ref))} Uhr`}, für ${where}`;
+  const mf = k => isCh2(M, k) ? ', laut Mittelfrist ICON-CH2' : '';
   const depth = (a, b) => { let c = 0, top = null; for (let k = a; k <= b; k++) { const x = an[k]; if (x.cat > c) c = x.cat; if (x.top != null) top = Math.max(top ?? 0, x.top); } return PCAT[c].t + (top ? ` bis ${top} m` : ''); };
   let ks = -1; for (let k = k0; k <= last; k++) if (on(k)) { ks = k; break; }
   if (ks < 0) {
@@ -1585,7 +1671,7 @@ function outlookFrom(an, times, ref, where) {
   const end = ke < last ? `voraussichtlich bis ${when(T[ke])}` : `über ${when(T[last])} hinaus`;
   const raw = { an, T, k0, start: T[ks], end: ke < last ? T[ke] : null, last: T[last] };
   if (ks === k0) return { on: true, now: true, t: `Föhn erwartet ab sofort (laut Modell), ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
-  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}), ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
+  return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}${mf(ks)}), ${end}`, s: `${depth(ks, ke)} · ${src}`, ch2: isCh2(M, ks), ...raw };
 }
 /* Ausblick je Station aus ICON-CH1, für alle Stationen gleich (auch Balzers und der Ausblick oben):
    die nächste Säule des Querschnitts Lugano–Bodensee (höchstens 7 km entfernt), bevorzugt eine Säule, deren Modellboden
@@ -1594,7 +1680,7 @@ function outlookFrom(an, times, ref, where) {
 const stOutCache = new Map();
 function stationOutlook(lat, lon, alt, name) {
   if (!SEC || !SEC.points || !SEC.times || !SEC.times.length) return null;
-  const key = `${SEC.ref_time}|${PROF ? PROF.ref_time : ''}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
+  const key = `${SEC.ref_time}|${SEC.ref2 || ''}|${PROF ? PROF.ref_time : ''}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
   if (stOutCache.has(key)) return stOutCache.get(key);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 111.2 * Math.cos(a.lat * Math.PI / 180));
   let iB = -1, sB = Infinity, dB = null;
@@ -1614,7 +1700,7 @@ function stationOutlook(lat, lon, alt, name) {
       let top = null, gap = 0; for (let i = lv.findIndex(l => l.south); i < lv.length; i++) { if (lv[i].south) { top = lv[i].h; gap = 0; } else if (++gap > 1) break; }
       return withDrive({ cat: top < P.deepTop ? 2 : 3, top }, SEC.times[k]);
     });
-    res = outlookFrom(an, SEC.times, SEC.ref_time, `${name || q.name || 'die Station'} (Modellsäule ${f1(dB)} km entfernt, Boden ${Math.round(q.ground)} m)`);
+    res = outlookFrom(an, SEC.times, SEC.ref_time, `${name || q.name || 'die Station'} (Modellsäule ${f1(dB)} km entfernt, Boden ${Math.round(q.ground)} m)`, SEC);
   }
   stOutCache.set(key, res); return res;
 }
@@ -1655,7 +1741,7 @@ function outlookShort(o, since) {
   if (!o) return null;
   if (!o.on) return { t: `kein Föhn bis ${whenShort(o.last)}`, on: false };
   if (o.now) return { t: `Föhn erwartet (Modell: ab sofort)`, on: false, soon: true };
-  return { t: `Föhn ab ${whenShort(o.start)}`, on: false, soon: true };
+  return { t: `Föhn ab ${whenShort(o.start)}${o.ch2 ? ' (ICON-CH2)' : ''}`, on: false, soon: true };
 }
 const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).map(t => `<span class="nw">${esc(t)}</span>`).join(' · ')}</span>` : '';
 function profNowIdx() {
@@ -1683,30 +1769,39 @@ function renderProfile() {
     const fut = PROF.an.map((a, k) => ({ a, k })).filter(x => x.k >= nowK);
     const rk = c => c === 4 ? 0.5 : c ?? -1;              // Bergwind zählt nicht als Föhn
     const maxA = fut.reduce((m, x) => (rk(x.a.cat) > (m ? rk(m.a.cat) : -1) || (m && x.a.cat === m.a.cat && (x.a.top || 0) > (m.a.top || 0))) ? x : m, null);
-    const firstF = fut.find(x => isF(x.a.cat)), firstB = fut.find(x => x.a.cat === 4);
-    let sum = `Modelllauf ${hm(Date.parse(PROF.ref_time))} Uhr.`;
-    if (maxA && isF(maxA.a.cat)) sum += ` Stärkste Föhnlage: ${desc(maxA.a)} um ${dayHm(PROF.times[maxA.k])}.`;
-    if (firstF && firstF.k > nowK) sum += ` Föhn bis zum Boden erwartet ab ${dayHm(PROF.times[firstF.k])}.`;
+    const firstF = fut.find(x => isF(x.a.cat)), firstB = fut.find(x => x.a.cat === 4), mfT = k => isCh2(PROF, k) ? ' (ICON-CH2)' : '';
+    let sum = PROF.ref2 ? `${modelSrc(PROF)}.` : `Modelllauf ${hm(Date.parse(PROF.ref_time))} Uhr.`;
+    if (maxA && isF(maxA.a.cat)) sum += ` Stärkste Föhnlage: ${desc(maxA.a)} um ${dayHm(PROF.times[maxA.k])}${mfT(maxA.k)}.`;
+    if (firstF && firstF.k > nowK) sum += ` Föhn bis zum Boden erwartet ab ${dayHm(PROF.times[firstF.k])}${mfT(firstF.k)}.`;
     if (!firstF) sum += ' Kein bis zum Boden durchgreifender Föhn in Sicht.';
-    if (!firstF && firstB) sum += ` Föhnähnlicher Bergwind ab ${dayHm(PROF.times[firstB.k])}: Südwind im Tal, aber ${firstB.a.ohne}.`;
+    if (!firstF && firstB) sum += ` Föhnähnlicher Bergwind ab ${dayHm(PROF.times[firstB.k])}${mfT(firstB.k)}: Südwind im Tal, aber ${firstB.a.ohne}.`;
     $('#profSum').textContent = sum;
     // Zeitband: eine Zelle pro Stunde, Farbe = Föhnmächtigkeit über Balzers
     const svg = $('#bandSvg'), W = svg.clientWidth || 900, n = T.length, cw = W / n;
     let o = '';
-    PROF.an.forEach((a, k) => { o += `<rect x="${(k * cw).toFixed(1)}" y="4" width="${(cw + .5).toFixed(1)}" height="20" fill="${a.cat == null ? 'url(#hatchND)' : PCAT[a.cat].c}"><title>${dayHm(T[k])}: ${desc(a)}</title></rect>`; });
-    o += `<rect x="${(nowK * cw).toFixed(1)}" y="2" width="${cw.toFixed(1)}" height="24" fill="none" stroke="#0f1d2b" stroke-width="1.5" stroke-dasharray="3 2"/>`;
-    o += `<rect x="${(selK * cw).toFixed(1)}" y="1" width="${cw.toFixed(1)}" height="26" fill="none" stroke="var(--sky)" stroke-width="3"/>`;
-    const step = Math.max(1, Math.ceil(52 / cw));
-    for (let k = 0; k < n; k += step) o += `<text x="${Math.min(W - 18, Math.max(18, (k + .5) * cw))}" y="40" text-anchor="middle" font-size="11" fill="var(--mut)">${hm(Date.parse(T[k]))}</text>`;
-    svg.setAttribute('viewBox', `0 0 ${W} 44`); svg.innerHTML = HATCH + o;
+    const yb = 16;                                          // oben: Modellnamen, darunter das Band, unten die Zeitachse
+    PROF.an.forEach((a, k) => { o += `<rect x="${(k * cw).toFixed(1)}" y="${yb}" width="${(cw + .5).toFixed(1)}" height="20" fill="${a.cat == null ? 'url(#hatchND)' : PCAT[a.cat].c}"><title>${dayHm(T[k])}: ${desc(a)}${isCh2(PROF, k) ? ' (ICON-CH2)' : ''}</title></rect>`; });
+    const t0b = Date.parse(T[0]), x = t => ((t - t0b) / 36e5 + .5) * cw;
+    for (const a of axisTicks(t0b, Date.parse(T[n - 1]), cw)) {
+      if (a.day) o += `<line x1="${x(a.t).toFixed(1)}" x2="${x(a.t).toFixed(1)}" y1="${yb}" y2="${yb + 24}" stroke="#0f1d2b" stroke-opacity=".35"/>`;
+      o += `<text x="${Math.min(W - 18, Math.max(18, x(a.t)))}" y="52" text-anchor="middle" font-size="11" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
+    }
+    if (PROF.ref2) {                                        // Grenze zwischen ICON-CH1 und ICON-CH2
+      const xg = PROF.n1 * cw;
+      if (PROF.n1) o += `<line x1="${xg.toFixed(1)}" x2="${xg.toFixed(1)}" y1="2" y2="${yb + 22}" stroke="#0f1d2b" stroke-width="2"/><text x="${Math.max(2, xg - 4)}" y="11" text-anchor="end" font-size="11" font-weight="600" fill="var(--ink)">${xg > 70 ? 'ICON-CH1' : ''}</text>`;
+      o += `<text x="${xg + 4}" y="11" font-size="11" font-weight="600" fill="var(--ink)">ICON-CH2 (Mittelfrist) →</text>`;
+    }
+    o += `<rect x="${(nowK * cw).toFixed(1)}" y="${yb - 2}" width="${Math.max(2, cw).toFixed(1)}" height="24" fill="none" stroke="#0f1d2b" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+    o += `<rect x="${(selK * cw).toFixed(1)}" y="${yb - 3}" width="${Math.max(3, cw).toFixed(1)}" height="26" fill="none" stroke="var(--sky)" stroke-width="3"/>`;
+    svg.setAttribute('viewBox', `0 0 ${W} 58`); svg.innerHTML = HATCH + o;
     svg.onclick = e => { const b = svg.getBoundingClientRect(), k = Math.floor((e.clientX - b.left) / b.width * n); if (k >= 0 && k < n) { selK = k; renderCombined(); } };
     // Profil Balzers zur gewählten Stunde
     const sA = PROF.an[selK];
-    $('#profCol').innerHTML = `<h3>Balzers, ${dayHm(T[selK])}</h3><div style="margin-bottom:6px"><span class="chip" style="background:${sA.cat == null ? 'var(--line)' : PCAT[sA.cat].c};color:${sA.cat === 1 ? '#3a2c00' : '#fff'}">${desc(sA)}</span></div>
+    $('#profCol').innerHTML = `<h3>Balzers, ${dayHm(T[selK])}${isCh2(PROF, selK) ? ' <small style="font-weight:400;color:var(--mut)">ICON-CH2</small>' : ''}</h3><div style="margin-bottom:6px"><span class="chip" style="background:${sA.cat == null ? 'var(--line)' : PCAT[sA.cat].c};color:${sA.cat === 1 ? '#3a2c00' : '#fff'}">${desc(sA)}</span></div>
       ${sA.airmass ? `<div style="margin-bottom:6px">Luftmasse: <b style="color:${sA.airmass.c}">${sA.airmass.t}</b>${sA.dthCrest != null ? ` (Δθ Boden–3000 m ${f1(sA.dthCrest)} K)` : ''}</div>` : ''}
       <table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
       <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
-    $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°, mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.complete === false ? ' Achtung: Der Lauf ist unvollständig.' : ''}`;
+    $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°, mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.ref2 ? ` Nach der letzten Stunde von ICON-CH1 (1 km, alle 3 Stunden neu, 33 Stunden weit) folgt ICON-CH2 (2,1 km, alle 6 Stunden neu, 5 Tage weit) mit denselben Regeln; Modellboden dort ${PROF2 && PROF2.site ? PROF2.site.ground_m : '–'} m ü. M. Die Mittelfrist ist gröber und unsicherer, vor allem beim genauen Föhnbeginn.` : ''}${PROF.complete === false ? ' Achtung: Ein Lauf ist unvollständig.' : ''}`;
   }
   $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + '<span><i style="background:#6b5d4f"></i>Modellgelände</span>';
 }
@@ -1752,7 +1847,18 @@ function initSecZoom() {
   }, { passive: false });
 }
 async function loadSection() {
-  try { SEC = JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
+  try { SEC1 = JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
+  combineModels();
+  loadSection2();
+}
+/* Querschnitt ICON-CH2 (gross, ändert nur alle 6 Stunden): im Hintergrund und nur, wenn das kleine CH2-Profil einen
+   neuen Lauf meldet; die Seite wartet nicht darauf und zeichnet neu, sobald er da ist. */
+let sec2Busy = false, booted = false;
+function loadSection2() {
+  if (sec2Busy || (SEC2 && (!PROF2 || PROF2.ref_time === SEC2.ref_time))) return;
+  sec2Busy = true;
+  getText(CFG.section2Url, 60000).then(t => { SEC2 = JSON.parse(t); if (booted) { combineModels(); renderAll(); } })
+    .catch(() => { /* ohne Mittelfrist im Querschnitt */ }).finally(() => { sec2Busy = false; });
 }
 const TH_STOPS = ['#2c3e8f', '#2a7fbf', '#5fb3d9', '#a8dbc5', '#f2e394', '#f2b45a', '#e8743b', '#c63a2f', '#7d1d3f'];
 function thColor(f) { f = Math.max(0, Math.min(1, f)); const x = f * (TH_STOPS.length - 1), i = Math.min(TH_STOPS.length - 2, Math.floor(x)); return mix(TH_STOPS[i], TH_STOPS[i + 1], x - i); }
@@ -1761,7 +1867,7 @@ function renderSection() {
   if (!SEC) { $('#secSvg').innerHTML = ''; $('#secNote').textContent = secErr ? `Die Datei ${CFG.sectionUrl} konnte nicht geladen werden (${secErr.message}). Sie wird von icon_foehn_profile.py erzeugt.` : ''; renderThProfile(); return; }
   const T0 = modelTimes(), tSel = T0[Math.min(selK ?? 0, T0.length - 1)];
   let k = SEC.times.indexOf(tSel); if (k < 0) k = Math.min(selK ?? 0, SEC.times.length - 1);
-  const Pn = SEC.points, Hs = SEC.heights, dh = Hs[1] - Hs[0];
+  const Pn = SEC.g2 && isCh2(SEC, k) ? SEC.points.map((q, i) => ({ ...q, ground: SEC.g2[i] })) : SEC.points, Hs = SEC.heights, dh = Hs[1] - Hs[0];
   // Farbskala über alle Zeiten, in 1-K-Bändern (Grenzen = Isentropen)
   let lo = Infinity, hi = -Infinity;
   for (const T of SEC.theta) for (const col of T) for (const v of col) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -1879,7 +1985,7 @@ function renderSection() {
     const am = airMass(false, tc != null ? t0 - tc : null, true);
     $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc != null && t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : tc != null && t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
   }
-  $('#secNote').textContent = `Quelle: MeteoSchweiz, ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref_time))} Uhr. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.`;
+  $('#secNote').textContent = `Quelle: MeteoSchweiz, ${isCh2(SEC, k) ? `ICON-CH2-EPS Kontrolllauf (${runTxt(SEC.ref2)}), Mittelfrist` : `ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref1 || SEC.ref_time))} Uhr`}. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.`;
   renderThProfile();
 }
 function renderThProfile() {
@@ -2036,7 +2142,7 @@ function ftObserved() {
   }
   return out;
 }
-// Modell: stündlich aus ICON-CH1
+// Modell: stündlich aus ICON-CH1, danach ICON-CH2
 function ftModel() {
   if (!PROF || !PROF.an) return [];
   const i3 = PROF.heights.indexOf(3000), A = PROF.prec && PROF.prec.acc;
@@ -2055,7 +2161,7 @@ function ftModel() {
     return { t: Date.parse(t), x, r: classifyFT(x) };
   });
 }
-function ftCard(title, sub, cur, series, t0, span, cell) {
+function ftCard(title, sub, cur, series, t0, span, cell, mark) {
   if (!cur) return `<div class="ft"><h3>${title}</h3><p class="note">${sub}</p></div>`;
   const T = FT[cur.r.t], x = cur.x, f1n = v => v == null ? '–' : f1(v);
   const pr = v => v == null ? '–' : `${f1(v)} mm/h`;
@@ -2070,7 +2176,8 @@ function ftCard(title, sub, cur, series, t0, span, cell) {
   if (x.am) rows.push(['Luftmasse', `<span style="color:${x.am.c}">${x.am.t}</span>`]);
   let bar = '';
   for (const p of series) { const xx = (p.t - t0) / span * 1440; bar += `<rect x="${(xx - cell).toFixed(1)}" y="0" width="${(cell + .6).toFixed(1)}" height="20" fill="${FT[p.r.t].c}" shape-rendering="crispEdges"><title>${dayHm(new Date(p.t).toISOString())}: ${ftName(p.r)}</title></rect>`; }
-  const ax = []; const step = 6 * 36e5; for (let t = Math.ceil(t0 / step) * step; t < t0 + span; t += step) ax.push(`<span style="left:${((t - t0) / span * 100).toFixed(2)}%">${hm(t)}</span>`);
+  if (mark) bar += `<line x1="${((mark - t0) / span * 1440).toFixed(1)}" x2="${((mark - t0) / span * 1440).toFixed(1)}" y1="0" y2="20" stroke="#0f1d2b" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+  const ax = axisTicks(t0, t0 + span - 1, (innerWidth < 700 ? 300 : 520) / (span / 36e5)).filter(a => a.t < t0 + span).map(a => `<span style="left:${((a.t - t0) / span * 100).toFixed(2)}%"${a.day && span > 50 * 36e5 ? ' class="d"' : ''}>${a.txt}</span>`);
   return `<div class="ft"><h3>${title}</h3><div class="note">${sub}</div>
     <div class="ftType" style="color:${cur.r.t === 'seicht' ? '#b8860b' : cur.r.t === 'na' ? 'var(--mut)' : T.c}">${ftName(cur.r)}</div>
     <p class="ftDesc">${T.d}${cur.r.dimmerN ? ' Ein Teil des Stauniederschlags greift aber über den Kamm: Niederschlag knapp nördlich davon (z. B. Vals, Ilanz, Disentis, Andeer), im Rheintal ab Chur noch trocken.' : ''}</p>
@@ -2085,7 +2192,8 @@ function renderFoehnType() {
   const t1 = Math.floor(NOW() / TEN) * TEN;
   const cardA = ftCard('Jetzt, aus Messungen', lastObs ? `Stand ${hm(lastObs.t)} Uhr · Balken: letzte 24 Stunden` : 'Keine Messdaten', lastObs, FTOBS, t1 - 864e5, 864e5, 10);
   const m0 = FTMOD.length ? FTMOD[0].t : 0, mSpan = FTMOD.length ? FTMOD[FTMOD.length - 1].t - m0 + 36e5 : 1;
-  const cardB = ftCard('Vorhersage ICON-CH1', FTMOD.length ? `Jetzt laut Modell · Balken: ${FTMOD.length} Stunden ab ${hm(m0)} Uhr` : 'Noch keine Modelldaten', curMod, FTMOD.map(p => ({ ...p, t: p.t + 36e5 })), m0, mSpan, 1440 * 36e5 / mSpan);
+  const mark = PROF && PROF.ref2 && PROF.n1 ? Date.parse(PROF.times[PROF.n1 - 1]) + 36e5 : null;
+  const cardB = ftCard(PROF && PROF.ref2 ? 'Vorhersage ICON-CH1 und ICON-CH2' : 'Vorhersage ICON-CH1', FTMOD.length ? `Jetzt laut Modell · Balken: ${FTMOD.length > 50 ? `${Math.round(FTMOD.length / 24)} Tage bis ${whenShort(FTMOD[FTMOD.length - 1].t)}` : `${FTMOD.length} Stunden ab ${hm(m0)} Uhr`}${mark ? `, ab ${whenShort(mark - 36e5)} ICON-CH2 (Strich)` : ''}` : 'Noch keine Modelldaten', curMod, FTMOD.map(p => ({ ...p, t: p.t + 36e5 })), m0, mSpan, 1440 * 36e5 / mSpan, mark);
   $('#ftGrid').innerHTML = cardA + cardB;
   $('#ftKey').innerHTML = ['none', 'gueller', 'dimmer', 'hoch', 'seicht', 'na'].map(k => `<div><i style="background:${FT[k].css || FT[k].c}"></i><span><b>${FT[k].l}</b> – ${FT[k].d}</span></div>`).join('');
 }
@@ -2337,15 +2445,18 @@ function renderStatChart(year) {
     `<br>Vaduz ${year}${year === CFG.start.slice(0, 4) ? ' (seit dem Start der Seite am 18. Dezember)' : ''}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im langjährigen Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro ganzes Jahr bzw. ${f1(mean[11])} h im Dezember. Quelle Mittel: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
 }
 
-/* ===================== Ensemble ICON-CH1-EPS (icon_ensemble.py) ===================== */
-let ENS = null;
-async function loadEns() { try { ENS = await getJSON('foehn-ensemble.json'); } catch (e) { ENS = null; } }
+/* ===================== Ensemble ICON-CH1-EPS und ICON-CH2-EPS (icon_ensemble.py) ===================== */
+let ENS = null, ENS2 = null;
+async function loadEns() {
+  const [a, b] = await Promise.allSettled([getJSON('foehn-ensemble.json'), getJSON('foehn-ensemble-ch2.json')]);
+  ENS = a.status === 'fulfilled' ? a.value : null; ENS2 = b.status === 'fulfilled' ? b.value : null;
+}
 // Föhn eines Mitglieds nur mit Südantrieb. Neuere Ensemble-Dateien (Feld «antrieb») prüfen das je Mitglied schon;
 // bei älteren gilt der Antrieb des Hauptlaufs (Südüberdruck und Südwind auf der Alpensüdseite) zur selben Stunde.
-function ensOn(m, k) {
+function ensOn(m, k, E = ENS) {
   if (m[k] !== '1') return false;
-  if (ENS.antrieb) return true;
-  const d = modelDrive().get(ENS.times[k]); if (!d) return true;
+  if (E.antrieb) return true;
+  const d = modelDrive().get(E.times[k]); if (!d) return true;
   return !(d.dp != null && !(d.dp > CFG.prof.drive.dpMin)) && d.south !== false;
 }
 // Anteil der Ensemble-Mitglieder mit Föhn irgendwann im Zeitfenster [von, bis] (ms); null ohne Daten
@@ -2365,20 +2476,44 @@ function ensStart(sid) {
     const c = M.filter(m => m[k] !== '-'); if (c.length >= 5 && c.filter(m => ensOn(m, k)).length / c.length >= .5) return t; }
   return null;
 }
+/* ICON-CH2-Ensemble (Kontrolllauf + 20 Läufe): Anteil der Läufe mit Föhn an einem Tag (mindestens eine Föhnstunde
+   zwischen jetzt bzw. Mitternacht und Mitternacht), für heute und die folgenden Tage bis zum Ende des Laufs. */
+function ens2Days(sid) {
+  if (!ENS2 || !ENS2.stationen || !ENS2.stationen[sid]) return [];
+  const T = ENS2.times.map(t => Date.parse(t)), now = NOW(), M = ENS2.stationen[sid].m, out = [];
+  const dayOf = t => new Date(t).toLocaleDateString('en-CA', tz);
+  const days = [...new Set(T.filter(t => t >= now).map(dayOf))];
+  for (const d of days) {
+    const ks = T.map((t, k) => t >= now && dayOf(t) === d ? k : -1).filter(k => k >= 0);
+    if (ks.length < 3) continue;                              // angebrochener letzter Tag mit wenigen Stunden: weglassen
+    let n = 0, f = 0;
+    for (const m of M) { const c = ks.filter(k => m[k] !== '-'); if (!c.length) continue; n++; if (c.some(k => ensOn(m, k, ENS2))) f++; }
+    if (n >= 5) out.push({ d, t: T[ks[0]], p: Math.round(100 * f / n), f, n, wd: new Date(T[ks[0]]).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) });
+  }
+  return out;
+}
+const ens2Txt = sid => { const a = ens2Days(sid); return a.length ? a.map(x => `${x.wd} ${x.p} %`).join(' · ') : ''; };
 function withEns(x, sid) {
   if (!x || x.on) return x;                                    // bei gemessenem Föhn nicht nötig
-  const e = ensProb(sid, NOW(), NOW() + 24 * 36e5); if (!e) return x;
-  return { ...x, p: [...(x.p || [x.t]), `Ensemble ${e.p} %`] };
+  const e = ensProb(sid, NOW(), NOW() + 24 * 36e5), a = ens2Days(sid);
+  const p = [...(x.p || [x.t])];
+  if (e) p.push(`Ensemble ${e.p} %`);
+  if (a.length) { const mx = a.reduce((m, y) => y.p > m.p ? y : m); p.push(mx.p >= 10 ? `5 Tage: bis ${mx.p} % (${mx.wd})` : '5 Tage: unter 10 %'); }
+  return p.length > 1 ? { ...x, p } : x;
 }
 
 /* ===================== Modellkontrolle (verifikation.py) ===================== */
-let VER = null;
-async function loadVer() { try { VER = await getJSON('verifikation.json'); } catch (e) { VER = null; } }
+let VER = null, VER2 = null, verMod = 1;
+async function loadVer() {
+  const [a, b] = await Promise.allSettled([getJSON('verifikation.json'), getJSON('verifikation-ch2.json')]);
+  VER = a.status === 'fulfilled' ? a.value : null; VER2 = b.status === 'fulfilled' ? b.value : null;
+}
 const verStats = evs => { const ok = (evs || []).filter(e => e.abw_h != null), miss = (evs || []).filter(e => e.verpasst).length;
   return { n: ok.length, miss, mean: ok.length ? ok.reduce((a, e) => a + e.abw_h, 0) / ok.length : null, mae: ok.length ? ok.reduce((a, e) => a + Math.abs(e.abw_h), 0) / ok.length : null }; };
 const fmtAbw = v => { if (v == null) return '–'; const m = Math.round(Math.abs(v) * 6) * 10, h = Math.floor(m / 60), r = m % 60;
   return `${m === 0 ? '±0 h' : v > 0 ? '+' : '−'}${m === 0 ? '' : h && !r ? `${h} h` : h ? `${h}:${String(r).padStart(2, '0')} h` : `${r} min`}`; };   // z. B. −3 h, +1:30 h
-const verUrteil = v => { const a = (v && v.beurteilung) || []; return a.length ? { n: a.length, pct: Math.round(a.reduce((s, u) => s + u.pct, 0) / a.length) } : null; };
+const verUrteil = v => { const a = ((v && v.beurteilung) || []).filter(u => u.pct != null); return a.length ? { n: a.length, pct: Math.round(a.reduce((s, u) => s + u.pct, 0) / a.length) } : null; };
+const verTag = (v, d) => { const a = ((v && v.beurteilung) || []).map(u => u.tage && u.tage[d]).filter(x => x != null); return a.length ? { n: a.length, pct: Math.round(a.reduce((s, x) => s + x, 0) / a.length) } : null; };
 // Erfahrungswert für den Ausblick: erst ab 3 ausgewerteten Föhnbeginnen an der Station
 function verBias(sid) { if (!VER || !VER.stationen || !VER.stationen[sid]) return null; const b = verStats(VER.stationen[sid].beginn); return b.n >= 3 && Math.abs(b.mean) >= .5 ? b : null; }
 function withBias(x, sid) {
@@ -2387,23 +2522,29 @@ function withBias(x, sid) {
 }
 function renderVer() {
   const body = $('#verBody'); if (!body) return;
-  const st = VER && VER.stationen ? Object.entries(VER.stationen) : [];
-  if (!st.length) { body.innerHTML = `<tr><td colspan="6" class="note">${VER ? 'Noch keine Föhnphase ausgewertet. Die Kontrolle läuft seit ' + (VER.erster_lauf ? dShort(VER.erster_lauf) : 'heute') + '.' : 'Noch keine Daten.'}</td></tr>`; $('#verNote').textContent = ''; return; }
+  $$('#verMod button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === verMod)));
+  const V = verMod === 2 ? VER2 : VER, ch2 = verMod === 2;
+  const st = V && V.stationen ? Object.entries(V.stationen) : [];
+  if (!st.length) { body.innerHTML = `<tr><td colspan="6" class="note">${V ? 'Noch keine Föhnphase ausgewertet. Die Kontrolle läuft seit ' + (V.erster_lauf ? dShort(V.erster_lauf) : 'heute') + '.' : ch2 ? 'Noch keine Läufe von ICON-CH2 ausgewertet. Die Kontrolle beginnt mit dem ersten gespeicherten Lauf.' : 'Noch keine Daten.'}</td></tr>`; $('#verNote').textContent = ''; $('#verLeadBox').innerHTML = ''; return; }
   const latOf = id => { const m = SMN.find(x => x.abbr === id); return m ? m.lat : 0; };
   st.sort((a, b) => latOf(b[0]) - latOf(a[0]));
   const sum = (o, keys) => keys.reduce((acc, k) => acc.map((v, i) => v + ((o[k] || [])[i] || 0)), [0, 0, 0, 0]);
   const pct = (a, b) => b ? `${Math.round(100 * a / b)} %` : '–';
   body.innerHTML = st.map(([id, v]) => {
-    const [h, fa, mi] = sum(v.stunden, ['1-6', '7-12', '13-24']), b = verStats(v.beginn), e = verStats(v.ende);
+    const [h, fa, mi] = sum(v.stunden, ch2 ? (V.stufen || Object.keys(v.stunden)) : ['1-6', '7-12', '13-24']), b = verStats(v.beginn), e = verStats(v.ende);
     const ev = x => x.n || x.miss ? `${fmtAbw(x.mean)}<small> ${x.n} ${x.n === 1 ? 'Fall' : 'Fälle'}${x.miss ? `, ${x.miss} verpasst` : ''}</small>` : '–';
     const u = verUrteil(v), ut = u ? `<b>${u.pct} %</b><small> ${u.n} ${u.n === 1 ? 'Fall' : 'Fälle'}</small>` : '–';
     return `<tr><td>${esc(v.name || id)}</td><td class="n">${ut}</td><td class="n">${pct(h, h + mi)}<small> ${h} von ${h + mi} h</small></td><td class="n">${pct(fa, h + fa)}</td><td class="n">${ev(b)}</td><td class="n">${ev(e)}</td></tr>`;
   }).join('');
-  const L = ['1-6', '7-12', '13-24', '25-33'];
-  $('#verLeadBox').innerHTML = `<div class="scroll"><table><thead><tr><th>Station</th>${L.map(l => `<th>${l.replace('-', '–')} h</th>`).join('')}</tr></thead><tbody>` +
+  const L = ch2 ? (V.stufen || ['1-24', '25-48', '49-72', '73-96', '97-120']) : ['1-6', '7-12', '13-24', '25-33'];
+  const lab = (l, i) => ch2 ? `Tag ${i + 1}<br><small>${l.replace('-', '–')} h</small>` : `${l.replace('-', '–')} h`;
+  $('#verLeadBox').innerHTML = `<div class="scroll"><table><thead><tr><th>Station</th>${L.map((l, i) => `<th>${lab(l, i)}</th>`).join('')}</tr></thead><tbody>` +
     st.map(([id, v]) => `<tr><td>${esc(v.name || id)}</td>${L.map(l => { const [h, fa, mi] = v.stunden[l] || [0, 0, 0]; return `<td>${h + mi ? `${Math.round(100 * h / (h + mi))} %` : '–'}${h + fa ? ` <small>· ${Math.round(100 * fa / (h + fa))} % FA</small>` : ''}</td>`; }).join('')}</tr>`).join('') +
-    '</tbody></table></div><p class="note">Je Vorlaufzeit: erkannte Föhnstunden, dahinter der Anteil Fehlalarme (FA).</p>';
-  $('#verNote').textContent = `Ausgewertet: ${VER.laeufe} Modellläufe seit ${VER.erster_lauf ? dShort(VER.erster_lauf) : '–'}. Gemessener Föhn: mindestens 30 Minuten Föhn (Index 2) in einer Stunde; Modell: Föhn bis zum Boden. Mit wenigen Fällen sind die Werte noch zufällig; ab 3 Fällen zeigt der Ausblick je Station einen Erfahrungswert.`;
+    '</tbody></table></div><p class="note">Je Vorlaufzeit: erkannte Föhnstunden, dahinter der Anteil Fehlalarme (FA).</p>' +
+    (ch2 ? `<div class="scroll"><table><thead><tr><th>Station</th>${L.map((l, i) => `<th>Tag ${i + 1}</th>`).join('')}</tr></thead><tbody>` +
+      st.map(([id, v]) => `<tr><td>${esc(v.name || id)}</td>${L.map((l, i) => { const u = verTag(v, String(i + 1)); return `<td>${u ? `<b>${u.pct} %</b> <small>${u.n} ${u.n === 1 ? 'Fall' : 'Fälle'}</small>` : '–'}</td>`; }).join('')}</tr>`).join('') +
+      '</tbody></table></div><p class="note">Beurteilung je Vorlauftag: wie gut der Lauf, der so viele Tage vor dem Föhnbeginn gerechnet wurde, Beginn und Ende traf (gleiche Rechnung wie die Spalte «Beurteilung»).</p>' : '');
+  $('#verNote').textContent = `${ch2 ? 'ICON-CH2 – a' : 'A'}usgewertet: ${V.laeufe} Modellläufe seit ${V.erster_lauf ? dShort(V.erster_lauf) : '–'}. Gemessener Föhn: mindestens 30 Minuten Föhn (Index 2) in einer Stunde; Modell: Föhn bis zum Boden. Mit wenigen Fällen sind die Werte noch zufällig; ab 3 Fällen zeigt der Ausblick je Station einen Erfahrungswert.`;
 }
 function verFall(c) {                                  // Modellabweichung zum Beginn eines Föhnfalls (Balzers Oksaboda, sonst Vaduz)
   if (!VER || !VER.stationen) return '';
@@ -2645,7 +2786,8 @@ document.addEventListener('click', e => { const a = e.target.closest('.qLink'); 
 function renderAll() {
   safe('Föhnorkan', orkBuild);
   safe('Modellantrieb', () => {                // Einstufung des Profils mit Antrieb aus Querschnitt und Druck
-    if (!PROF || !PROF.times) return; const k = `${PROF.ref_time}|${SEC ? SEC.ref_time : ''}`;
+    combineModels();
+    if (!PROF || !PROF.times) return; const k = `${PROF.ref_time}|${PROF.ref2 || ''}|${SEC ? SEC.ref_time + (SEC.ref2 || '') : ''}`;
     if (PROF._dk !== k) { PROF.an = PROF.times.map((_, i) => profAnalyse(i)); PROF._dk = k; }
   });
   for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap], ['Föhnverlauf', renderVerlauf],
@@ -2664,6 +2806,7 @@ function showErr(msg) {
 $('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)` + CFG.wbRegeln.map(r => `, in ${r.name} ${r.sector[0]}–${r.sector[1]}° und nur bei gleichzeitigem Föhn in ${r.refName}`).join('');
 $('#roseSel').addEventListener('change', renderRose);
 $('#statSel').addEventListener('change', () => safe('Statistik', renderStat));
+$('#verMod').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { verMod = +b.dataset.m; safe('Modellkontrolle', renderVer); showRenderErr(); } });
 $('.roseH').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { roseH = +b.dataset.h; renderRose(); } });
 $('#secRange').addEventListener('input', e => { selK = +e.target.value; renderCombined(); });
 $('#secPlay').addEventListener('click', () => {
@@ -2700,7 +2843,7 @@ initVerlauf();
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
   if (errs.length) showErr('Nicht alle Livedaten konnten geladen werden (' + errs.join('; ') + '). Die übrigen Daten werden angezeigt.');
   fillRoseSel();
-  renderAll();
+  renderAll(); booted = true;
   // gespeicherter Verlauf: Windbird-Spitzenböen und Lücken der MeteoSchweiz-Reihen
   mapVl().then(() => { vlFill(); renderAll(); });
   if (st.size) { await loadHist(); renderAll(); }

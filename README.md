@@ -117,3 +117,11 @@ Die Seite gilt ab **Freitag, 18. Dezember 2026, 00:00 Uhr** (Ortszeit; `START` i
 Ältere Daten wurden gelöscht, und das Statistik-Archiv nimmt nichts vor diesem Zeitpunkt auf. Der Datenanteil in der
 Statistik zählt ab dem Start bzw. dem Beginn des gewählten Zeitraums bis jetzt.
 
+
+## Mittelfrist mit ICON-CH2 (bis 5 Tage)
+
+- Eigener Workflow **Modell ICON-CH2** (`.github/workflows/modell-ch2.yml`): prüft alle 3 Stunden (xx:40 UTC), ob ein neuer Lauf von ICON-CH2 (00, 06, 12, 18 UTC) vollständig vorliegt, und wertet ihn stündlich von 0 bis 120 Stunden aus (`icon_foehn_profile.py --modell ch2`). Dauer rund 1¾ Stunden, danach das Ensemble (Kontrolllauf + 20 Läufe, `icon_ensemble.py --modell ch2`).
+- Dateien: `foehn-profile-ch2.json`, `foehn-section-ch2.json`, `foehn-ensemble-ch2.json` (eigener Zwischenspeicher `model2-…`, damit sich ICON-CH1 und ICON-CH2 nicht überschreiben).
+- Die Seite schliesst ICON-CH2 nahtlos an ICON-CH1 an: bis zur letzten Stunde von ICON-CH1 gilt ICON-CH1, danach ICON-CH2, mit denselben Regeln (Föhn nur mit Südüberdruck und Südwind auf der Alpensüdseite). Die Grenze ist im Farbband, im Föhntyp-Balken (Strich) und in der Druckkurve (gepunktet) markiert; Ausblicke nennen beide Läufe, ein Föhnbeginn aus der Mittelfrist ist mit «ICON-CH2» gekennzeichnet.
+- Ensemble ICON-CH2: Föhnwahrscheinlichkeit je Tag (Anteil der Läufe mit mindestens einer Föhnstunde an diesem Tag), oben im Ausblick und je Station als Höchstwert der nächsten Tage.
+- Modellkontrolle getrennt: `faelle/prognosen-ch2` und `verifikation-ch2.json` (`verifikation.py --modell ch2`), mit Vorlaufzeit in Tagen und Beurteilung je Vorlauftag. Auf der Seite mit dem Umschalter «ICON-CH1 / ICON-CH2».
