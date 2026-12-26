@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-icon_foehn_profile.py – Höhenwind-Profil über Balzers aus ICON-CH1-EPS (MeteoSchweiz Open Data)
+icon_foehn_profile.py – Höhenwind-Profil über Balzers aus ICON-CH1-EPS bzw. ICON-CH2-EPS (MeteoSchweiz Open Data)
 
 Lädt nach jedem neuen Modelllauf den Wind (U, V) des Kontrolllaufs auf allen 80 Modellflächen,
 schneidet die Gitterzelle über Balzers heraus, rechnet die Werte auf feste Höhen über Meer um
@@ -19,6 +19,7 @@ mit Wind und potenzieller Temperatur (θ) bis 6000 m für jede Vorhersagestunde.
 Datenmenge: pro Vorhersagestunde je eine Datei für U, V, T und P mit allen Modellflächen (je bis knapp 180 MB).
 Mit --no-theta nur U und V (halbe Menge, dann ohne θ und ohne Querschnitt).
 Für 0–33 h sind das einige GB pro Lauf. Mit --leads lässt sich das verkleinern, z. B. --leads 0-24 oder 0-33:3.
+Mit --modell ch2 dasselbe für ICON-CH2 (2,1 km, alle 6 Stunden, bis 120 h) für die Mittelfrist; Werte auf 1 Nachkommastelle.
 Quelle: MeteoSchweiz (Open Government Data).
 """
 from __future__ import annotations
@@ -39,9 +40,25 @@ from pathlib import Path
 
 import numpy as np
 
+# Modelle von MeteoSchweiz: ICON-CH1 (1 km, alle 3 h, 33 h) und ICON-CH2 (2,1 km, alle 6 h, 120 h)
+MODELLE = {
+    "ch1": {"name": "ICON-CH1", "collection": "ogd-forecasting-icon-ch1", "leads": "0-33", "dec": 2},
+    "ch2": {"name": "ICON-CH2", "collection": "ogd-forecasting-icon-ch2", "leads": "0-120", "dec": 1},
+}
+MODELL = "ICON-CH1"
 COLLECTION = "ogd-forecasting-icon-ch1"
 COLLECTION_ID = "ch.meteoschweiz." + COLLECTION
 VERTICAL_ASSET = "vertical_constants_icon-ch1-eps.grib2"
+DEC = 2                                             # Nachkommastellen in den JSON-Dateien
+
+
+def modell_setzen(key: str) -> None:
+    """Modell wählen (ch1 oder ch2): Sammlung, vertikale Konstanten, Rundung."""
+    global MODELL, COLLECTION, COLLECTION_ID, VERTICAL_ASSET, DEC
+    m = MODELLE[key]
+    MODELL, COLLECTION, DEC = m["name"], m["collection"], m["dec"]
+    COLLECTION_ID = "ch.meteoschweiz." + COLLECTION
+    VERTICAL_ASSET = f"vertical_constants_{COLLECTION.split('-', 2)[2]}-eps.grib2"
 SITE = {"name": "Balzers", "lat": 47.0665, "lon": 9.5030}
 HEIGHTS = list(range(500, 5001, 250))          # Zielhöhen in m ü. M.
 # Orte für den Modellniederschlag (Föhntyp: trocken / feucht / Dimmer / Güller)
@@ -105,9 +122,9 @@ def to_heights(values: np.ndarray, hfl: np.ndarray, ground: float, targets: list
         if t < ground or t > z[-1] or not np.isfinite(v).all():
             out.append(None)
         elif t <= z[0]:
-            out.append(round(float(v[0]), 2))            # zwischen Boden und unterster Vollfläche
+            out.append(round(float(v[0]), DEC))          # zwischen Boden und unterster Vollfläche
         else:
-            out.append(round(float(np.interp(t, z, v)), 2))
+            out.append(round(float(np.interp(t, z, v)), DEC))
     return out
 
 
@@ -178,7 +195,7 @@ def latest_ref_time(max_lead: int) -> dt.datetime:
                       perturbed=False, horizon=dt.timedelta(hours=max_lead))
     urls = ogd.get_asset_urls(req)
     if not urls:
-        raise RuntimeError("Kein ICON-CH1-Lauf gefunden")
+        raise RuntimeError(f"Kein {MODELL}-Lauf gefunden")
     return ref_time_from_url(urls[0])
 
 
@@ -233,7 +250,7 @@ def run(out: Path, leads: list[int], force: bool, site: dict, loaders=None,
                 return old
         except Exception:
             pass
-    log.info("Verarbeite ICON-CH1 Lauf %s, Stunden %s–%s", ref_iso, leads[0], leads[-1])
+    log.info("Verarbeite %s Lauf %s, Stunden %s–%s", MODELL, ref_iso, leads[0], leads[-1])
 
     hhl = L["hhl"]()
     idx, dist = nearest_cell(np.asarray(hhl["lat"].values), np.asarray(hhl["lon"].values), site["lat"], site["lon"])
@@ -315,7 +332,8 @@ def run(out: Path, leads: list[int], force: bool, site: dict, loaders=None,
             log.error("  +%02dh übersprungen: %s", lead, e)
 
     result = {
-        "source": "MeteoSchweiz ICON-CH1-EPS, Kontrolllauf (Open Government Data)",
+        "source": f"MeteoSchweiz {MODELL}-EPS, Kontrolllauf (Open Government Data)",
+        "model": MODELL,
         "ref_time": ref_iso,
         "created": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "complete": len(times) == len(leads),
@@ -330,7 +348,7 @@ def run(out: Path, leads: list[int], force: bool, site: dict, loaders=None,
         raise RuntimeError("Keine Vorhersagestunde konnte verarbeitet werden")
     write_json(out, result)
     if sec_pts and S_U:
-        section = {"source": result["source"], "ref_time": ref_iso, "created": result["created"],
+        section = {"source": result["source"], "model": MODELL, "ref_time": ref_iso, "created": result["created"],
                    "complete": result["complete"], "points": sec_pts, "heights": SECTION_HEIGHTS,
                    "times": times, "u": S_U, "v": S_V, "theta": S_TH,
                    "units": {"d": "km ab Lugano", "heights": "m ü. M.", "u": "m/s", "v": "m/s", "theta": "K"}}
@@ -343,7 +361,8 @@ def run(out: Path, leads: list[int], force: bool, site: dict, loaders=None,
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     p.add_argument("--out", default="foehn-profile.json", type=Path)
-    p.add_argument("--leads", default="0-33", help="Vorhersagestunden, z. B. 0-33, 0-24 oder 0-33:3")
+    p.add_argument("--modell", default="ch1", choices=sorted(MODELLE), help="ch1 (Standard) oder ch2")
+    p.add_argument("--leads", default=None, help="Vorhersagestunden, z. B. 0-33, 0-24 oder 0-33:3 (Standard je Modell)")
     p.add_argument("--force", action="store_true", help="auch bereits verarbeitete Läufe neu rechnen")
     p.add_argument("--lat", type=float, default=SITE["lat"]); p.add_argument("--lon", type=float, default=SITE["lon"])
     p.add_argument("--name", default=SITE["name"])
@@ -353,13 +372,14 @@ def main(argv=None):
                    help="ohne Temperatur und Druck: kein θ, kein Querschnitt, halbe Datenmenge")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    modell_setzen(a.modell)
     try:
         import earthkit.data as ekd
         ekd.config.set("cache-policy", "temporary")         # Downloads in ein temporäres Verzeichnis, danach weg
     except Exception:
         pass
     sec = a.section_out or a.out.with_name("foehn-section.json")
-    run(a.out, parse_leads(a.leads), a.force, {"name": a.name, "lat": a.lat, "lon": a.lon},
+    run(a.out, parse_leads(a.leads or MODELLE[a.modell]["leads"]), a.force, {"name": a.name, "lat": a.lat, "lon": a.lon},
         section_out=sec, with_theta=not a.no_theta)
 
 

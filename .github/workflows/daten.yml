@@ -44,6 +44,13 @@ jobs:
           key: model-${{ github.run_id }}
           restore-keys: model-
 
+      - name: Letzte Modelldaten ICON-CH2 wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: model2
+          key: model2-${{ github.run_id }}
+          restore-keys: model2-
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -91,10 +98,12 @@ jobs:
           cp foehn-live.html site/index.html
           cp foehn-live.html site/foehn-live.html
           cp model/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten."
+          cp model2/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten ICON-CH2."
           cp faelle/foehnfaelle.json site/foehnfaelle.json
           mkdir -p site/archiv && cp faelle/archiv/*.json site/archiv/ 2>/dev/null || true
           cp faelle/klima-vaduz.json site/ 2>/dev/null || true
           python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json || echo "Modellkontrolle fehlgeschlagen."
+          python3 verifikation.py --modell ch2 --prognosen faelle/prognosen-ch2 --archiv faelle/archiv --out site/verifikation-ch2.json || echo "Modellkontrolle ICON-CH2 fehlgeschlagen."
           rm -f site/wetterring-data/.*.lock
           touch site/.nojekyll
 

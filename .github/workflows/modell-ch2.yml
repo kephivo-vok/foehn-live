@@ -1,0 +1,110 @@
+# Mittelfrist: ICON-CH2 auswerten (Höhenwind über Balzers, Querschnitt Lugano–Bodensee, Ensemble) bis 120 Stunden.
+# ICON-CH2 rechnet alle 6 Stunden (00, 06, 12, 18 UTC). Geprüft wird alle 3 Stunden um xx:40 UTC; ist der neueste
+# vollständige Lauf schon verarbeitet, endet der Durchgang nach wenigen Minuten.
+# Eigener Zwischenspeicher (model2-…), damit sich die Läufe von ICON-CH1 und ICON-CH2 nicht gegenseitig überschreiben.
+name: Modell ICON-CH2
+
+on:
+  schedule:
+    - cron: '40 0-23/3 * * *'
+  workflow_dispatch:
+    inputs:
+      neu_rechnen:
+        description: 'Den neuesten Lauf auch dann neu rechnen, wenn er schon verarbeitet ist'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: modell-ch2
+  cancel-in-progress: false
+
+jobs:
+  modell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      neu: ${{ steps.lauf.outputs.neu }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/workflows/modell-ch2.yml
+
+      - name: meteodata-lab installieren
+        run: pip install meteodata-lab
+
+      - name: Letzte Modelldaten ICON-CH2 wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: model2
+          key: model2-${{ github.run_id }}
+          restore-keys: model2-
+
+      - name: ICON-CH2 auswerten (0–120 h)
+        id: lauf
+        run: |
+          mkdir -p model2
+          alt=$(python3 -c "import json;print(json.load(open('model2/foehn-profile-ch2.json')).get('ref_time',''))" 2>/dev/null || true)
+          python3 icon_foehn_profile.py --modell ch2 --out model2/foehn-profile-ch2.json --section-out model2/foehn-section-ch2.json ${{ inputs.neu_rechnen && '--force' || '' }}
+          neu=$(python3 -c "import json;print(json.load(open('model2/foehn-profile-ch2.json')).get('ref_time',''))" 2>/dev/null || true)
+          if [ "$alt" != "$neu" ] || [ "${{ inputs.neu_rechnen }}" = "true" ]; then echo "neu=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Modelldaten sichern
+        if: steps.lauf.outputs.neu == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: model2
+          key: model2-${{ github.run_id }}
+
+      - name: Prognose je Station archivieren (Modellkontrolle ICON-CH2)
+        if: steps.lauf.outputs.neu == '1'
+        run: |
+          python3 prognose_archiv.py --schnitt model2/foehn-section-ch2.json --profil model2/foehn-profile-ch2.json --archiv faelle/prognosen-ch2 || echo "Prognose-Archiv fehlgeschlagen."
+          if [ -n "$(git status --porcelain faelle/prognosen-ch2)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add faelle/prognosen-ch2
+            git commit -q -m "Prognose ICON-CH2 archiviert"
+            for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && break; sleep 7; done
+          fi
+
+  # Danach: Föhnwahrscheinlichkeit aus den 20 gestörten Läufen (Wind 10 m), die Seite fasst sie je Tag zusammen
+  ensemble:
+    needs: modell
+    if: needs.modell.outputs.neu == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/workflows/modell-ch2.yml
+
+      - name: meteodata-lab installieren
+        run: pip install meteodata-lab
+
+      - name: Modelldaten des Kontrolllaufs wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: model2
+          key: model2-${{ github.run_id }}
+          restore-keys: model2-
+
+      - name: Ensemble ICON-CH2 auswerten
+        run: python3 icon_ensemble.py --modell ch2 --schnitt model2/foehn-section-ch2.json --profil model2/foehn-profile-ch2.json --out model2/foehn-ensemble-ch2.json --archiv '' ${{ inputs.neu_rechnen && '--force' || '' }} || echo "Ensemble fehlgeschlagen."
+
+      - name: Modelldaten mit Ensemble sichern
+        uses: actions/cache/save@v4
+        with:
+          path: model2
+          key: model2-ens-${{ github.run_id }}

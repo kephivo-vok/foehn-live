@@ -20,13 +20,19 @@ jobs:
           path: model
           key: model-${{ github.run_id }}
           restore-keys: model-
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: model2
+          key: model2-${{ github.run_id }}
+          restore-keys: model2-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python3 foehn_update.py --out site --nur smn || true
       - name: In Zweig testdaten schreiben
         run: |
-          mkdir -p /tmp/snap && cp -r site/smn-data /tmp/snap/ && mkdir -p /tmp/snap/wetterring-data && cp site/wetterring-data/*.csv /tmp/snap/wetterring-data/ && cp site/wetterring-data/_fall.json /tmp/snap/wetterring-data/ 2>/dev/null; cp -r site/wetterring-data/verlauf /tmp/snap/wetterring-data/ 2>/dev/null; mkdir -p /tmp/snap/model && cp model/*.json /tmp/snap/model/ 2>/dev/null; ls -la site/wetterring-data > /tmp/snap/inhalt.txt; true
+          mkdir -p /tmp/snap && cp -r site/smn-data /tmp/snap/ && mkdir -p /tmp/snap/wetterring-data && cp site/wetterring-data/*.csv /tmp/snap/wetterring-data/ && cp site/wetterring-data/_fall.json /tmp/snap/wetterring-data/ 2>/dev/null; cp -r site/wetterring-data/verlauf /tmp/snap/wetterring-data/ 2>/dev/null; mkdir -p /tmp/snap/model && cp model/*.json /tmp/snap/model/ 2>/dev/null; cp model2/*.json /tmp/snap/model/ 2>/dev/null; ls -la site/wetterring-data > /tmp/snap/inhalt.txt; true
           cd /tmp/snap && git init -q -b testdaten && git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Schnappschuss $(date -u +%FT%TZ)"
           git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" testdaten

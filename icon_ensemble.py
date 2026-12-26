@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Föhnwahrscheinlichkeit aus dem Ensemble ICON-CH1-EPS (Kontrolllauf + 10 gestörte Läufe).
+"""Föhnwahrscheinlichkeit aus dem Ensemble ICON-CH1-EPS (Kontrolllauf + 10 gestörte Läufe) bzw. mit --modell ch2
+aus ICON-CH2-EPS (Kontrolllauf + 20 gestörte Läufe, bis 120 h; Seite zeigt daraus die Wahrscheinlichkeit je Tag).
 
 Die Höhenwinde aller Ensemble-Mitglieder wären zu gross (rund 180 MB je Mitglied, Variable und Stunde).
 Deshalb wird je Mitglied der Wind auf 10 m über Boden (U_10M, V_10M) an der Gitterzelle jeder Station ausgewertet:
@@ -88,15 +89,20 @@ def abstimmen(ctrl_uv, ausblick):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Föhnwahrscheinlichkeit aus ICON-CH1-EPS')
+    ap = argparse.ArgumentParser(description='Föhnwahrscheinlichkeit aus ICON-CH1-EPS bzw. ICON-CH2-EPS')
+    ap.add_argument('--modell', default='ch1', choices=sorted(ip.MODELLE))
     ap.add_argument('--schnitt', default='model/foehn-section.json')
+    ap.add_argument('--profil', default=None, help='Profil des Kontrolllaufs (Standard: foehn-profile.json neben --schnitt)')
     ap.add_argument('--out', default='model/foehn-ensemble.json')
-    ap.add_argument('--archiv', default='faelle/prognosen')
+    ap.add_argument('--archiv', default='faelle/prognosen', help='leer: nicht archivieren')
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--nur-archiv', action='store_true', help='nur das vorhandene Ergebnis ins Prognose-Archiv schreiben')
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    ip.modell_setzen(a.modell)
     if a.nur_archiv:
+        if not a.archiv:
+            return 0
         res = json.load(open(a.out, encoding='utf-8'))
         archivieren(a.archiv, res['ref_time'], res['times'], None, {k: v['m'] for k, v in res['stationen'].items()})
         return 0
@@ -115,7 +121,7 @@ def main():
     t_ref = ref.timestamp()
     leads = [round((dt.datetime.strptime(t, '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc).timestamp() - t_ref) / 3600) for t in times]
     try:
-        prof = json.load(open(os.path.join(os.path.dirname(a.schnitt) or '.', 'foehn-profile.json'), encoding='utf-8'))
+        prof = json.load(open(a.profil or os.path.join(os.path.dirname(a.schnitt) or '.', 'foehn-profile.json'), encoding='utf-8'))
         prof = prof if prof.get('ref_time') == ref_iso else None
     except (OSError, ValueError):
         prof = None
@@ -224,14 +230,16 @@ def main():
             mitglieder.append(s)
         out_st[sid] = {'m': mitglieder, 'schwelle': schwelle, 'passung': passung}
         arch_st[sid] = mitglieder
-    res = {'source': 'MeteoSchweiz ICON-CH1-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m (Open Government Data)',
+    res = {'source': f'MeteoSchweiz {ip.MODELL}-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m (Open Government Data)',
+           'model': ip.MODELL,
            'ref_time': ref_iso, 'times': times, 'complete': n_ok == len(leads),
            'mitglieder': max(len(v['m']) for v in out_st.values()), 'sektor': SEKTOR, 'stationen': out_st,
            'antrieb': {'dp_min_hpa': pa.DP_MIN, 'paesse': list(PAESSE), 'pass_schwelle': pass_schwelle, 'pass_passung': pass_passung}}
     ip.write_json(__import__('pathlib').Path(a.out), res)
     log.info('Ensemble gespeichert: %s (%d von %d Stunden)', a.out, n_ok, len(leads))
 
-    archivieren(a.archiv, ref_iso, times, ausblick, arch_st)
+    if a.archiv:
+        archivieren(a.archiv, ref_iso, times, ausblick, arch_st)
     return 0
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Modellkontrolle: Wie gut lag ICON-CH1 mit dem Föhn?
+"""Modellkontrolle: Wie gut lag ICON-CH1 (bzw. mit --modell ch2 ICON-CH2) mit dem Föhn?
 
 Vergleicht das Prognose-Archiv (faelle/prognosen, je Lauf und Station Kategorie 0–4 je Stunde; Föhn = 2 oder 3, 4 = Bergwind ohne Südantrieb)
 mit dem Stundenarchiv der Messungen (faelle/archiv, Föhnindex je 10 Minuten).
@@ -20,6 +20,10 @@ Der Modellwert zur vollen Stunde T wird mit der gemessenen Stunde (T−1 h, T] v
    gemeinsame Föhnstunden / (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden).
    100 % nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Abweichung und jeder Fehlalarm im Fenster zählt.
 
+ICON-CH2 (--modell ch2, Archiv faelle/prognosen-ch2): Vorlaufzeiten in Tagen (1–24 h … 97–120 h) und zusätzlich
+je Föhnphase die Beurteilung je Vorlauftag (Feld "tage"): für Tag d der letzte Lauf mindestens (d−1)·24 h
+(und mindestens 3 h) vor Föhnbeginn, aber weniger als d·24 h davor.
+
 Nur Python-Standardbibliothek. Aufruf:
   python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json
 """
@@ -33,6 +37,8 @@ import time
 
 H = 3600
 STUFEN = [(1, 6), (7, 12), (13, 24), (25, 33)]
+STUFEN_CH2 = [(1, 24), (25, 48), (49, 72), (73, 96), (97, 120)]   # ICON-CH2: Vorlauf in Tagen
+TAG = 24 * H
 VORLAUF_MIN = 3 * H         # Lauf mindestens so lange vor dem Ereignis
 FENSTER = 12 * H            # vorhergesagter Beginn höchstens so weit vom gemessenen entfernt
 
@@ -226,7 +232,9 @@ def letzter_lauf(laeufe, bis, sid):
     return None, None
 
 
-def auswerten(laeufe, mess, namen, jetzt, m10=None):
+def auswerten(laeufe, mess, namen, jetzt, m10=None, stufen=None, tage=0):
+    """tage > 0 (ICON-CH2): zusätzlich Beurteilung je Vorlauftag 1…tage (Lauf mind. (Tag−1)·24 h vor Föhnbeginn)."""
+    STUFEN = stufen or globals()['STUFEN']
     res = {}
     for sid in sorted(set(mess) | {s for _, st in laeufe for s in st}):
         serie = mess.get(sid, {})
@@ -283,6 +291,19 @@ def auswerten(laeufe, mess, namen, jetzt, m10=None):
                     u = beurteilung(s10, b, e, pred, ref, andere)
                     if u:
                         u['messung'] = [iso(b10), iso(e10)]
+                    if tage:
+                        jt = {}
+                        for d in range(1, tage + 1):
+                            r2, p2 = letzter_lauf(laeufe, b - max(VORLAUF_MIN, (d - 1) * TAG), sid)
+                            if r2 is None or b - r2 >= d * TAG:     # kein Lauf mit passendem Vorlauf
+                                continue
+                            u2 = beurteilung(s10, b, e, p2, r2, andere)
+                            if u2:
+                                jt[str(d)] = u2['pct']
+                        if jt:
+                            u = u or {'gemessen': [iso(b), iso(e)], 'messung': [iso(b10), iso(e10)]}
+                            u['tage'] = jt
+                    if u:
                         urteil.append(u)
         if any(sum(v) for v in stunden.values()) or beginn or ende:
             res[sid] = {'name': namen.get(sid, sid), 'stunden': stunden, 'beginn': beginn[-60:], 'ende': ende[-60:],
@@ -291,7 +312,8 @@ def auswerten(laeufe, mess, namen, jetzt, m10=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Modellkontrolle ICON-CH1 gegen gemessenen Föhn')
+    ap = argparse.ArgumentParser(description='Modellkontrolle ICON-CH1 bzw. ICON-CH2 gegen gemessenen Föhn')
+    ap.add_argument('--modell', default='ch1', choices=['ch1', 'ch2'])
     ap.add_argument('--prognosen', default='faelle/prognosen')
     ap.add_argument('--archiv', default='faelle/archiv')
     ap.add_argument('--out', default='site/verifikation.json')
@@ -309,7 +331,10 @@ def main():
         'regeln': {'gemessen': 'mind. 30 min Föhn (Index 2) in der Stunde', 'modell': 'Föhn bis zum Boden (Kategorie 2 oder 3)',
                    'vorlauf_min_h': VORLAUF_MIN // H, 'fenster_h': FENSTER // H,
                    'beurteilung': 'gemeinsame Föhnstunden / (gemeinsame + nur gemessene + nur vorhergesagte); Messbeginn/-ende gerundet: xx:10–30 abrunden, xx:40–50 aufrunden'},
-        'stationen': auswerten(laeufe, mess, namen, jetzt, m10) if laeufe else {},
+        'modell': 'ICON-CH2' if a.modell == 'ch2' else 'ICON-CH1',
+        'stufen': ['%d-%d' % x for x in (STUFEN_CH2 if a.modell == 'ch2' else STUFEN)],
+        'stationen': auswerten(laeufe, mess, namen, jetzt, m10, STUFEN_CH2 if a.modell == 'ch2' else None,
+                               5 if a.modell == 'ch2' else 0) if laeufe else {},
     }
     d = os.path.dirname(a.out)
     if d:
