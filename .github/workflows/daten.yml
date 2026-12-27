@@ -30,6 +30,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+
+      # GitHub startet die Zeitpläne der Modell-Workflows oft 30–60 min zu spät; dieser Lauf kommt pünktlich
+      # (Cloudflare-Worker), also stösst er die Modell-Workflows zur geplanten Minute an.
+      - name: Modell-Workflows pünktlich anstossen
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 zeitplan.py
       - name: Wetterring-Verlauf der letzten 36 Stunden wiederherstellen
         uses: actions/cache/restore@v4
         with:
