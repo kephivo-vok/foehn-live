@@ -3,7 +3,8 @@
 aus ICON-CH2-EPS (Kontrolllauf + 20 gestörte Läufe, bis 120 h; Seite zeigt daraus die Wahrscheinlichkeit je Tag).
 
 Die Höhenwinde aller Ensemble-Mitglieder wären zu gross (rund 180 MB je Mitglied, Variable und Stunde).
-Deshalb wird je Mitglied der Wind auf 10 m über Boden (U_10M, V_10M) an der Gitterzelle jeder Station ausgewertet:
+Deshalb wird je Mitglied der Wind auf 10 m über Boden (U_10M, V_10M) an der Gitterzelle jeder Station ausgewertet
+(zusätzlich die Böe VMAX_10M und der Mittelwind in km/h – für die Stärke des Föhns und die Modellkontrolle):
 Föhn = Wind aus dem Südsektor (120–250°) mit mindestens S m/s.
 Die Schwelle S wird je Station am Kontrolllauf abgestimmt: gewählt wird der Wert, bei dem der 10-m-Wind des
 Kontrolllaufs am besten mit der Föhneinstufung des Ausblicks übereinstimmt (Wind in der untersten Schicht des
@@ -95,6 +96,7 @@ def main():
     ap.add_argument('--profil', default=None, help='Profil des Kontrolllaufs (Standard: foehn-profile.json neben --schnitt)')
     ap.add_argument('--out', default='model/foehn-ensemble.json')
     ap.add_argument('--archiv', default='faelle/prognosen', help='leer: nicht archivieren')
+    ap.add_argument('--ohne-ens-archiv', action='store_true', help='nur Wind des Kontrolllaufs archivieren, nicht die Mitglieder (ICON-CH2)')
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--nur-archiv', action='store_true', help='nur das vorhandene Ergebnis ins Prognose-Archiv schreiben')
     a = ap.parse_args()
@@ -104,7 +106,9 @@ def main():
         if not a.archiv:
             return 0
         res = json.load(open(a.out, encoding='utf-8'))
-        archivieren(a.archiv, res['ref_time'], res['times'], None, {k: v['m'] for k, v in res['stationen'].items()})
+        archivieren(a.archiv, res['ref_time'], res['times'], None,
+                    None if a.ohne_ens_archiv else {k: v['m'] for k, v in res['stationen'].items()},
+                    {k: v['w'] for k, v in res['stationen'].items() if v.get('w')})
         return 0
 
     sec = json.load(open(a.schnitt, encoding='utf-8'))
@@ -134,6 +138,7 @@ def main():
     stationen = {sid: v for sid, v in pa.STATIONEN.items()}
     ctrl = {sid: [] for sid in stationen}              # (u, v) des Kontrolllaufs je Stunde
     ens = {sid: [] for sid in stationen}               # [(u-Array, v-Array)] je Stunde
+    boe = {sid: [] for sid in stationen}               # Böe VMAX_10M je Stunde: (Kontrolle, Mitglieder-Array) oder None
     n_ok = 0
     log.info('Ensemble für Lauf %s, %d Stunden, %d Stationen', ref_iso, len(leads), len(stationen))
     for lead in leads:
@@ -153,6 +158,19 @@ def main():
                 cu, cv = felder[(False, 'U_10M')][sid][0], felder[(False, 'V_10M')][sid][0]
                 ctrl[sid].append((cu, cv))
                 ens[sid].append((felder[(True, 'U_10M')][sid], felder[(True, 'V_10M')][sid]))
+            # Böen (höchste Böe der Stunde auf 10 m); in Stunde 0 gibt es sie meist noch nicht
+            try:
+                for pert in (False, True):
+                    da = lade('VMAX_10M', ref, lead, pert, tries=1 if lead == 0 else 3)
+                    felder[(pert, 'VMAX_10M')] = {sid: werte(da, idx[sid]) for sid in stationen}
+                    del da
+                for sid in stationen:
+                    boe[sid].append((felder[(False, 'VMAX_10M')][sid][0], felder[(True, 'VMAX_10M')][sid]))
+            except Exception as e:
+                if lead:
+                    log.warning('  +%02dh Böen fehlen: %s', lead, e)
+                for sid in stationen:
+                    boe[sid].append(None)
             # Antrieb je Mitglied: Luftdruck Lugano/Zürich und Wind auf den Pässen (fehlt er, gilt der Kontrolllauf)
             try:
                 for pert in (False, True):
@@ -174,6 +192,7 @@ def main():
             for sid in stationen:
                 ctrl[sid].append(None)
                 ens[sid].append(None)
+                boe[sid].append(None)
             for k in zusatz:
                 extra[k].append(None)
     if n_ok == 0:
@@ -228,7 +247,19 @@ def main():
                     f = mit_antrieb(k, m)
                 s += '-' if f is None else ('1' if f else '0')
             mitglieder.append(s)
-        out_st[sid] = {'m': mitglieder, 'schwelle': schwelle, 'passung': passung}
+        # Stärke in km/h (gerundet): Kontrolllauf Mittelwind und Böe je Stunde, Mitglieder Böe je Stunde
+        kmh = lambda x: None if x is None or not np.isfinite(x) else int(round(float(x) * 3.6))
+        w = {'ff': [kmh(np.hypot(*uv)) if uv is not None else None for uv in ctrl[sid]],
+             'fx': [kmh(b[0]) if b is not None else None for b in boe[sid]]}
+        mfx = []
+        for m in range(n_m):
+            if m == 0:
+                mfx.append(w['fx'])
+            else:
+                mfx.append([kmh(b[1][m - 1]) if b is not None and len(b[1]) >= m else None for b in boe[sid]])
+        out_st[sid] = {'m': mitglieder, 'schwelle': schwelle, 'passung': passung,
+                       'w': w if any(x is not None for x in w['fx']) or any(x is not None for x in w['ff']) else None,
+                       'mfx': mfx if any(x is not None for r in mfx for x in r) else None}
         arch_st[sid] = mitglieder
     res = {'source': f'MeteoSchweiz {ip.MODELL}-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m (Open Government Data)',
            'model': ip.MODELL,
@@ -239,16 +270,21 @@ def main():
     log.info('Ensemble gespeichert: %s (%d von %d Stunden)', a.out, n_ok, len(leads))
 
     if a.archiv:
-        archivieren(a.archiv, ref_iso, times, ausblick, arch_st)
+        archivieren(a.archiv, ref_iso, times, ausblick, None if a.ohne_ens_archiv else arch_st,
+                    {sid: v['w'] for sid, v in out_st.items() if v.get('w')})
     return 0
 
 
-def archivieren(archiv, ref_iso, times, ausblick, arch_st):
-    """Ensemble im Prognose-Archiv beim Lauf ergänzen."""
+def archivieren(archiv, ref_iso, times, ausblick, arch_st, wind=None):
+    """Ensemble (Mitglieder) und Wind des Kontrolllaufs (Mittelwind, Böe in km/h) im Prognose-Archiv beim Lauf ergänzen."""
     try:
         path = os.path.join(archiv, ref_iso[:7] + '.json')
         arch = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
-        arch.setdefault(ref_iso, {'t0': times[0], 'n': len(times), 'st': ausblick or {}})['ens'] = arch_st
+        e = arch.setdefault(ref_iso, {'t0': times[0], 'n': len(times), 'st': ausblick or {}})
+        if arch_st is not None:
+            e['ens'] = arch_st
+        if wind:
+            e['wind'] = wind
         os.makedirs(archiv, exist_ok=True)
         with open(path + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(dict(sorted(arch.items())), f, ensure_ascii=False, separators=(',', ':'))

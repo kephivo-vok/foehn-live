@@ -100,8 +100,20 @@ jobs:
           key: model2-${{ github.run_id }}
           restore-keys: model2-
 
-      - name: Ensemble ICON-CH2 auswerten
-        run: python3 icon_ensemble.py --modell ch2 --schnitt model2/foehn-section-ch2.json --profil model2/foehn-profile-ch2.json --out model2/foehn-ensemble-ch2.json --archiv '' ${{ inputs.neu_rechnen && '--force' || '' }} || echo "Ensemble fehlgeschlagen."
+      - name: Ensemble ICON-CH2 auswerten, Wind des Kontrolllaufs archivieren
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin main && git reset -q --hard origin/main
+          python3 icon_ensemble.py --modell ch2 --schnitt model2/foehn-section-ch2.json --profil model2/foehn-profile-ch2.json --out model2/foehn-ensemble-ch2.json --archiv faelle/prognosen-ch2 --ohne-ens-archiv ${{ inputs.neu_rechnen && '--force' || '' }} || echo "Ensemble fehlgeschlagen."
+          for i in 1 2 3 4 5; do
+            if [ -z "$(git status --porcelain faelle/prognosen-ch2)" ]; then break; fi
+            git add faelle/prognosen-ch2 && git commit -q -m "Wind ICON-CH2 archiviert"
+            git push -q origin HEAD:main && break
+            sleep 7
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 icon_ensemble.py --modell ch2 --nur-archiv --out model2/foehn-ensemble-ch2.json --archiv faelle/prognosen-ch2 --ohne-ens-archiv || break
+          done
 
       - name: Modelldaten mit Ensemble sichern
         uses: actions/cache/save@v4
