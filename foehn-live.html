@@ -2723,7 +2723,7 @@ function renderVerlauf() {
   const X = t => pl + (t - t0) / (t2 - t0) * (W - pl - pr), cw = (W - pl - pr) / n;
   const nm = x => narrow && x.name.length > 13 ? x.name.slice(0, 12) + '…' : x.name;
   // Zeitachse: alle 3 bzw. 6 Stunden, Mitternacht mit Wochentag
-  const tick = (H) => { let o = ''; const step = (VLV.h > 24 || narrow ? 6 : 3) * 36e5;
+  const tick = (H) => { let o = ''; const pxh = (W - pl - pr) / ((t2 - t0) / 36e5), step = [3, 6, 12, 24].find(h => h * pxh >= 46) * 36e5 || 24 * 36e5;
     for (let t = Math.ceil(t0 / step) * step; t <= t2; t += step) { const lbl = hm(t) === "00:00" ? new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) : hm(t);
       o += `<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${H - ax}" stroke="var(--line)"/><text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${lbl}</text>`; }
     return o; };
