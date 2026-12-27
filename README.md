@@ -135,3 +135,7 @@ Statistik zählt ab dem Start bzw. dem Beginn des gewählten Zeitraums bis jetzt
 ## Pünktliche Modell-Läufe
 
 GitHub startet die Zeitpläne (cron) der Workflows oft 30–60 Minuten zu spät. Der Workflow «Messdaten und Seite» läuft pünktlich alle 5 Minuten, weil ihn der Cloudflare-Worker anstösst. Er ruft `zeitplan.py` auf, das die Modell-Workflows zur geplanten Minute startet (ICON-CH1 um xx:10 und xx:40 alle 3 Stunden ab 02 UTC, ICON-CH2 um xx:40 alle 3 Stunden), sofern seit dem Termin noch kein Lauf gestartet wurde und keiner mehr läuft. Die eigenen Zeitpläne der Modell-Workflows bleiben als Rückfallebene.
+
+## Föhn an Windbird-Stationen nur mit Bestätigung
+
+`windbird_pruefung.py` (im Ablauf «Messdaten und Seite») prüft die Föhnschätzung der Windbirds St. Katrinabrunna, Churerstrasse (Referenz Balzers Oksaboda oder Mäls), Wangs Landeplatz (Bad Ragaz) und Chur 80m AGL (Chur): Eine vermutete Föhnphase gilt nur, wenn an der Referenz spätestens 2 Stunden nach Beginn Föhn oder Föhnmischluft gemessen wird (oder schon weht). Sonst wird die Markierung entfernt. Kommt der Föhn an der Referenz später, aber noch während der Phase, ist es ein Verdachtsfall: gesammelt in `faelle/wb-verdacht.json` (Feld `geprueft`), gemeldet im Tagesbericht. Die Seite liest `windbird-pruefung.json` und zeigt unbestätigte Phasen schraffiert. Andere Windbirds bleiben bei der reinen Schätzung aus Windrichtung und -stärke.

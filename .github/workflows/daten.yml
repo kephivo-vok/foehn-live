@@ -80,6 +80,9 @@ jobs:
       - name: Verlauf für den Zeitraffer speichern und ausdünnen
         run: python3 verlauf.py --daten site --arbeit site/wetterring-data/verlauf --ablage faelle/verlauf --seite site/verlauf || echo "Verlauf fehlgeschlagen."
 
+      - name: Föhn an Windbird-Stationen mit der Referenzstation bestätigen
+        run: python3 windbird_pruefung.py --verlauf faelle/verlauf site/wetterring-data/verlauf --out site/windbird-pruefung.json --verdacht faelle/wb-verdacht.json || echo "Windbird-Prüfung fehlgeschlagen."
+
       - name: Föhnfälle und Stundenarchiv im Repository speichern
         run: |
           git config user.name "github-actions[bot]"
@@ -96,6 +99,8 @@ jobs:
           if [ -n "$(git status --porcelain faelle/verlauf)" ]; then git add -A faelle/verlauf; msg="${msg:-Verlauf}"; fi
           # Grenzwert-Kontrolle abgeschlossener Föhnfälle
           if [ -n "$(git status --porcelain faelle/grenzwerte)" ]; then git add -A faelle/grenzwerte; msg="${msg:-Grenzwert-Kontrolle}"; fi
+          # Verdachtsfälle an Windbird-Stationen (für den Tagesbericht)
+          if [ -n "$(git status --porcelain faelle/wb-verdacht.json)" ]; then git add faelle/wb-verdacht.json; msg="${msg:-Windbird-Verdachtsfall}"; fi
           if [ -n "$msg" ]; then
             git commit -q -m "$msg"
             for i in 1 2 3 4 5; do git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done

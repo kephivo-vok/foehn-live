@@ -457,8 +457,8 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <details class="sgrp" id="verlauf">
  <summary><span class="grpT">Föhnmessstationen Balzers, letzte 24 Stunden</span><span class="grpS">Mittelwind und Böen der letzten 24 Stunden</span></summary>
  <div class="grpB">
-  <p class="lead">Mittelwind und Böen der Windbird-Stationen in Balzers, darunter Chur 80 m zum Vergleich. Diese Stationen messen nur Wind, darum zeigt die orange Fläche eine vereinfachte Föhnschätzung aus Richtung und Stärke, keinen Föhnindex.</p>
-  <div class="key"><span><i style="background:var(--sky)"></i>Mittelwind</span><span><i style="background:var(--hot)"></i>Böe (Maximum)</span><span><i style="background:rgba(240,138,36,.25)"></i>Föhn geschätzt</span><span>Pfeile: Windrichtung</span></div>
+  <p class="lead">Mittelwind und Böen der Windbird-Stationen in Balzers, darunter Chur 80 m zum Vergleich. Diese Stationen messen nur Wind, darum zeigt die orange Fläche eine vereinfachte Föhnschätzung aus Richtung und Stärke, keinen Föhnindex. Sie gilt erst, wenn an der Referenzstation (Balzers Oksaboda oder Mäls, für Chur 80 m Chur) spätestens 2 Stunden nach Beginn Föhn oder Föhnmischluft gemessen wird.</p>
+  <div class="key"><span><i style="background:var(--sky)"></i>Mittelwind</span><span><i style="background:var(--hot)"></i>Böe (Maximum)</span><span><i style="background:rgba(240,138,36,.25)"></i>Föhn geschätzt (bestätigt)</span><span><i style="background:repeating-linear-gradient(45deg,rgba(240,138,36,.45) 0 3px,transparent 3px 6px)"></i>unbestätigt (wartet auf Referenz)</span><span><i style="background:repeating-linear-gradient(45deg,rgba(120,80,170,.5) 0 3px,transparent 3px 6px)"></i>Verdachtsfall</span><span>Pfeile: Windrichtung</span></div>
   <div id="multi"><p class="note">Lade Verlauf …</p></div></div>
 </details>
 
@@ -532,7 +532,7 @@ footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom
   <p class="credit"><b>Idee und Umsetzung:</b> Kenny Vogt – mithilfe von Claude</p>
   <p><b>Quellen:</b> Messwerte und offizieller Föhnindex: Quelle MeteoSchweiz (Open Government Data, <a href="https://opendatadocs.meteoswiss.ch">opendatadocs.meteoswiss.ch</a>). Windbird-Daten: (c) contributors of the Openwindmap wind network – <a href="https://openwindmap.org">openwindmap.org</a>, Lizenz siehe <a href="https://doc-v1.openwindmap.org/data-licensing">Data Licensing</a>.</p>
   <p><b>Föhnindex:</b> eigene Berechnung nach Dürr B. (2008), Arbeitsbericht MeteoSchweiz 223, Tabelle 1. Die offiziellen MeteoSchweiz-Werte sind laut MeteoSchweiz nur teilweise geprüft und können Lücken haben.</p>
-  <p><b>Windbird-Schätzung:</b> Wind aus <span id="secTxt"></span>, Mittelwind ab 12 km/h oder Böen ab 30 km/h = Föhn; ab 50 km/h Böen starker Föhn, ab 75 km/h Föhnsturm.</p>
+  <p><b>Windbird-Schätzung:</b> Wind aus <span id="secTxt"></span>, Mittelwind ab 12 km/h oder Böen ab 30 km/h = Föhn; ab 50 km/h Böen starker Föhn, ab 75 km/h Föhnsturm.<span id="wbRegelTxt"></span></p>
  </div>
 </footer>
 
@@ -557,9 +557,15 @@ const CFG = {
   sector: [135, 235],                                 // Föhnsektor der Windbird-Schätzung
   sectorBalzers: [135, 270],                          // … für die Windbirds in Balzers bis West, dort deckt der Föhn diesen Bereich ab
   boxBalzers: { s: 47.040, n: 47.080, w: 9.470, e: 9.530 },
-  // Eigene Regeln für einzelne Windbirds (Name enthält «name»): eigener Föhnsektor und Föhn nur, wenn an der
-  // MeteoSchweiz-Referenzstation gleichzeitig Föhn oder Föhnmischluft gemessen wird (Angabe Wetterring, 18.12.2026)
-  wbRegeln: [{ name: 'Wangs', sector: [90, 180], ref: 'RAG', refName: 'Bad Ragaz' }],
+  // Windbirds mit Bestätigung (Angabe Wetterring, 27.12.2026): Föhn gilt nur, wenn an einer Referenzstation mit
+  // Föhnindex spätestens 2 Stunden nach Beginn der vermuteten Föhnphase Föhn oder Föhnmischluft gemessen wird
+  // (oder schon weht). Auswertung serverseitig in windbird_pruefung.py → windbird-pruefung.json.
+  wbRegeln: [
+    { id: 1398, sector: [135, 270], refs: ['balzers-oksaboda', 'balzers-maels'], refName: 'Balzers Oksaboda oder Mäls' },
+    { id: 1732, sector: [135, 270], refs: ['balzers-oksaboda', 'balzers-maels'], refName: 'Balzers Oksaboda oder Mäls' },
+    { id: 1533, sector: [90, 180], refs: ['RAG'], refName: 'Bad Ragaz' },
+    { id: 1500, sector: [135, 235], refs: ['CHU'], refName: 'Chur' },
+  ],
   liveEvery: 120e3, histEvery: 600e3,
   // Minutenwerte des Wetterrings über die Cloudflare-Weiterleitung (cloudflare-worker.js); leer = aus
   wrLiveUrl: 'https://foehn-live.kephivo.workers.dev', wrLiveEvery: 60e3,
@@ -737,7 +743,7 @@ const gustCol = v => { let c = GUST[0][1]; for (const g of GUST) if (v != null &
 const r0 = v => v == null || isNaN(v) ? '–' : Math.round(v);
 const f1 = v => v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ',');
 const isBalzers = s => s && s.lat != null && s.lat >= CFG.boxBalzers.s && s.lat <= CFG.boxBalzers.n && s.lon >= CFG.boxBalzers.w && s.lon <= CFG.boxBalzers.e;
-const wbRegel = s => s && s.name ? CFG.wbRegeln.find(r => s.name.includes(r.name)) || null : null;
+const wbRegel = s => s ? CFG.wbRegeln.find(r => r.id === +s.id) || null : null;
 const secOf = s => { const r = wbRegel(s); return r ? r.sector : isBalzers(s) ? CFG.sectorBalzers : CFG.sector; };
 const inSec = (d, s) => { const q = secOf(s); return d != null && d >= q[0] && d <= q[1]; };
 // Föhnindex der Referenzstation zum Zeitpunkt t (letzter Wert höchstens 40 Minuten davor; MeteoSchweiz kommt verzögert)
@@ -751,16 +757,51 @@ function refFoehn(abbr, t) {
   return null;
 }
 const short = n => n.replace(/^Föhn-Messstation\s*/i, '');
-function level(avg, max, dir, s, t) {
+/* Bestätigung durch die Referenzstation (windbird_pruefung.py): Status der vermuteten Föhnphase zur Zeit t
+   'bestaetigt' | 'offen' (2 Stunden noch nicht vorbei) | 'verdacht' | 'abgelehnt'; null ohne Regel */
+let WBP = null;
+async function loadWbp() { try { WBP = await getJSON('windbird-pruefung.json'); } catch (e) { WBP = null; } }
+function wbStatus(s, t) {
+  const rg = wbRegel(s); if (!rg) return null;
+  t = t != null ? +t : NOW();
+  const P = WBP && WBP.stationen && WBP.stationen['w' + s.id];
+  if (!P) {                                   // ohne Auswertung: nur gleichzeitiger Föhn an der Referenz zählt
+    const v = Math.max(...rg.refs.map(r => refFoehn(r, t) ?? -1)); return v >= 1 ? 'bestaetigt' : 'offen';
+  }
+  const stand = Date.parse(WBP.stand);
+  for (const p of P.phasen) {
+    const b = Date.parse(p.b), e = Date.parse(p.e);
+    if (t >= b - 5 * 60e3 && (t <= e + 5 * 60e3 || (e >= stand - 25 * 60e3 && t > e))) return p.status;
+  }
+  return t > stand - 15 * 60e3 ? 'offen' : 'abgelehnt';   // neue Phase seit der letzten Auswertung
+}
+function wbPhase(s, t) {                        // Phase zur Zeit t (für Hinweise)
+  const P = WBP && WBP.stationen && WBP.stationen['w' + s.id]; if (!P) return null; t = t != null ? +t : NOW();
+  return P.phasen.find(p => t >= Date.parse(p.b) - 5 * 60e3 && t <= Date.parse(p.e) + 30 * 60e3) || null;
+}
+function levelRaw(avg, max, dir, s) {
   if (avg == null) return -1;
   if (!inSec(dir, s)) return 0;
-  const rg = wbRegel(s);
-  if (rg) { const v = refFoehn(rg.ref, t != null ? +t : NOW()); if (v == null || v < 1) return 0; }
   if (max >= 75) return 4;
   if (max >= 50) return 3;
   if (avg >= 12 || max >= 30) return 2;
   if (avg >= 5) return 1;
   return 0;
+}
+// Föhnschätzung mit Bestätigung: an Windbirds mit Regel nur bestätigte Phasen als Föhn
+function level(avg, max, dir, s, t) {
+  const l = levelRaw(avg, max, dir, s);
+  if (l >= 2 && wbRegel(s) && wbStatus(s, t) !== 'bestaetigt') return 1;
+  return l;
+}
+// Hinweis zum Bestätigungsstand für Karte und Listen
+function wbHinweis(s, l, t) {
+  const rg = wbRegel(s); if (!rg || l < 2) return '';
+  const st = wbStatus(s, t), p = wbPhase(s, t), b = p ? Date.parse(p.b) : null;
+  if (st === 'bestaetigt') return `bestätigt durch ${rg.refName}`;
+  if (st === 'offen') return `unbestätigt: wartet auf Föhn in ${rg.refName}${b ? ` (bis ${hm(b + 2 * 36e5)} Uhr)` : ' (2 Stunden)'}`;
+  if (st === 'verdacht') return `Verdachtsfall: ${rg.refName} erst ab ${p && p.ref_ab ? hm(Date.parse(p.ref_ab)) + ' Uhr' : 'später'} mit Föhn – wird geprüft`;
+  return `kein Föhn: ${rg.refName} binnen 2 Stunden ohne Föhn`;
 }
 
 /*FI-START — Föhnbestimmung nach Dürr (2008), Kapitel 4.1 */
@@ -1420,6 +1461,7 @@ function renderMap() {
     const ok = TT != null ? !!hw : fresh(s), L0 = TT != null ? (hw || {}) : (s.live || {}), l = ok ? level(L0.avg, L0.max, L0.dir, s, L0.date) : -1, cat = wbCat(l);
     const pop = `<b>${esc(s.name)}</b><br><span style="color:#5a6b7c">OpenWindMap (Windbird/Pioupiou)</span>
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : cat == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(cat, L0.max || 0, L0.date ?? TT, 'w' + s.id)) + ' <small>geschätzt</small>'}</div>
+      ${ok && wbRegel(s) ? (h => h ? `<div style="font-size:13px;margin:-2px 0 6px;color:#5a3a8a">${esc(h)}</div>` : '')(wbHinweis(s, levelRaw(L0.avg, L0.max, L0.dir, s), L0.date ?? TT)) : ''}
       <table>${ok ? row('Wind', `${r0(L0.avg)} km/h ${dirTxt(L0.dir)}`) + row('Böe', `${r0(L0.max)} km/h`) : row('Daten', 'keine aktuellen')}</table>
       ${TT != null ? '' : popOut(isBalzers(s) ? foehnOutlook() : stationOutlook(s.lat, s.lon, null, s.name), ok ? measuredWb(s) : null)}
       <span style="color:#5a6b7c;font-size:13px">Schätzung nur aus Windrichtung und -stärke${ok ? ' · ' + hm(L0.date) + ' Uhr' : ''}</span>`;
@@ -2216,8 +2258,13 @@ function drawSm(svg, s, ymax) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let o = '';
   for (let v = 0; v <= ymax; v += 20) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
-  for (let i = 1; i < h.length; i++) if (level(h[i].avg, h[i].max, h[i].dir, s, h[i].t) >= 2 && h[i].t - h[i - 1].t < 20 * 60e3)
-    o += `<rect x="${X(h[i - 1].t)}" y="${pt}" width="${Math.max(1, X(h[i].t) - X(h[i - 1].t))}" height="${H - pt - pb}" fill="rgba(240,138,36,.22)"/>`;
+  o += '<defs><pattern id="wbOff" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" fill="rgba(240,138,36,.35)"/></pattern><pattern id="wbVer" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" fill="rgba(120,80,170,.4)"/></pattern></defs>';
+  for (let i = 1; i < h.length; i++) {
+    if (h[i].t - h[i - 1].t >= 20 * 60e3 || levelRaw(h[i].avg, h[i].max, h[i].dir, s) < 2) continue;
+    const st = wbRegel(s) ? wbStatus(s, h[i].t) : 'bestaetigt';
+    const fill = st === 'bestaetigt' ? 'rgba(240,138,36,.22)' : st === 'offen' ? 'url(#wbOff)' : st === 'verdacht' ? 'url(#wbVer)' : null;
+    if (fill) o += `<rect x="${X(h[i - 1].t)}" y="${pt}" width="${Math.max(1, X(h[i].t) - X(h[i - 1].t))}" height="${H - pt - pb}" fill="${fill}"/>`;
+  }
   const step = (W < 600 ? 6 : 3) * 36e5, first = Math.ceil(t0 / step) * step;
   for (let t = first; t <= t1; t += step) o += `<text x="${X(t)}" y="${H - 5}" text-anchor="middle" font-size="12" fill="var(--mut)">${hm(t)}</text>`;
   if (h.length > 1) {
@@ -2899,7 +2946,8 @@ function showErr(msg) {
   const m = $('#msg'); m.style.display = 'block';
   m.innerHTML = esc(msg);
 }
-$('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)` + CFG.wbRegeln.map(r => `, in ${r.name} ${r.sector[0]}–${r.sector[1]}° und nur bei gleichzeitigem Föhn in ${r.refName}`).join('');
+$('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)` + ', in Wangs 90–180°';
+$('#wbRegelTxt').textContent = ' An St. Katrinabrunna, Churerstrasse, Wangs und Chur 80 m gilt der geschätzte Föhn nur, wenn an der Referenzstation mit Föhnindex (Balzers Oksaboda oder Mäls, Bad Ragaz, Chur) spätestens 2 Stunden nach Beginn der Phase Föhn oder Föhnmischluft gemessen wird (oder schon weht); kommt der Föhn dort erst später, ist es ein Verdachtsfall, der von Hand geprüft wird.';
 $('#roseSel').addEventListener('change', renderRose);
 $('#statSel').addEventListener('change', () => safe('Statistik', renderStat));
 $('#verMod').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { verMod = +b.dataset.m; safe('Modellkontrolle', renderVer); showRenderErr(); } });
@@ -2933,7 +2981,7 @@ initVerlauf();
 (async () => {
   
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer(), loadEns(), loadQual()]);
+  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer(), loadEns(), loadQual(), loadWbp()]);
   const errs = [];
   if (r1.status === 'rejected') errs.push(r1.reason.message);
   if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
@@ -2946,7 +2994,7 @@ initVerlauf();
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
-    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns(), loadQual()]); vlFill(); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
+    setInterval(async () => { await Promise.all([loadHist(), loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadStat(), loadVer(), loadEns(), loadQual(), loadWbp()]); vlFill(); fillRoseSel(); fillStatSel(); renderAll(); }, CFG.histEvery);
   }
 })();
 }
