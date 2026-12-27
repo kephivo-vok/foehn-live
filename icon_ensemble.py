@@ -164,8 +164,8 @@ def main():
                     da = lade('VMAX_10M', ref, lead, pert, tries=1 if lead == 0 else 3)
                     felder[(pert, 'VMAX_10M')] = {sid: werte(da, idx[sid]) for sid in stationen}
                     del da
-                for sid in stationen:
-                    boe[sid].append((felder[(False, 'VMAX_10M')][sid][0], felder[(True, 'VMAX_10M')][sid]))
+                for sid in stationen:                 # Stunde 0: Böe der vergangenen Stunde gibt es noch nicht (0)
+                    boe[sid].append(None if lead == 0 else (felder[(False, 'VMAX_10M')][sid][0], felder[(True, 'VMAX_10M')][sid]))
             except Exception as e:
                 if lead:
                     log.warning('  +%02dh Böen fehlen: %s', lead, e)

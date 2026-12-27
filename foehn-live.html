@@ -2510,7 +2510,7 @@ function modelWind(sid) {
   for (const [E, src] of [[ENS, 1], [ENS2, 2]]) {
     const w = E && E.stationen && E.stationen[sid] && E.stationen[sid].w; if (!w) continue;
     const T = E.times.map(t => Date.parse(t)), lim = last;
-    T.forEach((t, i) => { if (t <= lim || (w.ff[i] == null && w.fx[i] == null)) return; m.set(t, { ff: w.ff[i], fx: w.fx[i], src }); last = Math.max(last, t); });
+    T.forEach((t, i) => { if (t <= lim || (w.ff[i] == null && w.fx[i] == null)) return; m.set(t, { ff: w.ff[i], fx: i === 0 ? null : w.fx[i], src }); last = Math.max(last, t); });
   }
   const r = m.size ? m : null; MW.set(sid, r); return r;
 }
