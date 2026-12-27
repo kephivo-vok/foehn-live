@@ -160,7 +160,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehnverlauf">
  <div class="wrap">
   <h2>Föhnverlauf der Stationen</h2>
-  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte.</p>
+  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 Stunden; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
    <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button></div>
@@ -384,9 +384,9 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
   <h2>Wie gut lag das Modell?</h2>
   <p class="lead">Jeder Lauf von ICON-CH1 und ICON-CH2 wird gespeichert und später mit dem gemessenen Föhn verglichen, getrennt nach Modell.</p>
   <div class="verMod" id="verMod" role="group" aria-label="Modell"><button type="button" data-m="1" aria-pressed="true">ICON-CH1 (bis 33 h)</button><button type="button" data-m="2" aria-pressed="false">ICON-CH2 (bis 5 Tage)</button></div>
-  <div class="scroll"><table class="list" id="verTab"><thead><tr><th>Station</th><th>Beur&shy;teilung</th><th>Föhn&shy;stunden erkannt</th><th>Fehl&shy;alarme</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="verBody"><tr><td colspan="6" class="note">Lade …</td></tr></tbody></table></div>
+  <div class="scroll"><table class="list" id="verTab"><thead><tr><th>Station</th><th>Beur&shy;teilung</th><th>Föhn&shy;stunden erkannt</th><th>Fehl&shy;alarme</th><th>Beginn</th><th>Ende</th><th>Stärke<br><small>Modell − Messung</small></th></tr></thead><tbody id="verBody"><tr><td colspan="7" class="note">Lade …</td></tr></tbody></table></div>
   <details class="how" id="verLead"><summary>Nach Vorlaufzeit</summary><div id="verLeadBox"></div></details>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Beurteilung</b>: Übereinstimmung von gemessener und vorhergesagter Föhnzeit, je Föhnphase aus dem letzten Modelllauf, der mindestens 3 Stunden vor dem gemessenen Föhnbeginn gerechnet wurde; gewertet wird von 12 Stunden vor Beginn bis 12 Stunden nach Ende. Weil das Modell ICON-CH1 nur Stundenwerte liefert, wird stundengenau verglichen: Beginn (erste Föhnmessung) und Ende (letzte Föhnmessung) werden auf die volle Stunde gerundet, Messungen um xx:10, xx:20 und xx:30 zur vorhergehenden Stunde (13:20 → 13 Uhr), um xx:40 und xx:50 zur nächsten (13:40 → 14 Uhr), xx:00 bleibt (14:00 → 14 Uhr). Beurteilung = gemeinsame Föhnstunden ÷ (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden), gemittelt über die Föhnphasen. 100 % gibt es nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Stunde Abweichung beim Einsetzen oder Ende und jeder Fehlalarm im Zeitraum senkt den Wert. Eine Föhnphase: mindestens 2 Stunden Föhn (Index 2), Unterbrüche bis 1 Stunde zählen dazu.</p><p class="note"><b>ICON-CH2</b>: dieselben Regeln, Vorlaufzeit aber in Tagen (Tag 1 = 1–24 Stunden, … Tag 5 = 97–120 Stunden). Unter «Nach Vorlaufzeit» steht zusätzlich die Beurteilung je Vorlauftag: Für Tag 2 zählt zum Beispiel der letzte Lauf, der 24 bis 48 Stunden vor dem Föhnbeginn gerechnet wurde. So sieht man, wie viele Tage im Voraus die Mittelfrist den Föhn schon brauchbar trifft.</p><p class="note"><b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell im Voraus erwartet hatte (ICON-CH1: 1 bis 24 Stunden, ICON-CH2: 1 bis 120 Stunden). <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh), mit derselben Rundung der Messzeiten auf die Stunde.</p><p class="note" id="verNote"></p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Stärke</b>: Je abgeschlossener Föhnphase die gemessene Spitzenböe und der mittlere Mittelwind (10-Minuten-Werte) gegen die Werte des Modells auf 10 m an der Gitterzelle der Station, ohne Korrektur, aus dem letzten Lauf mindestens 3 Stunden vor dem Föhnbeginn. Mittelwind über die gemessenen Föhnstunden, Spitzenböe auch 2 Stunden davor und danach (damit eine leicht verschobene Phase die Stärke nicht verfälscht). In der Tabelle die mittlere Abweichung (Modell minus Messung; negativ = Modell zu schwach). Bei ICON-CH2 zählt, ob die Föhnstufe stimmt (Föhn, Föhnsturm über 75, orkanartiger Föhn über 100, Föhnorkan mehrmals über 120, extremer Föhnorkan mehrmals über 135 km/h), auch je Vorlauftag. Die Werte gibt es ab dem 27. Dezember 2026, vorher wurden Böen und Mittelwind des Modells nicht gespeichert.</p><p class="note"><b>Beurteilung</b>: Übereinstimmung von gemessener und vorhergesagter Föhnzeit, je Föhnphase aus dem letzten Modelllauf, der mindestens 3 Stunden vor dem gemessenen Föhnbeginn gerechnet wurde; gewertet wird von 12 Stunden vor Beginn bis 12 Stunden nach Ende. Weil das Modell ICON-CH1 nur Stundenwerte liefert, wird stundengenau verglichen: Beginn (erste Föhnmessung) und Ende (letzte Föhnmessung) werden auf die volle Stunde gerundet, Messungen um xx:10, xx:20 und xx:30 zur vorhergehenden Stunde (13:20 → 13 Uhr), um xx:40 und xx:50 zur nächsten (13:40 → 14 Uhr), xx:00 bleibt (14:00 → 14 Uhr). Beurteilung = gemeinsame Föhnstunden ÷ (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden), gemittelt über die Föhnphasen. 100 % gibt es nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Stunde Abweichung beim Einsetzen oder Ende und jeder Fehlalarm im Zeitraum senkt den Wert. Eine Föhnphase: mindestens 2 Stunden Föhn (Index 2), Unterbrüche bis 1 Stunde zählen dazu.</p><p class="note"><b>ICON-CH2</b>: dieselben Regeln, Vorlaufzeit aber in Tagen (Tag 1 = 1–24 Stunden, … Tag 5 = 97–120 Stunden). Unter «Nach Vorlaufzeit» steht zusätzlich die Beurteilung je Vorlauftag: Für Tag 2 zählt zum Beispiel der letzte Lauf, der 24 bis 48 Stunden vor dem Föhnbeginn gerechnet wurde. So sieht man, wie viele Tage im Voraus die Mittelfrist den Föhn schon brauchbar trifft.</p><p class="note"><b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell im Voraus erwartet hatte (ICON-CH1: 1 bis 24 Stunden, ICON-CH2: 1 bis 120 Stunden). <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh), mit derselben Rundung der Messzeiten auf die Stunde.</p><p class="note" id="verNote"></p></div></details>
  </div>
 </section>
 <style>.verMod{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.verMod button{font:inherit;font-size:15px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.verMod button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}#verTab td{white-space:normal}#verTab td small{color:var(--mut)}@media (max-width:640px){#verTab{font-size:14px}#verTab th,#verTab td{padding:8px 5px}#verTab th{white-space:normal;font-size:12px}#verTab small{display:block}#verTab td.n{white-space:nowrap}#verTab td:nth-child(3) small{display:none}}</style>
@@ -1026,7 +1026,7 @@ function renderHero() {
     const L = labNow(m.abbr, v);
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr, so), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s, s.live.date)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -1038,7 +1038,7 @@ function renderHero() {
     countTal({ alt: 520 }, ok.calc.idx);
     const L = labNow('balzers-oksaboda', ok.calc.idx); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b>${qMark('balzers-oksaboda')}<br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), 'balzers-oksaboda'), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b>${qMark('balzers-oksaboda')}<br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn('balzers-oksaboda')), 'balzers-oksaboda'), 'balzers-oksaboda', so), so && so.s)}</small></span>${labelChip(L)}</div>` });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
@@ -1051,7 +1051,7 @@ function renderHero() {
     const L = labNow(m.abbr, n.calc.idx); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = DD_DEFEKT[m.abbr] ? `<span class="dsk">Föhnindex </span>Wetterring<span class="dsk"> (Ersatzregel, Windrichtung defekt)</span>` : `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr), so && so.s)}</small></span>${labelChip(L)}</div>` });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw">${src}</span>${now10(m.abbr)}${fcSpan(withEns(withBias(outlookShort(so, measuredSmn(m.abbr)), m.abbr), m.abbr, so), so && so.s)}</small></span>${labelChip(L)}</div>` });
   }
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
@@ -1076,13 +1076,16 @@ function renderHero() {
   if (bSince != null) {
     const x = outlookShort(fc, bSince);
     $('#lvlFc').className = 'on';
-    $('#lvlFc').innerHTML = `Balzers: ${esc(x.t.replace('lt. Modell', 'laut Modell'))}<small>gemessen an Balzers Oksaboda${fc ? ' · ' + esc(fc.s) : ''}</small>`;
+    const xs = withEns(x, 'balzers-oksaboda', fc), gm = xs && xs.p ? xs.p.find(q => q.startsWith('Modell: ')) : null;
+    $('#lvlFc').innerHTML = `Balzers: ${esc(x.t.replace('lt. Modell', 'laut Modell'))}${gm ? ` · ${esc(gm.replace('Modell: ', 'laut Modell '))}` : ''}<small>gemessen an Balzers Oksaboda${fc ? ' · ' + esc(fc.s) : ''}</small>`;
   } else {
     $('#lvlFc').className = fc && fc.on ? 'on' : '';
     const ep = ensProb('balzers-oksaboda', NOW(), NOW() + 24 * 36e5), es = ensStart('balzers-oksaboda');
     const ensTxt = ep ? ` · Ensemble: Föhn in den nächsten 24 h bei ${ep.f} von ${ep.n} Modellläufen (${ep.p} %)${es && es > NOW() ? `, mehrheitlich ab ${whenShort(es)}` : ''}` : '';
     const e2 = ens2Txt('balzers-oksaboda'), ens2 = e2 ? ` · Ensemble ICON-CH2 (${ENS2.mitglieder} Läufe), Föhn je Tag: ${e2}` : '';
-    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t)}<small>${esc(fc.s + ensTxt + ens2)}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
+    const g = fc && fc.on && !fc.now ? fcStrength('balzers-oksaboda', fc.start, fc.end ?? fc.last) : fc && fc.now ? fcStrength('balzers-oksaboda', NOW() - 36e5, fc.end ?? fc.last) : null;
+    const gt = g ? ` – ${g.t}${g.st ? `, ${g.st}` : ''}` : '';
+    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t + gt)}<small>${esc(fc.s + ensTxt + ens2)}${g ? ' · Böen und Mittelwind auf 10 m laut Modell, ohne Korrektur' : ''}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
   }
 
   // Kennzahlen
@@ -2488,15 +2491,73 @@ function ens2Days(sid) {
     if (ks.length < 3) continue;                              // angebrochener letzter Tag mit wenigen Stunden: weglassen
     let n = 0, f = 0;
     for (const m of M) { const c = ks.filter(k => m[k] !== '-'); if (!c.length) continue; n++; if (c.some(k => ensOn(m, k, ENS2))) f++; }
-    if (n >= 5) out.push({ d, t: T[ks[0]], p: Math.round(100 * f / n), f, n, wd: new Date(T[ks[0]]).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) });
+    if (n >= 5) { const r = f ? ens2Range(sid, T[ks[0]] - 36e5, T[ks[ks.length - 1]] - 36e5) : null;
+      out.push({ d, t: T[ks[0]], p: Math.round(100 * f / n), f, n, r: r && Math.round(100 * f / n) >= 10 ? r.r : null, ps: r ? r.ps : 0, wd: new Date(T[ks[0]]).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) }); }
   }
   return out;
 }
-const ens2Txt = sid => { const a = ens2Days(sid); return a.length ? a.map(x => `${x.wd} ${x.p} %`).join(' · ') : ''; };
-function withEns(x, sid) {
-  if (!x || x.on) return x;                                    // bei gemessenem Föhn nicht nötig
-  const e = ensProb(sid, NOW(), NOW() + 24 * 36e5), a = ens2Days(sid);
+const ens2Txt = sid => { const a = ens2Days(sid); return a.length ? a.map(x => `${x.wd} ${x.p} %${x.r ? ` (Böen ${x.r[0]}–${x.r[1]} km/h${x.ps >= 10 ? `, Föhnsturm ${x.ps} %` : ''})` : ''}`).join(' · ') : ''; };
+
+/* ===================== Stärke laut Modell (Mittelwind und Böe auf 10 m, aus icon_ensemble.py) =====================
+   Reine Modellwerte ohne Korrektur, damit sie sich später mit der Messung vergleichen lassen. Kurzfrist: Kontrolllauf
+   ICON-CH1, stündlich; danach Kontrolllauf ICON-CH2. Der Wert zur Stunde T gilt für die Stunde davor (Böe = höchste Böe). */
+let MW = null, mwKey = null;
+function modelWind(sid) {
+  const k = `${ENS ? ENS.ref_time : ''}|${ENS2 ? ENS2.ref_time : ''}`;
+  if (k !== mwKey) { MW = new Map(); mwKey = k; }
+  if (MW.has(sid)) return MW.get(sid);
+  const m = new Map(); let last = -Infinity;
+  for (const [E, src] of [[ENS, 1], [ENS2, 2]]) {
+    const w = E && E.stationen && E.stationen[sid] && E.stationen[sid].w; if (!w) continue;
+    const T = E.times.map(t => Date.parse(t)), lim = last;
+    T.forEach((t, i) => { if (t <= lim || (w.ff[i] == null && w.fx[i] == null)) return; m.set(t, { ff: w.ff[i], fx: w.fx[i], src }); last = Math.max(last, t); });
+  }
+  const r = m.size ? m : null; MW.set(sid, r); return r;
+}
+const stufeTxt = fx => fx > STORM.orkan ? 'orkanartiger Föhn möglich' : fx > STORM.sturm ? 'Föhnsturm möglich' : '';
+const r10 = v => Math.round(v / 10) * 10;
+/* Stärke einer vorhergesagten Föhnphase [a, b] (ms): Kurzfrist genau (Böe, Mittelwind), Mittelfrist als Spanne aus dem
+   ICON-CH2-Ensemble (mittlere Hälfte der Spitzenböen der Läufe mit Föhn, auf 10 km/h gerundet). */
+function fcStrength(sid, a, b) {
+  const W = modelWind(sid); if (!W || a == null) return null;
+  let fx = null, n120 = 0, ff = [];
+  for (const [t, v] of W) if (t > a && t <= b + 36e5) { if (v.fx != null) { fx = Math.max(fx ?? 0, v.fx); if (v.fx > STORM.foehnorkan) n120++; } if (v.ff != null) ff.push(v.ff); }
+  if (fx == null) return null;
+  const fm = ff.length ? Math.round(ff.reduce((x, y) => x + y, 0) / ff.length) : null;
+  const st = n120 >= 2 ? 'Föhnorkan möglich' : stufeTxt(fx);
+  const t1 = [...W.keys()].find(t => t > a), startCh2 = t1 != null && W.get(t1).src === 2;
+  if (!startCh2) return { t: `Böen bis ${fx} km/h${fm != null ? ` (Mittelwind ${fm})` : ''}`, k: `Böen bis ${fx} km/h`, st, fx };
+  const r = ens2Range(sid, a, b);
+  if (r) return { t: `Böen um ${r.r[0]}–${r.r[1]} km/h${r.ps >= 10 ? `, Föhnsturm ${r.ps} %` : ''}`, k: `Böen ${r.r[0]}–${r.r[1]} km/h${r.ps >= 10 ? `, Föhnsturm ${r.ps} %` : ''}`, st: '', fx };
+  return { t: `Böen um ${r10(fx)} km/h`, k: `Böen um ${r10(fx)} km/h`, st, fx };
+}
+// Ensemble ICON-CH2 im Zeitraum [a, b]: Spanne der Spitzenböen (25.–75. Perzentil) der Läufe mit Föhn, Anteil Föhnsturm
+function ens2Range(sid, a, b) {
+  const E = ENS2, S = E && E.stationen && E.stationen[sid]; if (!S || !S.mfx) return null;
+  const T = E.times.map(t => Date.parse(t)), ks = T.map((t, k) => t > a && t <= b + 36e5 ? k : -1).filter(k => k >= 0);
+  if (!ks.length) return null;
+  const mx = []; let n = 0, storm = 0;
+  S.m.forEach((m, j) => {
+    const c = ks.filter(k => m[k] !== '-'); if (!c.length) return; n++;
+    const on = c.filter(k => ensOn(m, k, E)); if (!on.length) return;
+    const g = Math.max(...on.map(k => (S.mfx[j] || [])[k] ?? -1)); if (g < 0) return;
+    mx.push(g); if (g > STORM.sturm) storm++;
+  });
+  if (mx.length < 3 || !n) return null;
+  mx.sort((x, y) => x - y); const q = f => mx[Math.min(mx.length - 1, Math.max(0, Math.round(f * (mx.length - 1))))];
+  let lo = r10(q(.25)), hi = r10(q(.75)); if (hi === lo) hi = lo + 10;
+  return { r: [lo, hi], ps: Math.round(100 * storm / n), n: mx.length };
+}
+function withEns(x, sid, o) {
+  if (!x) return x;
   const p = [...(x.p || [x.t])];
+  if (o && o.on && !o.now && !x.on) { const g = fcStrength(sid, o.start, o.end ?? o.last); if (g) p.push(g.k + (g.st ? ` – ${g.st}` : '')); }
+  if (x.on) {                                                   // gemessener Föhn: Stärke laut Modell für den Rest der Phase
+    if (o) { const on = k => o.an[k] && isF(o.an[k].cat); let k = o.k0; while (k < o.an.length - 1 && on(k + 1)) k++;
+      const g = fcStrength(sid, NOW() - 36e5, o.T[k]); if (g && on(o.k0)) p.push(`Modell: ${g.k}`); }
+    return p.length > (x.p || [x.t]).length ? { ...x, p } : x;
+  }
+  const e = ensProb(sid, NOW(), NOW() + 24 * 36e5), a = ens2Days(sid);
   if (e) p.push(`Ensemble ${e.p} %`);
   if (a.length) { const mx = a.reduce((m, y) => y.p > m.p ? y : m); p.push(mx.p >= 10 ? `5 Tage: bis ${mx.p} % (${mx.wd})` : '5 Tage: unter 10 %'); }
   return p.length > 1 ? { ...x, p } : x;
@@ -2513,6 +2574,16 @@ const verStats = evs => { const ok = (evs || []).filter(e => e.abw_h != null), m
 const fmtAbw = v => { if (v == null) return '–'; const m = Math.round(Math.abs(v) * 6) * 10, h = Math.floor(m / 60), r = m % 60;
   return `${m === 0 ? '±0 h' : v > 0 ? '+' : '−'}${m === 0 ? '' : h && !r ? `${h} h` : h ? `${h}:${String(r).padStart(2, '0')} h` : `${r} min`}`; };   // z. B. −3 h, +1:30 h
 const verUrteil = v => { const a = ((v && v.beurteilung) || []).filter(u => u.pct != null); return a.length ? { n: a.length, pct: Math.round(a.reduce((s, u) => s + u.pct, 0) / a.length) } : null; };
+/* Stärke: mittlere Abweichung Modell − Messung bei Spitzenböe und Mittelwind (ICON-CH1) bzw. Föhnstufe richtig (ICON-CH2) */
+const STUFE_N = ['Föhn', 'Föhnsturm', 'orkanartiger Föhn', 'Föhnorkan', 'extremer Föhnorkan'];
+const sgn = v => v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(v))}`;
+function verStaerke(v, ch2) {
+  const a = ((v && v.staerke) || []).filter(x => x.p && x.m);
+  if (!a.length) return '–';
+  if (ch2) { const ok = a.filter(x => x.p.stufe === x.m.stufe).length; return `Stufe ${ok} von ${a.length}<small> richtig</small>`; }
+  const mean = f => { const d = a.filter(x => x.p[f] != null && x.m[f] != null).map(x => x.p[f] - x.m[f]); return d.length ? d.reduce((s, y) => s + y, 0) / d.length : null; };
+  return `Böe ${sgn(mean('fx'))} · Mittel ${sgn(mean('ff'))}<small> km/h, ${a.length} ${a.length === 1 ? 'Fall' : 'Fälle'}</small>`;
+}
 const verTag = (v, d) => { const a = ((v && v.beurteilung) || []).map(u => u.tage && u.tage[d]).filter(x => x != null); return a.length ? { n: a.length, pct: Math.round(a.reduce((s, x) => s + x, 0) / a.length) } : null; };
 // Erfahrungswert für den Ausblick: erst ab 3 ausgewerteten Föhnbeginnen an der Station
 function verBias(sid) { if (!VER || !VER.stationen || !VER.stationen[sid]) return null; const b = verStats(VER.stationen[sid].beginn); return b.n >= 3 && Math.abs(b.mean) >= .5 ? b : null; }
@@ -2525,7 +2596,7 @@ function renderVer() {
   $$('#verMod button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === verMod)));
   const V = verMod === 2 ? VER2 : VER, ch2 = verMod === 2;
   const st = V && V.stationen ? Object.entries(V.stationen) : [];
-  if (!st.length) { body.innerHTML = `<tr><td colspan="6" class="note">${V ? 'Noch keine Föhnphase ausgewertet. Die Kontrolle läuft seit ' + (V.erster_lauf ? dShort(V.erster_lauf) : 'heute') + '.' : ch2 ? 'Noch keine Läufe von ICON-CH2 ausgewertet. Die Kontrolle beginnt mit dem ersten gespeicherten Lauf.' : 'Noch keine Daten.'}</td></tr>`; $('#verNote').textContent = ''; $('#verLeadBox').innerHTML = ''; return; }
+  if (!st.length) { body.innerHTML = `<tr><td colspan="7" class="note">${V ? 'Noch keine Föhnphase ausgewertet. Die Kontrolle läuft seit ' + (V.erster_lauf ? dShort(V.erster_lauf) : 'heute') + '.' : ch2 ? 'Noch keine Läufe von ICON-CH2 ausgewertet. Die Kontrolle beginnt mit dem ersten gespeicherten Lauf.' : 'Noch keine Daten.'}</td></tr>`; $('#verNote').textContent = ''; $('#verLeadBox').innerHTML = ''; return; }
   const latOf = id => { const m = SMN.find(x => x.abbr === id); return m ? m.lat : 0; };
   st.sort((a, b) => latOf(b[0]) - latOf(a[0]));
   const sum = (o, keys) => keys.reduce((acc, k) => acc.map((v, i) => v + ((o[k] || [])[i] || 0)), [0, 0, 0, 0]);
@@ -2534,7 +2605,7 @@ function renderVer() {
     const [h, fa, mi] = sum(v.stunden, ch2 ? (V.stufen || Object.keys(v.stunden)) : ['1-6', '7-12', '13-24']), b = verStats(v.beginn), e = verStats(v.ende);
     const ev = x => x.n || x.miss ? `${fmtAbw(x.mean)}<small> ${x.n} ${x.n === 1 ? 'Fall' : 'Fälle'}${x.miss ? `, ${x.miss} verpasst` : ''}</small>` : '–';
     const u = verUrteil(v), ut = u ? `<b>${u.pct} %</b><small> ${u.n} ${u.n === 1 ? 'Fall' : 'Fälle'}</small>` : '–';
-    return `<tr><td>${esc(v.name || id)}</td><td class="n">${ut}</td><td class="n">${pct(h, h + mi)}<small> ${h} von ${h + mi} h</small></td><td class="n">${pct(fa, h + fa)}</td><td class="n">${ev(b)}</td><td class="n">${ev(e)}</td></tr>`;
+    return `<tr><td>${esc(v.name || id)}</td><td class="n">${ut}</td><td class="n">${pct(h, h + mi)}<small> ${h} von ${h + mi} h</small></td><td class="n">${pct(fa, h + fa)}</td><td class="n">${ev(b)}</td><td class="n">${ev(e)}</td><td class="n">${verStaerke(v, ch2)}</td></tr>`;
   }).join('');
   const L = ch2 ? (V.stufen || ['1-24', '25-48', '49-72', '73-96', '97-120']) : ['1-6', '7-12', '13-24', '25-33'];
   const lab = (l, i) => ch2 ? `Tag ${i + 1}<br><small>${l.replace('-', '–')} h</small>` : `${l.replace('-', '–')} h`;
@@ -2544,6 +2615,14 @@ function renderVer() {
     (ch2 ? `<div class="scroll"><table><thead><tr><th>Station</th>${L.map((l, i) => `<th>Tag ${i + 1}</th>`).join('')}</tr></thead><tbody>` +
       st.map(([id, v]) => `<tr><td>${esc(v.name || id)}</td>${L.map((l, i) => { const u = verTag(v, String(i + 1)); return `<td>${u ? `<b>${u.pct} %</b> <small>${u.n} ${u.n === 1 ? 'Fall' : 'Fälle'}</small>` : '–'}</td>`; }).join('')}</tr>`).join('') +
       '</tbody></table></div><p class="note">Beurteilung je Vorlauftag: wie gut der Lauf, der so viele Tage vor dem Föhnbeginn gerechnet wurde, Beginn und Ende traf (gleiche Rechnung wie die Spalte «Beurteilung»).</p>' : '');
+  { // Stärke je Föhnfall: gemessen und laut Modell nebeneinander
+    const all = st.flatMap(([id, v]) => (v.staerke || []).map(x => ({ ...x, name: v.name || id }))).sort((a, b) => Date.parse(b.gemessen[0]) - Date.parse(a.gemessen[0])).slice(0, 30);
+    const fz = q => q ? `${q.fx ?? '–'}<small> / ${q.ff ?? '–'}</small><br><small>${STUFE_N[q.stufe] ?? ''}</small>` : '–';
+    const tg = x => x.tage ? Object.entries(x.tage).map(([d, q]) => `T${d}: ${q.fx}${q.stufe === x.m.stufe ? ' ✓' : ''}`).join(' · ') : '';
+    $('#verLeadBox').innerHTML += all.length ? `<h4 style="margin:14px 0 4px">Stärke je Föhnfall</h4><div class="scroll"><table><thead><tr><th>Station</th><th>Föhnphase</th><th>Gemessen<br><small>Böe / Mittel km/h</small></th><th>Modell<br><small>Böe / Mittel km/h</small></th><th>Abweichung Böe</th>${ch2 ? '<th>Je Vorlauftag<br><small>Böe, ✓ = Stufe richtig</small></th>' : ''}</tr></thead><tbody>` +
+      all.map(x => `<tr><td>${esc(x.name)}</td><td>${new Date(Date.parse(x.gemessen[0]) - TEN).toLocaleDateString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'short' })}<br><small>${hm(Date.parse(x.gemessen[0]) - TEN)}–${hm(Date.parse(x.gemessen[1]))}</small></td><td class="n">${fz(x.m)}</td><td class="n">${fz(x.p)}${x.p ? `<br><small>Lauf ${hm(Date.parse(x.lauf))}, ${x.vorlauf_h} h vorher</small>` : ''}</td><td class="n">${x.p ? sgn(x.p.fx - x.m.fx) + ' km/h' : '–'}</td>${ch2 ? `<td><small>${tg(x)}</small></td>` : ''}</tr>`).join('') +
+      '</tbody></table></div><p class="note">Gemessen: höchste Böe und mittlerer Mittelwind in der Föhnphase (10-Minuten-Werte). Modell: Böe und Mittelwind auf 10 m an der Gitterzelle der Station, ohne Korrektur, aus dem letzten Lauf mindestens 3 Stunden vor dem Föhnbeginn.</p>' : '';
+  }
   $('#verNote').textContent = `${ch2 ? 'ICON-CH2 – a' : 'A'}usgewertet: ${V.laeufe} Modellläufe seit ${V.erster_lauf ? dShort(V.erster_lauf) : '–'}. Gemessener Föhn: mindestens 30 Minuten Föhn (Index 2) in einer Stunde; Modell: Föhn bis zum Boden. Mit wenigen Fällen sind die Werte noch zufällig; ab 3 Fällen zeigt der Ausblick je Station einen Erfahrungswert.`;
 }
 function verFall(c) {                                  // Modellabweichung zum Beginn eines Föhnfalls (Balzers Oksaboda, sonst Vaduz)
@@ -2638,11 +2717,14 @@ function renderVerlauf() {
   $('#vlVar').hidden = VLV.mode === 'multi';
   const W = svg.clientWidth || 600, narrow = W < 560, pl = VLV.mode === 'over' ? 40 : narrow ? 92 : 150, pr = 10, pt = 6, ax = 22;
   if (!S.length) { svg.setAttribute('viewBox', `0 0 ${W} 80`); svg.style.height = '80px'; svg.innerHTML = `<text x="${W / 2}" y="44" text-anchor="middle" font-size="14" fill="var(--mut)">${all.length ? 'Keine Station ausgewählt' : 'Noch keine Daten'}</text>`; $('#vlLeg').innerHTML = ''; return; }
-  const X = t => pl + (t - t0) / (t1 - t0) * (W - pl - pr), cw = (W - pl - pr) / n;
+  // Ansicht «Untereinander»: rechts von «jetzt» 24 Stunden Vorhersage (Mittelwind und Böe auf 10 m laut Modell, gestrichelt)
+  const fcH = VLV.mode === 'multi' && (ENS || ENS2) ? 24 : 0, t2 = t1 + fcH * 36e5;
+  const fcPts = x => { const M = fcH ? modelWind(x.id) : null; return M ? [...M.entries()].filter(([t]) => t > t1 - 36e5 && t <= t2).sort((a, b) => a[0] - b[0]) : []; };
+  const X = t => pl + (t - t0) / (t2 - t0) * (W - pl - pr), cw = (W - pl - pr) / n;
   const nm = x => narrow && x.name.length > 13 ? x.name.slice(0, 12) + '…' : x.name;
   // Zeitachse: alle 3 bzw. 6 Stunden, Mitternacht mit Wochentag
   const tick = (H) => { let o = ''; const step = (VLV.h > 24 || narrow ? 6 : 3) * 36e5;
-    for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) { const lbl = hm(t) === "00:00" ? new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) : hm(t);
+    for (let t = Math.ceil(t0 / step) * step; t <= t2; t += step) { const lbl = hm(t) === "00:00" ? new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) : hm(t);
       o += `<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${H - ax}" stroke="var(--line)"/><text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${lbl}</text>`; }
     return o; };
   let o = '', H, hitRows = [];
@@ -2658,11 +2740,15 @@ function renderVerlauf() {
     o = tick(H) + o;
   } else if (VLV.mode === 'multi') {
     const rh = narrow ? 50 : 58; H = pt + S.length * rh + ax + 4;
-    const top = Math.max(40, Math.ceil(Math.max(...S.flatMap(x => [...x.d.values()].map(e => e.fx ?? e.ff ?? 0))) / 20) * 20);
+    const top = Math.max(40, Math.ceil(Math.max(...S.flatMap(x => [...[...x.d.values()].map(e => e.fx ?? e.ff ?? 0), ...fcPts(x).map(([, v]) => v.fx ?? v.ff ?? 0)])) / 20) * 20);
+    if (fcH) o += `<rect x="${X(t1)}" y="${pt}" width="${X(t2) - X(t1)}" height="${S.length * rh}" fill="#e8eef4"/><line x1="${X(t1)}" x2="${X(t1)}" y1="${pt}" y2="${pt + S.length * rh}" stroke="var(--ink)" stroke-opacity=".5"/>`;
     S.forEach((x, j) => {
       const y0 = pt + j * rh, yb = y0 + rh - 4, Y = v => yb - Math.min(v, top) / top * (rh - 10); hitRows.push({ x, y: y0, h: rh, Y });
-      o += `<rect x="${pl}" y="${y0 + 2}" width="${W - pl - pr}" height="${rh - 6}" fill="var(--card)"/>`;
+      o += `<rect x="${pl}" y="${y0 + 2}" width="${X(t1) - pl}" height="${rh - 6}" fill="var(--card)"/>`;
       o += vlRuns(x, e => e.c >= 1 ? VL_CATC[e.c] : null, X, y0 + 2, rh - 6, .35);
+      { const F = fcPts(x); if (F.length > 1) {                // Vorhersage gestrichelt
+        const pf = k => F.filter(([, v]) => v[k] != null).map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v[k]).toFixed(1)}`).join('');
+        o += `<path d="${pf('ff')}" fill="none" stroke="#2a7fbf" stroke-width="1.6" stroke-dasharray="4 3"/><path d="${pf('fx')}" fill="none" stroke="#7a1030" stroke-width="1.3" stroke-dasharray="4 3"/>`; } }
       const pts = [...x.d.entries()].sort((a, b) => a[0] - b[0]);
       const path = (k) => { let p = '', last = null; for (const [t, e] of pts) { if (e[k] == null) { last = null; continue; } p += `${last != null && t - last <= TEN ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(e[k]).toFixed(1)}`; last = t; } return p; };
       let area = '', seg = [];
@@ -2672,7 +2758,8 @@ function renderVerlauf() {
       o += `<line x1="${pl}" x2="${W - pr}" y1="${yb}" y2="${yb}" stroke="var(--line)"/>`;
       o += `<text x="${pl - 6}" y="${y0 + 16}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)" font-weight="600">${esc(nm(x))}</text>`;
       o += `<text x="${pl - 6}" y="${y0 + 30}" text-anchor="end" font-size="10" fill="var(--mut)">${x.net}</text>`;
-      if (j === 0) o += `<text x="${W - pr - 2}" y="${y0 + 12}" text-anchor="end" font-size="10" fill="var(--mut)">bis ${top} km/h</text>`;
+      if (j === 0) o += `<text x="${(fcH ? X(t1) : W - pr) - 4}" y="${y0 + 12}" text-anchor="end" font-size="10" fill="var(--mut)">bis ${top} km/h</text>`;
+      if (j === 0 && fcH) o += `<text x="${X(t1) + 4}" y="${y0 + 12}" font-size="10" fill="var(--mut)">Vorhersage →</text>`;
     });
     o = tick(H) + o;
   } else {
@@ -2694,7 +2781,7 @@ function renderVerlauf() {
   // Legende
   const leg = $('#vlLeg');
   if (VLV.mode === 'over') leg.innerHTML = `<button type="button" data-all="1">alle</button><button type="button" data-all="0">keine</button>` + S.map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${!VLV.off.has(x.id)}"><i style="background:${x.col}"></i>${esc(x.name)}</button>`).join('');
-  else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:#7a1030;height:3px"></i>Böe</span>` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
+  else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:#7a1030;height:3px"></i>Böe</span>${fcH ? '<span><i style="background:repeating-linear-gradient(90deg,#7a1030 0 4px,transparent 4px 7px);height:3px"></i>Vorhersage 24 h (Modell, 10 m, ohne Korrektur)</span>' : ''}` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
   else if (VLV.v === 'cat') leg.innerHTML = VL_CATC.map((c, i) => `<span><i style="background:${c}"></i>${VL_CATN[i]}</span>`).join('') + `<span><i style="background:${VL_NOCAT}"></i>Messwerte ohne Föhneinstufung</span><span><i style="background:var(--card);border:1px solid var(--line)"></i>keine Daten</span>`;
   else { const sc = VL_SCALE[VLV.v]; leg.innerHTML = sc.map(([g, c], i) => `<span><i style="background:${c}"></i>${i === sc.length - 1 ? `ab ${g}` : `${g}–${sc[i + 1][0]}`} km/h</span>`).join(''); }
   leg.querySelectorAll('button[data-all]').forEach(b => b.addEventListener('click', () => { VLV.off = b.dataset.all === '1' ? new Set() : new Set(S.map(x => x.id)); safe('Föhnverlauf', renderVerlauf); }));
@@ -2706,7 +2793,16 @@ function renderVerlauf() {
   const move = ev => {
     const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width, sy = (ev.clientY - r.top) * H / r.height;
     if (sx < pl || sx > W - pr || sy > H - ax) { tip.hidden = true; cur.setAttribute('opacity', 0); return; }
-    const t = Math.min(t1, Math.ceil((t0 + (sx - pl) / (W - pl - pr) * (t1 - t0)) / TEN) * TEN);
+    const tr = t0 + (sx - pl) / (W - pl - pr) * (t2 - t0);
+    if (fcH && tr > t1 && hitRows) {                        // Vorhersage: Stundenwert des Modells
+      const row = hitRows.find(h => sy >= h.y && sy < h.y + h.h); if (!row) { tip.hidden = true; return; }
+      const th = Math.ceil(tr / 36e5) * 36e5, M = modelWind(row.x.id), v = M && M.get(th);
+      cur.setAttribute('x1', X(th - 18e5)); cur.setAttribute('x2', X(th - 18e5)); cur.setAttribute('opacity', .35);
+      tip.innerHTML = `<b>${esc(row.x.name)}</b> <small>Vorhersage ${v ? (v.src === 2 ? 'ICON-CH2' : 'ICON-CH1') : ''}</small><br><small>${new Date(th - 36e5).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })}–${hm(th)}</small><br>${v ? `Mittel ${r0(v.ff)} · Böe <b>${r0(v.fx)}</b> km/h` : 'keine Modelldaten'}`;
+      tip.hidden = false; const b = box.getBoundingClientRect(), lx = ev.clientX - b.left, ly = ev.clientY - b.top;
+      tip.style.left = Math.max(4, Math.min(lx + 14, box.clientWidth - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(0, ly - tip.offsetHeight - 10) + 'px'; return;
+    }
+    const t = Math.min(t1, Math.ceil(tr / TEN) * TEN);
     cur.setAttribute('x1', X(t - TEN / 2)); cur.setAttribute('x2', X(t - TEN / 2)); cur.setAttribute('opacity', .35);
     const when = `${new Date(t - TEN).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })}–${hm(t)}`;
     let html;

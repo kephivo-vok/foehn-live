@@ -125,3 +125,9 @@ Statistik zählt ab dem Start bzw. dem Beginn des gewählten Zeitraums bis jetzt
 - Die Seite schliesst ICON-CH2 nahtlos an ICON-CH1 an: bis zur letzten Stunde von ICON-CH1 gilt ICON-CH1, danach ICON-CH2, mit denselben Regeln (Föhn nur mit Südüberdruck und Südwind auf der Alpensüdseite). Die Grenze ist im Farbband, im Föhntyp-Balken (Strich) und in der Druckkurve (gepunktet) markiert; Ausblicke nennen beide Läufe, ein Föhnbeginn aus der Mittelfrist ist mit «ICON-CH2» gekennzeichnet.
 - Ensemble ICON-CH2: Föhnwahrscheinlichkeit je Tag (Anteil der Läufe mit mindestens einer Föhnstunde an diesem Tag), oben im Ausblick und je Station als Höchstwert der nächsten Tage.
 - Modellkontrolle getrennt: `faelle/prognosen-ch2` und `verifikation-ch2.json` (`verifikation.py --modell ch2`), mit Vorlaufzeit in Tagen und Beurteilung je Vorlauftag. Auf der Seite mit dem Umschalter «ICON-CH1 / ICON-CH2».
+
+## Stärke des Föhns in der Vorhersage (Böen und Mittelwind)
+
+- `icon_ensemble.py` holt zusätzlich die Böe (VMAX_10M, höchste Böe der Stunde) und berechnet den Mittelwind auf 10 m an der Gitterzelle jeder Station, für den Kontrolllauf und alle Ensemble-Läufe (ICON-CH1 und ICON-CH2). Reine Modellwerte, ohne Korrektur.
+- Seite: Kurzfrist (ICON-CH1) mit «Böen bis … km/h (Mittelwind …)» im Ausblick und in den Stationszeilen; Föhnbeginn in der Mittelfrist (ICON-CH2) mit einer Spanne aus dem Ensemble («Böen um 70–90 km/h, Föhnsturm 20 %»), auch je Tag. Ansicht «Untereinander» im Föhnverlauf: 24 Stunden Vorhersage gestrichelt rechts von «jetzt».
+- Archiv: Feld `wind` je Lauf in `faelle/prognosen` bzw. `faelle/prognosen-ch2`. `verifikation.py` vergleicht je abgeschlossener Föhnphase Spitzenböe, mittleren Mittelwind und Föhnstufe mit der Messung (Feld `staerke`); die Seite zeigt die mittlere Abweichung und eine Liste je Föhnfall.
