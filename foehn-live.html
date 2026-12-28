@@ -11,6 +11,7 @@
 <style>
 :root{color-scheme:light dark;--sky:#2a7fbf;--sky2:light-dark(#e6f1fa,#14304a);--bg:light-dark(#ffffff,#0c1a28);--card:light-dark(#f5f9fc,#112437);--ink:light-dark(#0f1d2b,#e8f0f7);--mut:light-dark(#5a6b7c,#93a7ba);--line:light-dark(#dbe5ee,#23394f);--hot:#e8553a;--i0:#2e9e5b;--i1:#f2c14e;--i2:#d9372b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--fcBg:light-dark(#e8eef4,#16293d);--fcFf:light-dark(#2a7fbf,#6cb4ea);--fcFx:light-dark(#7a1030,#f0849c)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Semi Condensed",Inter,sans-serif;line-height:1.05;margin:0}
@@ -1122,8 +1123,8 @@ function renderHero() {
     $('#lvlFc').innerHTML = `Balzers: ${esc(x.t.replace('lt. Modell', 'laut Modell'))}${gm ? ` · ${esc(gm.replace('Modell: ', 'laut Modell '))}` : ''}<small>gemessen an Balzers Oksaboda${fc ? ' · ' + esc(fc.s) : ''}</small>`;
   } else {
     $('#lvlFc').className = fc && fc.on ? 'on' : '';
-    const ep = ensProb('balzers-oksaboda', NOW(), NOW() + 24 * 36e5), es = ensStart('balzers-oksaboda');
-    const ensTxt = ep ? ` · Ensemble: Föhn in den nächsten 24 h bei ${ep.f} von ${ep.n} Modellläufen (${ep.p} %)${es && es > NOW() ? `, mehrheitlich ab ${whenShort(es)}` : ''}` : '';
+    const ee = ensEnd(), ep = ee ? ensProb('balzers-oksaboda', NOW(), ee) : null, es = ensStart('balzers-oksaboda');
+    const ensTxt = ep ? ` · Ensemble ICON-CH1 bis ${whenShort(ee)}: Föhn bei ${ep.f} von ${ep.n} Läufen (${ep.p} %)${es && es > NOW() ? `, mehrheitlich ab ${whenShort(es)}` : ''}` : '';
     const e2 = ens2Txt('balzers-oksaboda'), ens2 = e2 ? ` · Ensemble ICON-CH2 (${ENS2.mitglieder} Läufe), Föhn je Tag: ${e2}` : '';
     const g = fc && fc.on && !fc.now ? fcStrength('balzers-oksaboda', fc.start, fc.end ?? fc.last) : fc && fc.now ? fcStrength('balzers-oksaboda', NOW() - 36e5, fc.end ?? fc.last) : null;
     const gt = g ? ` – ${g.t}${g.st ? `, ${g.st}` : ''}` : '';
@@ -2519,6 +2520,8 @@ function ensProb(sid, von, bis) {
   for (const m of ENS.stationen[sid].m) { const c = ks.filter(k => m[k] !== '-'); if (!c.length) continue; n++; if (c.some(k => ensOn(m, k))) f++; }
   return n >= 5 ? { p: Math.round(100 * f / n), f, n } : null;
 }
+// Ende des ICON-CH1-Ensembles (ms) – der Zeitraum, für den es überhaupt etwas aussagt
+const ensEnd = () => ENS && ENS.times && ENS.times.length ? Date.parse(ENS.times[ENS.times.length - 1]) : null;
 // erste Stunde, ab der mindestens die Hälfte der Mitglieder Föhn hat
 function ensStart(sid) {
   if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
@@ -2605,8 +2608,8 @@ function withEns(x, sid, o) {
       const g = fcStrength(sid, NOW() - 36e5, o.T[k]); if (g && on(o.k0)) p.push(`Modell: ${g.k}`); }
     return p.length > (x.p || [x.t]).length ? { ...x, p } : x;
   }
-  const e = ensProb(sid, NOW(), NOW() + 24 * 36e5), a = ens2Days(sid);
-  if (e) p.push(`Ensemble ${e.p} %`);
+  const ee = ensEnd(), e = ee ? ensProb(sid, NOW(), ee) : null, a = ens2Days(sid);
+  if (e) p.push(`Ensemble bis ${whenShort(ee)} ${e.p} %`);
   if (a.length) { const mx = a.reduce((m, y) => y.p > m.p ? y : m); p.push(mx.p >= 10 ? `5 Tage: bis ${mx.p} % (${mx.wd})` : '5 Tage: unter 10 %'); }
   return p.length > 1 ? { ...x, p } : x;
 }
@@ -2791,7 +2794,7 @@ function renderVerlauf() {
   } else if (VLV.mode === 'multi') {
     const rh = narrow ? 50 : 58; H = pt + S.length * rh + ax + 4;
     const top = Math.max(40, Math.ceil(Math.max(...S.flatMap(x => [...[...x.d.values()].map(e => e.fx ?? e.ff ?? 0), ...fcPts(x).map(([, v]) => v.fx ?? v.ff ?? 0)])) / 20) * 20);
-    if (fcH) o += `<rect x="${X(t1)}" y="${pt}" width="${X(t2) - X(t1)}" height="${S.length * rh}" fill="#e8eef4"/><line x1="${X(t1)}" x2="${X(t1)}" y1="${pt}" y2="${pt + S.length * rh}" stroke="var(--ink)" stroke-opacity=".5"/>`;
+    if (fcH) o += `<rect x="${X(t1)}" y="${pt}" width="${X(t2) - X(t1)}" height="${S.length * rh}" fill="var(--fcBg)"/><line x1="${X(t1)}" x2="${X(t1)}" y1="${pt}" y2="${pt + S.length * rh}" stroke="var(--ink)" stroke-opacity=".5"/>`;
     // Übergang zur Mittelfrist ICON-CH2 (erste Stunde aus ICON-CH2 im Vorhersagefenster)
     let tC2 = null; if (fcH) for (const x of S) { const F = fcPts(x).find(([t, v]) => v.src === 2 && t > t1); if (F) { tC2 = F[0] - 36e5; break; } }
     if (tC2 && X(tC2) > X(t1) + 40) o += `<line x1="${X(tC2)}" x2="${X(tC2)}" y1="${pt}" y2="${pt + S.length * rh}" stroke="var(--mut)" stroke-dasharray="2 3"/>`; else tC2 = null;
@@ -2801,13 +2804,13 @@ function renderVerlauf() {
       o += vlRuns(x, e => e.c >= 1 ? VL_CATC[e.c] : null, X, y0 + 2, rh - 6, .35);
       { const F = fcPts(x); if (F.length > 1) {                // Vorhersage gestrichelt
         const pf = k => F.filter(([, v]) => v[k] != null).map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v[k]).toFixed(1)}`).join('');
-        o += `<path d="${pf('ff')}" fill="none" stroke="#2a7fbf" stroke-width="1.6" stroke-dasharray="4 3"/><path d="${pf('fx')}" fill="none" stroke="#7a1030" stroke-width="1.3" stroke-dasharray="4 3"/>`; } }
+        o += `<path d="${pf('ff')}" fill="none" stroke="var(--fcFf)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="${pf('fx')}" fill="none" stroke="var(--fcFx)" stroke-width="1.3" stroke-dasharray="4 3"/>`; } }
       const pts = [...x.d.entries()].sort((a, b) => a[0] - b[0]);
       const path = (k) => { let p = '', last = null; for (const [t, e] of pts) { if (e[k] == null) { last = null; continue; } p += `${last != null && t - last <= TEN ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(e[k]).toFixed(1)}`; last = t; } return p; };
       let area = '', seg = [];
       const flush = () => { if (seg.length > 1) area += `M${X(seg[0][0]).toFixed(1)} ${yb}` + seg.map(([t, v]) => `L${X(t).toFixed(1)} ${Y(v).toFixed(1)}`).join('') + `L${X(seg[seg.length - 1][0]).toFixed(1)} ${yb}Z`; seg = []; };
       let lt = null; for (const [t, e] of pts) { if (e.ff == null || (lt != null && t - lt > TEN)) flush(); if (e.ff != null) seg.push([t, e.ff]); lt = t; } flush();
-      o += `<path d="${area}" fill="#2a7fbf" opacity=".55"/><path d="${path('fx')}" fill="none" stroke="#7a1030" stroke-width="1.3"/>`;
+      o += `<path d="${area}" fill="#2a7fbf" opacity=".55"/><path d="${path('fx')}" fill="none" stroke="var(--fcFx)" stroke-width="1.3"/>`;
       o += `<line x1="${pl}" x2="${W - pr}" y1="${yb}" y2="${yb}" stroke="var(--line)"/>`;
       o += `<text x="${pl - 6}" y="${y0 + 16}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)" font-weight="600">${esc(nm(x))}</text>`;
       o += `<text x="${pl - 6}" y="${y0 + 30}" text-anchor="end" font-size="10" fill="var(--mut)">${x.net}</text>`;
@@ -2835,7 +2838,7 @@ function renderVerlauf() {
   // Legende
   const leg = $('#vlLeg');
   if (VLV.mode === 'over') leg.innerHTML = `<button type="button" data-all="1">alle</button><button type="button" data-all="0">keine</button>` + S.map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${!VLV.off.has(x.id)}"><i style="background:${x.col}"></i>${esc(x.name)}</button>`).join('');
-  else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:#7a1030;height:3px"></i>Böe</span>${fcH ? `<span><i style="background:repeating-linear-gradient(90deg,#7a1030 0 4px,transparent 4px 7px);height:3px"></i>Vorhersage ${fcH} h (Modell, 10 m, ohne Korrektur)</span>` : ''}` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
+  else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:var(--fcFx);height:3px"></i>Böe</span>${fcH ? `<span><i style="background:repeating-linear-gradient(90deg,var(--fcFx) 0 4px,transparent 4px 7px);height:3px"></i>Vorhersage ${fcH} h (Modell, 10 m, ohne Korrektur)</span>` : ''}` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
   else if (VLV.v === 'cat') leg.innerHTML = VL_CATC.map((c, i) => `<span><i style="background:${c}"></i>${VL_CATN[i]}</span>`).join('') + `<span><i style="background:${VL_NOCAT}"></i>Messwerte ohne Föhneinstufung</span><span><i style="background:var(--card);border:1px solid var(--line)"></i>keine Daten</span>`;
   else { const sc = VL_SCALE[VLV.v]; leg.innerHTML = sc.map(([g, c], i) => `<span><i style="background:${c}"></i>${i === sc.length - 1 ? `ab ${g}` : `${g}–${sc[i + 1][0]}`} km/h</span>`).join(''); }
   leg.querySelectorAll('button[data-all]').forEach(b => b.addEventListener('click', () => { VLV.off = b.dataset.all === '1' ? new Set() : new Set(S.map(x => x.id)); safe('Föhnverlauf', renderVerlauf); }));
