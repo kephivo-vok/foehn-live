@@ -4,8 +4,8 @@ foehn_update.py – holt alle 10 Minuten die Messdaten für die Föhn-Seite (foe
 
   1. Wetterring-Stationen: aktuelle Werte über die öffentliche Template-Schnittstelle der Meteobridge
      (admin.meteobridge.com/<Kennung>/public/template.cgi). Gespeichert als 10-Minuten-Reihe der letzten
-     36 Stunden in  <out>/wetterring-data/<station>.csv  (Format wie die MeteoSchweiz-Opendaten).
-     Fehlen in den letzten 24 Stunden Werte (neue Station, Ausfall), werden sie aus den Minutenwerten der
+     50 Stunden in  <out>/wetterring-data/<station>.csv  (Format wie die MeteoSchweiz-Opendaten).
+     Fehlen in den letzten 48 Stunden Werte (neue Station, Ausfall), werden sie aus den Minutenwerten der
      Meteobridge-Grafikseite (chart.cgi) zu 10-Minuten-Werten zusammengefasst und nachgetragen.
   2. MeteoSchweiz: die «now»-Dateien der benötigten SMN-Stationen, unverändert kopiert nach
      <out>/smn-data/<abk>/ogd-smn_<abk>_t_now.csv. Die Seite liest diese Kopien vom eigenen Server
@@ -66,7 +66,7 @@ SMN_STATIONS = ['gut', 'arh', 'stg', 'obr', 'sae', 'vad', 'rag', 'chu', 'gue',
 MB_URL = 'https://admin.meteobridge.com/{token}/public/template.cgi?template={tpl}'
 # Grafikseite der Meteobridge: enthält die Minutenwerte der letzten Tage (zum rückwirkenden Auffüllen)
 CHART_URL = 'https://admin.meteobridge.com/{token}/public/chart.cgi?chart=allinone-iso.chart&res=min&start={start}&stop=D0&lang=de'
-BACKFILL_H = 26          # so weit zurück auffüllen (Stunden)
+BACKFILL_H = 49          # so weit zurück auffüllen (Stunden)
 BACKFILL_EVERY = 3600    # höchstens so oft je Station versuchen (Sekunden)
 SMN_URL = 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/{a}/ogd-smn_{a}_t_now.csv'
 # Zeit; Temperatur, Feuchte (Mittel 10 min); Stationsdruck; reduzierter Druck; Mittelwind, Böe (max. 10 min), Richtung (Mittel 10 min) in m/s bzw. °;
@@ -75,7 +75,7 @@ TEMPLATE = ('[epoch];[th0temp-avg10.1:--];[th0hum-avg10.0:--];[thb0press-act.1:-
             '[wind0avgwind-avg10.1:--];[wind0wind-max10.1:--];[wind0dir-avg10.0:--];[rain0total-sum10.1:--];[rain0total-daysum.1:--]')
 FIELDS = ['epoch', 'T', 'U', 'P', 'QFF', 'FF', 'FX', 'DD', 'R10', 'RD']
 HEAD = 'station_abbr;reference_timestamp;tre200s0;ure200s0;prestas0;fkl010z1;fkl010z0;dkl010z0;wcc006s0;rre150z0;rain_daysum;pp0qffs0'
-KEEP = 36 * 3600
+KEEP = 50 * 3600          # 48 Stunden für den Föhnverlauf der Seite, plus Reserve
 UA = 'wetterring.li foehn-monitor'
 
 
@@ -120,7 +120,7 @@ def num(v, lo, hi):
 
 
 def store(out, sid, slot, v):
-    """Eine 10-Minuten-Zeile in wetterring-data/<sid>.csv schreiben; alte Zeilen über 36 h werden entfernt."""
+    """Eine 10-Minuten-Zeile in wetterring-data/<sid>.csv schreiben; alte Zeilen über 50 h werden entfernt."""
     d = os.path.join(out, 'wetterring-data')
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, sid + '.csv')
@@ -240,13 +240,13 @@ def chart_to_slots(points, now, live_T):
 
 
 def backfill(out, sid, token, url):
-    """Fehlende 10-Minuten-Werte der letzten 24 Stunden aus der Grafikseite nachtragen."""
+    """Fehlende 10-Minuten-Werte der letzten 48 Stunden aus der Grafikseite nachtragen."""
     d = os.path.join(out, 'wetterring-data')
     path = os.path.join(d, sid + '.csv')
     now = int(time.time())
-    have = read_rows(path, now - 24 * 3600)
+    have = read_rows(path, now - (BACKFILL_H - 1) * 3600)
     filled = sum(1 for line in have.values() if len(line.split(';')) > 6 and line.split(';')[6] != '')
-    if filled >= 140:
+    if filled >= (BACKFILL_H - 1) * 6 - 6:
         return None
     mark = os.path.join(d, '.auffuellen-' + sid)
     try:

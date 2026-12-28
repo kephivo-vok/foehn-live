@@ -14,7 +14,7 @@ Je UTC-Tag eine Datei  JJJJ-MM-TT.json:
 Arbeitsordner (--arbeit, im Cache des Workflows): die laufenden Tage.
 Ablage (--ablage, im Repository): abgeschlossene Tage, die nach dem Ausdünnen noch Werte enthalten.
 
-Ausdünnen: Ein Termin bleibt nur, wenn an irgendeiner Talstation mit Föhnindex (MeteoSchweiz oder Wetterring)
+Ausdünnen: Die letzten 48 Stunden bleiben immer vollständig (für den Föhnverlauf der Seite). Ältere Termine bleiben nur, wenn an irgendeiner Talstation mit Föhnindex (MeteoSchweiz oder Wetterring)
 im Zeitraum von 12 Stunden davor bis 12 Stunden danach Föhnmischluft oder Föhn gemessen wurde. Alles andere
 wird gelöscht, sobald diese 12 Stunden vorbei sind; Tage ohne Föhn verschwinden ganz.
 """
@@ -33,6 +33,8 @@ TEN = 600
 DAY = 86400
 RAND = 12 * 3600            # 12 Stunden vor und nach Föhn behalten
 SICHER = RAND + 3600        # erst ausdünnen, wenn auch verspätete MeteoSchweiz-Werte da sind
+BEHALTEN = 50 * 3600        # die letzten 48 Stunden (plus Reserve) immer vollständig behalten
+WB_STUNDEN = 48             # so weit zurück Windbird-Werte aus dem Archiv nachtragen
 EXTRA = ['SAE', 'PMA', 'VLS', 'ILZ', 'DIS', 'AND', 'SBE', 'GRO']   # Berg-, Kamm- und Südstationen ohne Föhnindex
 BOX = dict(s=46.80, n=47.68, w=9.12, e=9.88)   # wie CFG.box in foehn-live.html
 OWM = 'https://api.openwindmap.org/v1'
@@ -83,7 +85,7 @@ def i0(v):
 class Speicher:
     def __init__(self, arbeit, ablage, jetzt):
         self.arbeit, self.ablage, self.tage, self.neu = arbeit, ablage, {}, set()
-        self.grenze = jetzt - SICHER      # bis hier ist alles endgültig beurteilt
+        self.grenze = jetzt - max(SICHER, BEHALTEN)      # bis hier ist alles endgültig beurteilt und darf ausgedünnt werden
 
     def endgueltig(self, tag):
         """Tag abgeschlossen: auch 12 Stunden nach seinem letzten Termin ist alles gemessen"""
@@ -172,23 +174,24 @@ def windbirds(S, zustand, jetzt, owm=OWM):
         if not S.endgueltig(tag_von(s)):
             S.tag(tag_von(s))['wb'][sid] = [name, round(la, 4), round(lo, 4)]
         S.setzen(sid, s, [i0(m.get('wind_heading')), i0(m['wind_speed_avg']), i0(m.get('wind_speed_max')), -1])
-    # Archiv: höchstens alle 6 Stunden je Windbird, wenn in den letzten 24 Stunden Werte fehlen
+    # Archiv: höchstens alle 6 Stunden je Windbird, wenn in den letzten 48 Stunden Werte fehlen
     zuletzt = zustand.setdefault('wb_archiv', {})
     nachgetragen = 0
     for wid, sid, name, la, lo in liste:
         if jetzt - zuletzt.get(sid, 0) < 6 * 3600:
             continue
         vorhanden = 0
-        for k in range(144):
+        for k in range(WB_STUNDEN * 6):
             t = slot_von(jetzt) - k * TEN
             d = S.tag(tag_von(t)); a = d['s'].get(sid)
             if a and a[(t - d['t0']) // TEN]:
                 vorhanden += 1
         zuletzt[sid] = jetzt
-        if vorhanden >= 130:
+        if vorhanden >= WB_STUNDEN * 6 - 14:
             continue
         try:
-            h = holen('%s/archive/%d?start=last-day&stop=now' % (owm, wid))
+            ab = time.strftime('%Y-%m-%dT%H:%M', time.gmtime(jetzt - (WB_STUNDEN + 1) * 3600))   # UTC
+            h = holen('%s/archive/%d?start=%s&stop=now' % (owm, wid, ab), timeout=40)
         except Exception as e:
             print('Windbird %s: Archiv nicht erreichbar (%s)' % (name, e))
             continue
@@ -232,7 +235,7 @@ def ausduennen(S, jetzt):
             S.tag(tag_von(t0_von(tag) + dt))
     fz = foehnzeiten(S)
     import bisect
-    grenze = jetzt - SICHER
+    grenze = S.grenze
     geloescht = 0
     for d in S.tage.values():
         if not S.offen(d):
