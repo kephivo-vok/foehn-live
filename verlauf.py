@@ -175,7 +175,8 @@ def windbirds(S, zustand, jetzt, owm=OWM):
             S.tag(tag_von(s))['wb'][sid] = [name, round(la, 4), round(lo, 4)]
         S.setzen(sid, s, [i0(m.get('wind_heading')), i0(m['wind_speed_avg']), i0(m.get('wind_speed_max')), -1])
     # Archiv: höchstens alle 6 Stunden je Windbird, wenn in den letzten 48 Stunden Werte fehlen
-    zuletzt = zustand.setdefault('wb_archiv', {})
+    zuletzt = zustand.setdefault('wb_archiv48', {})   # eigener Schlüssel: seit dem 48-h-Fenster neu zählen
+    zustand.pop('wb_archiv', None)
     nachgetragen = 0
     for wid, sid, name, la, lo in liste:
         if jetzt - zuletzt.get(sid, 0) < 6 * 3600:
