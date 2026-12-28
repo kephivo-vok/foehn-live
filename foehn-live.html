@@ -250,7 +250,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <svg id="thSvg" role="img" aria-label="Gemessene potenzielle Temperatur nach Stationshöhe"></svg></div>
    <div id="thTxt" style="font-size:15px"></div>
   </div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
  </div>
 </section>
 
@@ -1123,8 +1123,8 @@ function renderHero() {
     $('#lvlFc').innerHTML = `Balzers: ${esc(x.t.replace('lt. Modell', 'laut Modell'))}${gm ? ` · ${esc(gm.replace('Modell: ', 'laut Modell '))}` : ''}<small>gemessen an Balzers Oksaboda${fc ? ' · ' + esc(fc.s) : ''}</small>`;
   } else {
     $('#lvlFc').className = fc && fc.on ? 'on' : '';
-    const ee = ensEnd(), ep = ee ? ensProb('balzers-oksaboda', NOW(), ee) : null, es = ensStart('balzers-oksaboda');
-    const ensTxt = ep ? ` · Ensemble ICON-CH1 bis ${whenShort(ee)}: Föhn bei ${ep.f} von ${ep.n} Läufen (${ep.p} %)${es && es > NOW() ? `, mehrheitlich ab ${whenShort(es)}` : ''}` : '';
+    const ept = ensPeriodTxt('balzers-oksaboda', false);
+    const ensTxt = ept ? ` · Ensemble ${ENS && ENS2 ? 'ICON-CH1 und ICON-CH2' : ENS ? 'ICON-CH1' : 'ICON-CH2'}: ${ept}` : '';
     const e2 = ens2Txt('balzers-oksaboda'), ens2 = e2 ? ` · Ensemble ICON-CH2 (${ENS2.mitglieder} Läufe), Föhn je Tag: ${e2}` : '';
     const g = fc && fc.on && !fc.now ? fcStrength('balzers-oksaboda', fc.start, fc.end ?? fc.last) : fc && fc.now ? fcStrength('balzers-oksaboda', NOW() - 36e5, fc.end ?? fc.last) : null;
     const gt = g ? ` – ${g.t}${g.st ? `, ${g.st}` : ''}` : '';
@@ -2511,25 +2511,6 @@ function ensOn(m, k, E = ENS) {
   const d = modelDrive().get(E.times[k]); if (!d) return true;
   return !(d.dp != null && !(d.dp > CFG.prof.drive.dpMin)) && d.south !== false;
 }
-// Anteil der Ensemble-Mitglieder mit Föhn irgendwann im Zeitfenster [von, bis] (ms); null ohne Daten
-function ensProb(sid, von, bis) {
-  if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
-  const T = ENS.times.map(t => Date.parse(t)); if (T[T.length - 1] < von) return null;
-  const ks = T.map((t, k) => t >= von && t <= bis ? k : -1).filter(k => k >= 0); if (!ks.length) return null;
-  let n = 0, f = 0;
-  for (const m of ENS.stationen[sid].m) { const c = ks.filter(k => m[k] !== '-'); if (!c.length) continue; n++; if (c.some(k => ensOn(m, k))) f++; }
-  return n >= 5 ? { p: Math.round(100 * f / n), f, n } : null;
-}
-// Ende des ICON-CH1-Ensembles (ms) – der Zeitraum, für den es überhaupt etwas aussagt
-const ensEnd = () => ENS && ENS.times && ENS.times.length ? Date.parse(ENS.times[ENS.times.length - 1]) : null;
-// erste Stunde, ab der mindestens die Hälfte der Mitglieder Föhn hat
-function ensStart(sid) {
-  if (!ENS || !ENS.stationen || !ENS.stationen[sid]) return null;
-  const now = NOW(), M = ENS.stationen[sid].m;
-  for (let k = 0; k < ENS.times.length; k++) { const t = Date.parse(ENS.times[k]); if (t < now - 36e5) continue;
-    const c = M.filter(m => m[k] !== '-'); if (c.length >= 5 && c.filter(m => ensOn(m, k)).length / c.length >= .5) return t; }
-  return null;
-}
 /* ICON-CH2-Ensemble (Kontrolllauf + 20 Läufe): Anteil der Läufe mit Föhn an einem Tag (mindestens eine Föhnstunde
    zwischen jetzt bzw. Mitternacht und Mitternacht), für heute und die folgenden Tage bis zum Ende des Laufs. */
 function ens2Days(sid) {
@@ -2546,6 +2527,49 @@ function ens2Days(sid) {
       out.push({ d, t: T[ks[0]], p: Math.round(100 * f / n), f, n, r: r && Math.round(100 * f / n) >= 10 ? r.r : null, ps: r ? r.ps : 0, wd: new Date(T[ks[0]]).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) }); }
   }
   return out;
+}
+/* Beide Ensembles zu einer Stundenreihe kombiniert: bis zum Ende von ICON-CH1 dessen Ensemble (11 Läufe),
+   danach ICON-CH2 (21 Läufe). Je Stunde der Anteil der Läufe mit Föhn (mit Südantrieb). */
+function ensHourly(sid) {
+  const out = []; let last = NOW() - 36e5;
+  for (const [E, src] of [[ENS, 1], [ENS2, 2]]) {
+    const S = E && E.stationen && E.stationen[sid]; if (!S) continue;
+    const T = E.times.map(t => Date.parse(t)), lim = last;
+    T.forEach((t, k) => { if (t <= lim) return;
+      const c = S.m.filter(m => m[k] && m[k] !== '-'); if (c.length < 5) return;
+      out.push({ t, p: c.filter(m => ensOn(m, k, E)).length / c.length, src }); last = Math.max(last, t); });
+  }
+  return out;
+}
+// Föhnzeiträume: zusammenhängende Stunden mit einem Anteil ab «thr»; Lücken bis 2 Stunden werden überbrückt
+function ensPeriods(sid, thr) {
+  const out = []; let cur = null;
+  for (const h of ensHourly(sid)) {
+    if (h.p < thr) continue;
+    if (cur && h.t - cur.b <= 3 * 36e5) { cur.b = h.t; cur.pmax = Math.max(cur.pmax, h.p); }
+    else out.push(cur = { a: h.t, b: h.t, pmax: h.p });
+  }
+  return out;
+}
+/* Zeitraum aus den kombinierten Ensembles: «mehrheitlich» = mindestens die Hälfte der Läufe hat Föhn,
+   «möglich» = mindestens ein Fünftel. kurz: für die Stationszeilen. */
+function ensPeriodTxt(sid, kurz) {
+  const H = ensHourly(sid); if (!H.length) return null;
+  const now = NOW(), pc = x => Math.round(100 * x);
+  const day = t => new Date(t).toLocaleDateString('en-CA', tz), hr = t => whenShort(t).split(' ').slice(-2).join(' ');
+  const span = q => { if (q.a <= now) return `bis ${whenShort(q.b)}`; if (q.a === q.b) return whenShort(q.a);
+    const e = day(q.a) === day(q.b) ? hr(q.b) : whenShort(q.b);
+    return `${whenShort(q.a).replace(/ Uhr$/, '')}${kurz ? '–' : ' bis '}${e}`; };
+  const maj = ensPeriods(sid, .5), pos = ensPeriods(sid, .2), pmax = Math.max(...H.map(h => h.p));
+  if (maj.length) {
+    const s = maj.slice(0, 2).map(q => `${span(q)} (${pc(q.pmax)} %)`).join(kurz ? ', ' : ' und ');
+    const fr = pos.length && pos[0].a < maj[0].a && pos[0].a > now ? pos[0].a : null;   // früherer Beginn möglich
+    return kurz ? `Ensemble: ${s}` : `Föhn mehrheitlich ${s}${fr ? `, möglich schon ab ${whenShort(fr)}` : ''}`;
+  }
+  if (pos.length) { const s = pos.slice(0, 2).map(q => `${span(q)} (${pc(q.pmax)} %)`).join(kurz ? ', ' : ' und ');
+    return kurz ? `Ensemble: möglich ${s}` : `Föhn möglich ${s}, aber nirgends bei der Mehrheit der Läufe`; }
+  const end = whenShort(H[H.length - 1].t);
+  return kurz ? `Ensemble: kein Föhn bis ${end}` : `kein Föhn bis ${end} (höchstens ${pc(pmax)} % der Läufe)`;
 }
 const ens2Txt = sid => { const a = ens2Days(sid); return a.length ? a.map(x => `${x.wd} ${x.p} %${x.r ? ` (Böen ${x.r[0]}–${x.r[1]} km/h${x.ps >= 10 ? `, Föhnsturm ${x.ps} %` : ''})` : ''}`).join(' · ') : ''; };
 
@@ -2608,9 +2632,8 @@ function withEns(x, sid, o) {
       const g = fcStrength(sid, NOW() - 36e5, o.T[k]); if (g && on(o.k0)) p.push(`Modell: ${g.k}`); }
     return p.length > (x.p || [x.t]).length ? { ...x, p } : x;
   }
-  const ee = ensEnd(), e = ee ? ensProb(sid, NOW(), ee) : null, a = ens2Days(sid);
-  if (e) p.push(`Ensemble bis ${whenShort(ee)} ${e.p} %`);
-  if (a.length) { const mx = a.reduce((m, y) => y.p > m.p ? y : m); p.push(mx.p >= 10 ? `5 Tage: bis ${mx.p} % (${mx.wd})` : '5 Tage: unter 10 %'); }
+  const et = ensPeriodTxt(sid, true);
+  if (et) p.push(et);
   return p.length > 1 ? { ...x, p } : x;
 }
 
