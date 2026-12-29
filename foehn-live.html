@@ -815,12 +815,12 @@ const inSector = (d, s) => d != null && (s[0] <= s[1] ? d >= s[0] && d <= s[1] :
 const angDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 function parseSMN(text) {
   const lines = text.trim().split(/\r?\n/), h = lines[0].split(';').map(s => s.trim()), ix = k => h.indexOf(k);
-  const col = { T: ix('tre200s0'), U: ix('ure200s0'), P: ix('prestas0'), FF: ix('fkl010z0'), FX: ix('fkl010z1'), DD: ix('dkl010z0'), FI: ix('wcc006s0'), R: ix('rre150z0'), Q: ix('pp0qffs0') };
+  const col = { T: ix('tre200s0'), U: ix('ure200s0'), P: ix('prestas0'), FF: ix('fkl010z0'), FX: ix('fkl010z1'), DD: ix('dkl010z0'), FI: ix('wcc006s0'), R: ix('rre150z0'), Q: ix('pp0qffs0'), E: ix('ersatz_web') };
   const num = (c, k) => { const v = col[k] < 0 ? '' : (c[col[k]] || '').trim(); return v === '' ? null : +v; };
   return lines.slice(1).map(l => {
     const c = l.split(';'), m = /(\d+)\.(\d+)\.(\d+) (\d+):(\d+)/.exec(c[1] || '');
     if (!m) return null;
-    return { t: Date.UTC(+m[3], m[2] - 1, +m[1], +m[4], +m[5]), T: num(c, 'T'), U: num(c, 'U'), P: num(c, 'P'), FF: num(c, 'FF'), FX: num(c, 'FX'), DD: num(c, 'DD'), FI: num(c, 'FI'), R: num(c, 'R'), Q: num(c, 'Q') };
+    return { t: Date.UTC(+m[3], m[2] - 1, +m[1], +m[4], +m[5]), T: num(c, 'T'), U: num(c, 'U'), P: num(c, 'P'), FF: num(c, 'FF'), FX: num(c, 'FX'), DD: num(c, 'DD'), FI: num(c, 'FI'), R: num(c, 'R'), Q: num(c, 'Q'), E: num(c, 'E') === 1 };
   }).filter(Boolean).sort((a, b) => a.t - b.t);
 }
 // Lücken bis 30 Minuten mit dem letzten vorhandenen Wert füllen
@@ -1170,11 +1170,16 @@ function smnWarn() {
   const ms = SMN.filter(m => !m.wr).map(m => smnNow(m.abbr));
   const last = Math.max(...ms.map(n => n.L ? n.L.t : -Infinity));
   let t = '';
-  if (isFinite(last) && !ms.some(n => n.fresh)) {           // nur wenn Daten da, aber alle veraltet (nicht während des Ladens)
-    const heute = new Date(NOW()).toLocaleDateString('en-CA', tz), tag = d => new Date(d).toLocaleDateString('en-CA', tz);
-    const seit = tag(last) === heute ? `${hm(last)} Uhr` : `${new Date(last).toLocaleDateString('de-CH', { ...tz, weekday: 'long' })}, ${hm(last)} Uhr`;
-    t = `MeteoSchweiz liefert seit ${seit} keine neuen Messwerte.`;
+  const heute = new Date(NOW()).toLocaleDateString('en-CA', tz), tag = d => new Date(d).toLocaleDateString('en-CA', tz);
+  const seitTxt = x => tag(x) === heute ? `${hm(x)} Uhr` : `${new Date(x).toLocaleDateString('de-CH', { ...tz, weekday: 'long' })}, ${hm(x)} Uhr`;
+  const fr = ms.filter(n => n.fresh);
+  if (isFinite(last) && !fr.length) {                        // nur wenn Daten da, aber alle veraltet (nicht während des Ladens)
+    t = `MeteoSchweiz liefert seit ${seitTxt(last)} keine neuen Messwerte.`;
     t += ' Ihre Stationen und die Druckdifferenz erscheinen deshalb ohne aktuelle Werte. Wetterring, Windbirds und Modelle laufen normal weiter; die Seite holt die fehlenden Werte von selbst nach.';
+  } else if (fr.length && fr.every(n => n.L.E)) {           // aktuelle Werte nur über den Ersatzweg (Website von MeteoSchweiz)
+    const offiz = Math.max(...SMN.filter(m => !m.wr).map(m => { const s = smn.get(m.abbr); const r = s && s.rows.filter(q => !q.E); return r && r.length ? r[r.length - 1].t : -Infinity; }));
+    t = `Die offene Datenschnittstelle von MeteoSchweiz liefert${isFinite(offiz) ? ` seit ${seitTxt(offiz)}` : ''} keine neuen Werte.`;
+    t += ' Die Werte der MeteoSchweiz-Stationen kommen deshalb vorübergehend von der Website von MeteoSchweiz, ohne offiziellen Föhnindex: Die Seite berechnet ihn so lange selbst. Sobald die Schnittstelle wieder liefert, ersetzt die Seite die Werte durch die geprüften.';
   }
   box.textContent = t; box.hidden = !t;
 }

@@ -437,6 +437,95 @@ def merge_smn(out, a, raw, base, now=None):
     return data, nachgetragen
 
 
+# Ersatzweg: Liefert die offene Schnittstelle (data.geo.admin.ch) länger als 40 Minuten keine neuen Werte, holt die
+# Seite die aktuellen Werte aus den Tabellen der Website von MeteoSchweiz (dieselben Messungen, aber nur der jeweils
+# neueste Wert und ohne offiziellen Föhnindex; den rechnet die Seite dann selbst). Keine offizielle Schnittstelle:
+# ändert MeteoSchweiz sie, fällt nur der Ersatzweg weg. Sobald die offene Schnittstelle wieder liefert, ersetzen
+# ihre geprüften Werte die Ersatzwerte (gleicher Zeitpunkt, «neueste Lieferung gilt»).
+WEB_URL = 'https://www.meteoschweiz.admin.ch/product/output/measured-values/stationsTable/{p}/stationsTable.{p}.de.json'
+WEB_PRODUKTE = {                     # Produkt -> (Spalte, Umrechnung, Spalte für die Windrichtung)
+    'messwerte-lufttemperatur-10min': ('tre200s0', 1, None),
+    'messwerte-luftfeuchtigkeit-10min': ('ure200s0', 1, None),
+    'messwerte-luftdruck-qfe-10min': ('prestas0', 1, None),
+    'messwerte-luftdruck-qff-10min': ('pp0qffs0', 1, None),
+    'messwerte-windgeschwindigkeit-kmh-10min': ('fkl010z0', 1 / 3.6, 'dkl010z0'),
+    'messwerte-wind-boeenspitze-kmh-10min': ('fkl010z1', 1 / 3.6, None),
+    'messwerte-niederschlag-10min': ('rre150z0', 1, None),
+}
+ERSATZ_AB = 40 * 60                  # so alt muss der letzte Wert der offenen Schnittstelle sein
+ERSATZ_SPALTE = 'ersatz_web'         # 1 = Wert stammt vom Ersatzweg (die Seite zeigt das an)
+
+
+def web_smn():
+    """Aktuelle Werte aller Stationen aus den Website-Tabellen: {abk: {Zeit: {Spalte: Wert}}}"""
+    werte, ok = {}, []
+
+    def eins(prod):
+        st, raw = fetch(WEB_URL.format(p=prod), timeout=20, tries=2)
+        if st != 200:
+            raise RuntimeError(f'HTTP {st}')
+        return prod, json.loads(raw.decode('utf-8', 'replace'))
+
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        for fu in cf.as_completed([ex.submit(eins, p) for p in WEB_PRODUKTE]):
+            try:
+                prod, j = fu.result()
+            except Exception as e:
+                print(f'Ersatzweg Website: Tabelle nicht lesbar ({e.__class__.__name__}: {str(e)[:80]})')
+                continue
+            spalte, faktor, dspalte = WEB_PRODUKTE[prod]
+            n = 0
+            for stn in j.get('stations', []):
+                cur = stn.get('current') or {}
+                a, t = str(stn.get('id', '')).lower(), cur.get('date')
+                if a not in SMN_STATIONS or not isinstance(t, (int, float)):
+                    continue
+                t = int(t // 1000) // 600 * 600
+                zeile = werte.setdefault(a, {}).setdefault(t, {})
+                try:
+                    zeile[spalte] = f'{float(cur.get("value")) * faktor:.2f}'.rstrip('0').rstrip('.')
+                    n += 1
+                except (TypeError, ValueError):
+                    pass
+                if dspalte and isinstance(cur.get('wind_direction'), (int, float)):
+                    zeile[dspalte] = str(int(cur['wind_direction']))
+            ok.append(f'{prod.replace("messwerte-", "").replace("-10min", "")} {n}')
+    return werte, ok
+
+
+def ersatz_einfuegen(out, a, web):
+    """Ersatzwerte in die fortlaufende Reihe der Station übernehmen, wo die offene Schnittstelle nichts hat."""
+    store = os.path.join(out, 'wetterring-data', 'smn', a + '.csv')
+    try:
+        with open(store, encoding='utf-8') as f:
+            head, rows = ogd_rows(f.read())
+    except OSError:
+        head, rows = [], {}
+    if not head:
+        head = ['station_abbr', 'reference_timestamp']
+    cols = list(head) + [c for c in ['tre200s0', 'ure200s0', 'prestas0', 'pp0qffs0', 'fkl010z0', 'fkl010z1',
+                                       'dkl010z0', 'rre150z0', ERSATZ_SPALTE] if c not in head]
+    neu = 0
+    for t, w in web.items():
+        if t in rows and rows[t].get(ERSATZ_SPALTE) != '1':
+            continue                                      # offizieller Wert vorhanden: der gilt
+        z = dict(rows.get(t, {}))
+        z.update(w)
+        z['station_abbr'] = a.upper()
+        z['reference_timestamp'] = time.strftime('%d.%m.%Y %H:%M', time.gmtime(t))
+        z[ERSATZ_SPALTE] = '1'
+        if rows.get(t) != z:
+            neu += t not in rows
+            rows[t] = z
+    now = int(time.time())
+    rows = {t: r for t, r in rows.items() if t >= now - SMN_KEEP}
+    text = ';'.join(cols) + '\n' + ''.join(';'.join(rows[t].get(h, '') for h in cols) + '\n' for t in sorted(rows))
+    data = text.encode('utf-8')
+    write_atomic(store, data)
+    write_atomic(os.path.join(out, 'smn-data', a, f'ogd-smn_{a}_t_now.csv'), data)
+    return neu
+
+
 def pull_smn_one(out, a, base):
     status, raw = fetch(base.format(a=a))
     if status != 200 or not raw.startswith(b'station_abbr'):
@@ -456,7 +545,7 @@ def pull_smn_one(out, a, base):
 
 
 def pull_smn(out, base):
-    ok = 0
+    ok, letzte = 0, {}
     with cf.ThreadPoolExecutor(max_workers=6) as ex:
         futs = {ex.submit(pull_smn_one, out, a, base): a for a in SMN_STATIONS}
         for fu in cf.as_completed(futs):
@@ -467,7 +556,25 @@ def pull_smn(out, base):
                 alt = f', letzter Wert {time.strftime("%H:%M", time.gmtime(letzt))} UTC, {(int(time.time()) - letzt) // 60} min alt' if letzt else ''
                 print(f'MeteoSchweiz {a.upper()}: ok ({n // 1024} KB{alt}' + (f', {nach} Werte aus t_recent nachgetragen' if nach else '') + ')')
             except Exception as e:
+                letzte[a] = None
                 print(f'MeteoSchweiz {a.upper()}: {e}')
+                continue
+            letzte[a] = letzt
+    # Ersatzweg, wenn die offene Schnittstelle bei allen Stationen hängt (oder nicht antwortet)
+    jetzt = int(time.time())
+    alt = [a for a in SMN_STATIONS if not letzte.get(a) or jetzt - letzte[a] > ERSATZ_AB]
+    if len(alt) == len(SMN_STATIONS):
+        try:
+            web, info = web_smn()
+            n, stn = 0, 0
+            for a in SMN_STATIONS:
+                if web.get(a):
+                    n += ersatz_einfuegen(out, a, web[a]); stn += 1
+            t_web = max((t for w in web.values() for t in w), default=None)
+            print(f'MeteoSchweiz: offene Schnittstelle ohne neue Werte – Ersatzweg Website: {stn} Stationen, {n} neue Werte'
+                  + (f', Stand {time.strftime("%H:%M", time.gmtime(t_web))} UTC' if t_web else '') + f' ({", ".join(sorted(info))})')
+        except Exception as e:
+            print(f'MeteoSchweiz: Ersatzweg Website nicht möglich ({e.__class__.__name__}: {str(e)[:120]})')
     return ok, len(SMN_STATIONS)
 
 
