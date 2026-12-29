@@ -129,7 +129,7 @@ Statistik zählt ab dem Start bzw. dem Beginn des gewählten Zeitraums bis jetzt
 ## Stärke des Föhns in der Vorhersage (Böen und Mittelwind)
 
 - `icon_ensemble.py` holt zusätzlich die Böe (VMAX_10M, höchste Böe der Stunde) und berechnet den Mittelwind auf 10 m an der Gitterzelle jeder Station, für den Kontrolllauf und alle Ensemble-Läufe (ICON-CH1 und ICON-CH2). Reine Modellwerte, ohne Korrektur.
-- Seite: Kurzfrist (ICON-CH1) mit «Böen bis … km/h (Mittelwind …)» im Ausblick und in den Stationszeilen; Föhnbeginn in der Mittelfrist (ICON-CH2) mit einer Spanne aus dem Ensemble («Böen um 70–90 km/h, Föhnsturm 20 %»), auch je Tag. Ansicht «Untereinander» im Föhnverlauf: 24 Stunden Vorhersage gestrichelt rechts von «jetzt».
+- Seite: Kurzfrist (ICON-CH1) mit «Böen bis … km/h (Mittelwind …)» im Ausblick und in den Stationszeilen; Föhnbeginn in der Mittelfrist (ICON-CH2) mit einer Spanne aus dem Ensemble («Böen um 70–90 km/h»), auch je Tag. Wahrscheinlichkeiten beziehen sich nur auf Föhn überhaupt (jede Stärke); die Stärke zeigen allein die Böen. Ansicht «Untereinander» im Föhnverlauf: 24 oder 48 Stunden Vorhersage gestrichelt rechts von «jetzt».
 - Archiv: Feld `wind` je Lauf in `faelle/prognosen` bzw. `faelle/prognosen-ch2`. `verifikation.py` vergleicht je abgeschlossener Föhnphase Spitzenböe, mittleren Mittelwind und Föhnstufe mit der Messung (Feld `staerke`); die Seite zeigt die mittlere Abweichung und eine Liste je Föhnfall.
 
 ## Pünktliche Modell-Läufe

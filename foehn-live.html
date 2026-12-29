@@ -1127,7 +1127,7 @@ function renderHero() {
     const ensTxt = ept ? ` · Ensemble ${ENS && ENS2 ? 'ICON-CH1 und ICON-CH2' : ENS ? 'ICON-CH1' : 'ICON-CH2'}: ${ept}` : '';
     const e2 = ens2Txt('balzers-oksaboda'), ens2 = e2 ? ` · Ensemble ICON-CH2 (${ENS2.mitglieder} Läufe), Föhn je Tag: ${e2}` : '';
     const g = fc && fc.on && !fc.now ? fcStrength('balzers-oksaboda', fc.start, fc.end ?? fc.last) : fc && fc.now ? fcStrength('balzers-oksaboda', NOW() - 36e5, fc.end ?? fc.last) : null;
-    const gt = g ? ` – ${g.t}${g.st ? `, ${g.st}` : ''}` : '';
+    const gt = g ? ` – ${g.t}` : '';
     $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t + gt)}<small>${esc(fc.s + ensTxt + ens2)}${g ? ' · Böen und Mittelwind auf 10 m laut Modell, ohne Korrektur' : ''}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
   }
 
@@ -2571,7 +2571,7 @@ function ensPeriodTxt(sid, kurz) {
   const end = whenShort(H[H.length - 1].t);
   return kurz ? `Ensemble: kein Föhn bis ${end}` : `kein Föhn bis ${end} (höchstens ${pc(pmax)} % der Läufe)`;
 }
-const ens2Txt = sid => { const a = ens2Days(sid); return a.length ? a.map(x => `${x.wd} ${x.p} %${x.r ? ` (Böen ${x.r[0]}–${x.r[1]} km/h${x.ps >= 10 ? `, Föhnsturm ${x.ps} %` : ''})` : ''}`).join(' · ') : ''; };
+const ens2Txt = sid => { const a = ens2Days(sid); return a.length ? a.map(x => `${x.wd} ${x.p} %${x.r ? ` (Böen ${x.r[0]}–${x.r[1]} km/h)` : ''}`).join(' · ') : ''; };
 
 /* ===================== Stärke laut Modell (Mittelwind und Böe auf 10 m, aus icon_ensemble.py) =====================
    Reine Modellwerte ohne Korrektur, damit sie sich später mit der Messung vergleichen lassen. Kurzfrist: Kontrolllauf
@@ -2589,24 +2589,22 @@ function modelWind(sid) {
   }
   const r = m.size ? m : null; MW.set(sid, r); return r;
 }
-const stufeTxt = fx => fx > STORM.orkan ? 'orkanartiger Föhn möglich' : fx > STORM.sturm ? 'Föhnsturm möglich' : '';
 const r10 = v => Math.round(v / 10) * 10;
 /* Stärke einer vorhergesagten Föhnphase [a, b] (ms): Kurzfrist genau (Böe, Mittelwind), Mittelfrist als Spanne aus dem
    ICON-CH2-Ensemble (mittlere Hälfte der Spitzenböen der Läufe mit Föhn, auf 10 km/h gerundet). */
 function fcStrength(sid, a, b) {
   const W = modelWind(sid); if (!W || a == null) return null;
-  let fx = null, n120 = 0, ff = [];
-  for (const [t, v] of W) if (t > a && t <= b + 36e5) { if (v.fx != null) { fx = Math.max(fx ?? 0, v.fx); if (v.fx > STORM.foehnorkan) n120++; } if (v.ff != null) ff.push(v.ff); }
+  let fx = null, ff = [];
+  for (const [t, v] of W) if (t > a && t <= b + 36e5) { if (v.fx != null) fx = Math.max(fx ?? 0, v.fx); if (v.ff != null) ff.push(v.ff); }
   if (fx == null) return null;
   const fm = ff.length ? Math.round(ff.reduce((x, y) => x + y, 0) / ff.length) : null;
-  const st = n120 >= 2 ? 'Föhnorkan möglich' : stufeTxt(fx);
   const t1 = [...W.keys()].find(t => t > a), startCh2 = t1 != null && W.get(t1).src === 2;
-  if (!startCh2) return { t: `Böen bis ${fx} km/h${fm != null ? ` (Mittelwind ${fm})` : ''}`, k: `Böen bis ${fx} km/h`, st, fx };
+  if (!startCh2) return { t: `Böen bis ${fx} km/h${fm != null ? ` (Mittelwind ${fm})` : ''}`, k: `Böen bis ${fx} km/h`, fx };
   const r = ens2Range(sid, a, b);
-  if (r) return { t: `Böen um ${r.r[0]}–${r.r[1]} km/h${r.ps >= 10 ? `, Föhnsturm ${r.ps} %` : ''}`, k: `Böen ${r.r[0]}–${r.r[1]} km/h${r.ps >= 10 ? `, Föhnsturm ${r.ps} %` : ''}`, st: '', fx };
-  return { t: `Böen um ${r10(fx)} km/h`, k: `Böen um ${r10(fx)} km/h`, st, fx };
+  if (r) return { t: `Böen um ${r.r[0]}–${r.r[1]} km/h`, k: `Böen ${r.r[0]}–${r.r[1]} km/h`, fx };
+  return { t: `Böen um ${r10(fx)} km/h`, k: `Böen um ${r10(fx)} km/h`, fx };
 }
-// Ensemble ICON-CH2 im Zeitraum [a, b]: Spanne der Spitzenböen (25.–75. Perzentil) der Läufe mit Föhn, Anteil Föhnsturm
+// Ensemble ICON-CH2 im Zeitraum [a, b]: Spanne der Spitzenböen (25.–75. Perzentil) der Läufe mit Föhn
 function ens2Range(sid, a, b) {
   const E = ENS2, S = E && E.stationen && E.stationen[sid]; if (!S || !S.mfx) return null;
   const T = E.times.map(t => Date.parse(t)), ks = T.map((t, k) => t > a && t <= b + 36e5 ? k : -1).filter(k => k >= 0);
@@ -2626,7 +2624,7 @@ function ens2Range(sid, a, b) {
 function withEns(x, sid, o) {
   if (!x) return x;
   const p = [...(x.p || [x.t])];
-  if (o && o.on && !o.now && !x.on) { const g = fcStrength(sid, o.start, o.end ?? o.last); if (g) p.push(g.k + (g.st ? ` – ${g.st}` : '')); }
+  if (o && o.on && !o.now && !x.on) { const g = fcStrength(sid, o.start, o.end ?? o.last); if (g) p.push(g.k); }
   if (x.on) {                                                   // gemessener Föhn: Stärke laut Modell für den Rest der Phase
     if (o) { const on = k => o.an[k] && isF(o.an[k].cat); let k = o.k0; while (k < o.an.length - 1 && on(k + 1)) k++;
       const g = fcStrength(sid, NOW() - 36e5, o.T[k]); if (g && on(o.k0)) p.push(`Modell: ${g.k}`); }
