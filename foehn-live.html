@@ -1174,7 +1174,7 @@ function smnWarn() {
     const heute = new Date(NOW()).toLocaleDateString('en-CA', tz), tag = d => new Date(d).toLocaleDateString('en-CA', tz);
     const seit = tag(last) === heute ? `${hm(last)} Uhr` : `${new Date(last).toLocaleDateString('de-CH', { ...tz, weekday: 'long' })}, ${hm(last)} Uhr`;
     t = `MeteoSchweiz liefert seit ${seit} keine neuen Messwerte.`;
-    t += ' Ihre Stationen erscheinen deshalb ohne aktuelle Werte, Druckdifferenz und Föhntyp zeigen den letzten Stand. Wetterring, Windbirds und Modelle laufen normal weiter; die Seite holt die Werte von selbst nach.';
+    t += ' Ihre Stationen und die Druckdifferenz erscheinen deshalb ohne aktuelle Werte. Wetterring, Windbirds und Modelle laufen normal weiter; die Seite holt die fehlenden Werte von selbst nach.';
   }
   box.textContent = t; box.hidden = !t;
 }
