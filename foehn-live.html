@@ -37,6 +37,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #hero .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
 #hero h1{font-size:clamp(34px,5vw,52px)}
 #stamp{font-size:14px;opacity:.92}
+#smnWarn{margin:10px 0 4px;padding:9px 14px;border-radius:10px;background:#fff3cd;color:#4d3800;font-size:15px;line-height:1.4}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px}
 #status{background:#fff;color:#0f1d2b;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;--ink:#0f1d2b;--mut:#5a6b7c;--line:#dbe5ee}
 #lvl{display:flex;align-items:center;gap:16px}
@@ -81,6 +82,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <header id="hero">
  <div class="wrap">
   <div class="top"><h1>Föhn live: Chur bis Bodensee</h1><div id="stamp">Lade Livedaten …</div></div>
+  <div id="smnWarn" role="status" hidden></div>
   <div class="grid">
    <div class="figs">
     <div class="fig"><div class="v" id="fGust">–</div><div class="l" id="fGustL">Stärkste Böe jetzt</div></div>
@@ -1160,6 +1162,21 @@ function renderHero() {
   if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; $('#fPeakL').textContent = `Spitzenböe 24 h · ${pk.n}, ${hm(pk.t)} Uhr`; }
   const times = [...[...st.values()].filter(fresh).map(s => +s.live.date), ...SMN.map(m => smnNow(m.abbr)).filter(n => n.fresh).map(n => n.L.t)];
   if (times.length) $('#stamp').textContent = 'Letzte Meldung ' + hm(Math.max(...times)) + ' Uhr';
+  smnWarn();
+}
+/* Hinweis oben, wenn MeteoSchweiz länger als eine Stunde keine neuen Messwerte liefert (an keiner ihrer Stationen) */
+function smnWarn() {
+  const box = $('#smnWarn'); if (!box) return;
+  const ms = SMN.filter(m => !m.wr).map(m => smnNow(m.abbr));
+  const last = Math.max(...ms.map(n => n.L ? n.L.t : -Infinity));
+  let t = '';
+  if (isFinite(last) && !ms.some(n => n.fresh)) {           // nur wenn Daten da, aber alle veraltet (nicht während des Ladens)
+    const heute = new Date(NOW()).toLocaleDateString('en-CA', tz), tag = d => new Date(d).toLocaleDateString('en-CA', tz);
+    const seit = tag(last) === heute ? `${hm(last)} Uhr` : `${new Date(last).toLocaleDateString('de-CH', { ...tz, weekday: 'long' })}, ${hm(last)} Uhr`;
+    t = `MeteoSchweiz liefert seit ${seit} keine neuen Messwerte.`;
+    t += ' Ihre Stationen erscheinen deshalb ohne aktuelle Werte, Druckdifferenz und Föhntyp zeigen den letzten Stand. Wetterring, Windbirds und Modelle laufen normal weiter; die Seite holt die Werte von selbst nach.';
+  }
+  box.textContent = t; box.hidden = !t;
 }
 
 /* ===================== Föhnindex-Karten ===================== */
