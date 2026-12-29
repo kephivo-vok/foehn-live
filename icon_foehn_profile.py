@@ -199,6 +199,32 @@ def latest_ref_time(max_lead: int) -> dt.datetime:
     return ref_time_from_url(urls[0])
 
 
+STOERUNG = 75          # Rückgabewert, wenn MeteoSchweiz nicht erreichbar ist (der Workflow versucht es später erneut)
+_stoerung_gesehen = False
+
+
+def ist_stoerung(e: BaseException) -> bool:
+    """True, wenn der Fehler eine Störung des MeteoSchweiz-Servers oder des Netzes ist (kein Programmfehler)."""
+    seen = set()
+    while e is not None and id(e) not in seen:
+        seen.add(id(e))
+        resp = getattr(e, "response", None)
+        code = getattr(resp, "status_code", None)
+        if code is not None and (code >= 500 or code == 429):
+            return True
+        name = type(e).__name__
+        if name in ("ConnectionError", "Timeout", "ReadTimeout", "ConnectTimeout", "ChunkedEncodingError",
+                    "RemoteDisconnected", "ProtocolError", "MaxRetryError", "NewConnectionError", "URLError",
+                    "TimeoutError", "ConnectionResetError", "ConnectionRefusedError", "socket.gaierror", "gaierror"):
+            return True
+        txt = str(e)
+        if any(t in txt for t in ("Service Unavailable", "Bad Gateway", "Gateway Time", " 503", " 502", " 504",
+                                   "Temporary failure in name resolution", "Max retries exceeded")):
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
 def load_field(var: str, ref: dt.datetime, lead: int, tries: int = 3):
     ogd = _ogd()
     req = ogd.Request(collection=COLLECTION, variable=var, reference_datetime=ref,
@@ -207,6 +233,9 @@ def load_field(var: str, ref: dt.datetime, lead: int, tries: int = 3):
         try:
             return ogd.get_from_ogd(req)
         except Exception as e:  # Netz- oder Serverfehler: erneut versuchen
+            global _stoerung_gesehen
+            if ist_stoerung(e):
+                _stoerung_gesehen = True
             if k == tries - 1:
                 raise
             wait = 20 * (k + 1)
@@ -379,8 +408,17 @@ def main(argv=None):
     except Exception:
         pass
     sec = a.section_out or a.out.with_name("foehn-section.json")
-    run(a.out, parse_leads(a.leads or MODELLE[a.modell]["leads"]), a.force, {"name": a.name, "lat": a.lat, "lon": a.lon},
-        section_out=sec, with_theta=not a.no_theta)
+    try:
+        run(a.out, parse_leads(a.leads or MODELLE[a.modell]["leads"]), a.force, {"name": a.name, "lat": a.lat, "lon": a.lon},
+            section_out=sec, with_theta=not a.no_theta)
+    except Exception as e:
+        if ist_stoerung(e) or _stoerung_gesehen:
+            # Kein Programmfehler: MeteoSchweiz liefert gerade nicht. Die bisherigen Modelldaten bleiben unverändert,
+            # der Zeitplan startet den Lauf in rund 20 Minuten erneut.
+            log.warning("MeteoSchweiz nicht erreichbar (%s: %s) – später erneut versuchen.", type(e).__name__, str(e)[:200])
+            return STOERUNG
+        raise
+    return 0
 
 
 if __name__ == "__main__":

@@ -27,6 +27,8 @@ jobs:
   modell:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      stoerung: ${{ steps.lauf.outputs.stoerung }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,18 +48,30 @@ jobs:
           key: model-${{ github.run_id }}
           restore-keys: model-
 
+      # Rückgabewert 75 = MeteoSchweiz nicht erreichbar: kein Fehler (keine Fehler-Mail), der Zeitplan versucht es
+      # in rund 20 Minuten erneut, bis der Lauf durchkommt. Echte Programmfehler brechen weiterhin mit Fehler ab.
       - name: ICON-CH1 auswerten
+        id: lauf
         run: |
           mkdir -p model
-          python3 icon_foehn_profile.py --out model/foehn-profile.json --section-out model/foehn-section.json ${{ inputs.neu_rechnen && '--force' || '' }}
+          rc=0
+          python3 icon_foehn_profile.py --out model/foehn-profile.json --section-out model/foehn-section.json ${{ inputs.neu_rechnen && '--force' || '' }} || rc=$?
+          if [ "$rc" = "75" ]; then echo "stoerung=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit $rc
+
+      - name: MeteoSchweiz nicht erreichbar – neuer Versuch folgt
+        if: steps.lauf.outputs.stoerung == '1'
+        run: echo "::notice::MeteoSchweiz nicht erreichbar, bisherige Modelldaten bleiben. Der Zeitplan startet den Lauf in rund 20 Minuten erneut."
 
       - name: Modelldaten sichern
+        if: steps.lauf.outputs.stoerung != '1'
         uses: actions/cache/save@v4
         with:
           path: model
           key: model-${{ github.run_id }}
 
       - name: Prognose je Station archivieren (für die Modellkontrolle)
+        if: steps.lauf.outputs.stoerung != '1'
         run: |
           python3 prognose_archiv.py --schnitt model/foehn-section.json --archiv faelle/prognosen || echo "Prognose-Archiv fehlgeschlagen."
           if [ -n "$(git status --porcelain faelle/prognosen)" ]; then
@@ -71,6 +85,7 @@ jobs:
   # Danach: Föhnwahrscheinlichkeit aus den 10 gestörten Läufen (Wind 10 m), eigener Schritt mit eigener Zeitgrenze
   ensemble:
     needs: modell
+    if: needs.modell.outputs.stoerung != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
