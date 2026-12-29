@@ -83,6 +83,16 @@ täglich aus der «t_recent»-Datei nach. Die Seite liest diese längere Reihe, 
 Druckdifferenz, Föhnstunden, Spitzenböe, Zeitraffer) vollständig sind. Zusätzlich speichert `verlauf.py` für jede
 Station Niederschlag, Temperatur und Druck; fehlen der Seite Werte, füllt sie diese aus dem gespeicherten Verlauf auf.
 
+**Ersatzweg (29.12.2026):** Liefert die offene Schnittstelle (data.geo.admin.ch) bei allen Stationen länger als
+40 Minuten keine neuen Werte, holt `foehn_update.py` die aktuellen Werte aus den Tabellen der Website von MeteoSchweiz
+(Temperatur, Feuchte, Druck QFE/QFF, Wind, Böe, Niederschlag) und trägt sie mit `ersatz_web=1` in die Reihe ein. Dort
+gibt es nur den jeweils neuesten Wert und keinen offiziellen Föhnindex; die Seite rechnet ihn dann selbst und zeigt oben
+einen Hinweis. Sobald die Schnittstelle wieder liefert, ersetzen deren Werte die Ersatzwerte. Keine offizielle
+Schnittstelle: ändert MeteoSchweiz die Website, fällt nur der Ersatzweg weg (Meldung im Log).
+
+Modellläufe: Ist MeteoSchweiz nicht erreichbar (HTTP 5xx, Zeitüberschreitung), endet der Lauf ohne Fehler (Rückgabewert
+75, Schritt «MeteoSchweiz nicht erreichbar – neuer Versuch folgt»); `zeitplan.py` startet ihn alle 20 Minuten neu.
+
 ## Plausibilitätsprüfung der Stationen
 
 `plausi.py` läuft mit jedem Daten-Ablauf und prüft die Talstationen von MeteoSchweiz und alle Wetterring-Stationen auf typische Messfehler: Meteobridge antwortet nicht, keine neuen Werte, Windrichtung hängt oder springt, Windrichtung passt bei verbreitetem Föhn nicht zum Föhnsektor, Böe kleiner als Mittelwind, eingefrorene Werte, stehender Windmesser, unmögliche Werte, Temperatursprünge. Ergebnis: `plausi.json`. Angezeigt wird das nur in der internen Ansicht der Seite (einmal mit `?intern` öffnen, `?intern=0` schaltet sie aus): Warnzeichen in der Übersicht und «Einzelstationen › Datenqualität und Grenzwerte». Bekannte Defekte (`DD_DEFEKT`) erscheinen nur als Hinweis. Den Abrufstatus der Meteobridges schreibt `foehn_update.py` nach `wetterring-data/_abruf.json` (ohne Zugangskennungen). 
