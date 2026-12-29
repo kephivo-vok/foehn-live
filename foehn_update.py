@@ -447,7 +447,12 @@ def pull_smn_one(out, a, base):
         print(f'MeteoSchweiz {a.upper()}: fortlaufende Reihe nicht möglich: {e}')
         data, nach = raw, 0
     write_atomic(os.path.join(out, 'smn-data', a, f'ogd-smn_{a}_t_now.csv'), data)
-    return len(data), nach
+    try:                                                  # letzter Messzeitpunkt der Lieferung (zur Kontrolle im Log)
+        _, rr = ogd_rows(raw.decode('utf-8', 'replace'))
+        letzt = max(rr) if rr else None
+    except Exception:
+        letzt = None
+    return len(data), nach, letzt
 
 
 def pull_smn(out, base):
@@ -457,9 +462,10 @@ def pull_smn(out, base):
         for fu in cf.as_completed(futs):
             a = futs[fu]
             try:
-                n, nach = fu.result()
+                n, nach, letzt = fu.result()
                 ok += 1
-                print(f'MeteoSchweiz {a.upper()}: ok ({n // 1024} KB' + (f', {nach} Werte aus t_recent nachgetragen' if nach else '') + ')')
+                alt = f', letzter Wert {time.strftime("%H:%M", time.gmtime(letzt))} UTC, {(int(time.time()) - letzt) // 60} min alt' if letzt else ''
+                print(f'MeteoSchweiz {a.upper()}: ok ({n // 1024} KB{alt}' + (f', {nach} Werte aus t_recent nachgetragen' if nach else '') + ')')
             except Exception as e:
                 print(f'MeteoSchweiz {a.upper()}: {e}')
     return ok, len(SMN_STATIONS)
