@@ -28,6 +28,9 @@ BREITE_KM = {("Lugano", "Monte Ceneri"): 1.5, ("Monte Ceneri", "Bellinzona"): 1.
              ("S. Bernardino", "San-Bernardino-Pass"): 0.75, ("San-Bernardino-Pass", "Hinterrhein"): 0.75,
              ("Splügen", "Andeer"): 3, ("Andeer", "Thusis"): 2, ("Bad Ragaz", "Balzers"): 2.5}
 BREITE_STANDARD = 1.5
+# Berge beidseits der Linie (für die Silhouette): höchster Punkt bis BERG_KM quer zur Linie, alle BERG_SCHRITT_KM
+BERG_KM = 4
+BERG_SCHRITT_KM = 0.5
 URL = "https://api3.geo.admin.ch/rest/services/profile.json"
 
 
@@ -75,28 +78,33 @@ def hoehen(res, n):
 
 
 def main():
-    d_out, h_out, hl_out, d0 = [], [], [], 0.0
+    d_out, h_out, hl_out, hb_out, d0 = [], [], [], [], 0.0
     for i in range(len(TRANSECT) - 1):
         a, b = TRANSECT[i], TRANSECT[i + 1]
         L = km(a, b); n = max(2, int(round(L / SCHRITT_KM)) + 1)
         A, B = wgs84_lv95(a[1], a[2]), wgs84_lv95(b[1], b[2])
         ex, ny = B[0] - A[0], B[1] - A[1]; ln = math.hypot(ex, ny); px, py = -ny / ln, ex / ln   # Normale
         W = BREITE_KM.get((a[0], b[0]), BREITE_STANDARD); m = int(round(W / QUER_KM))
-        linie, tief = None, [math.inf] * n
-        for o in range(-m, m + 1):
-            off = o * QUER_KM * 1000
+        offs = sorted({round(o * QUER_KM, 3) for o in range(-m, m + 1)} |
+                      {round(o * BERG_SCHRITT_KM, 3) for o in range(-int(BERG_KM / BERG_SCHRITT_KM), int(BERG_KM / BERG_SCHRITT_KM) + 1)})
+        linie, tief, berg = None, [math.inf] * n, [-math.inf] * n
+        for ok in offs:
+            off = ok * 1000
             hs = hoehen(profil((A[0] + px * off, A[1] + py * off), (B[0] + px * off, B[1] + py * off), n), n)
-            if o == 0:
+            if ok == 0:
                 linie = hs
-            tief = [min(t, h) if h is not None else t for t, h in zip(tief, hs)]
-            time.sleep(0.2)
+            if abs(ok) <= W + 1e-6:
+                tief = [min(t, h) if h is not None else t for t, h in zip(tief, hs)]
+            berg = [max(t, h) if h is not None else t for t, h in zip(berg, hs)]
+            time.sleep(0.15)
         for j in range(n):
             if i and j == 0:
                 continue                                # Wegpunkt nicht doppelt
             if linie[j] is None or tief[j] == math.inf:
                 continue
             d_out.append(round(d0 + j / (n - 1) * L, 3)); h_out.append(round(tief[j])); hl_out.append(round(linie[j]))
-        print(f"{a[0]} – {b[0]}: {L:.1f} km, ±{W} km, auf der Linie {round(min(linie))}–{round(max(linie))} m, Talweg {round(min(tief))}–{round(max(tief))} m")
+            hb_out.append(round(max(berg[j], tief[j])))
+        print(f"{a[0]} – {b[0]}: {L:.1f} km, ±{W} km, auf der Linie {round(min(linie))}–{round(max(linie))} m, Talweg {round(min(tief))}–{round(max(tief))} m, Berge bis {round(max(berg))} m")
         d0 += L
     # leicht glätten (gleitender Median über 3 Punkte), damit einzelne Rinnen keine Zacken geben
     h_out = [h_out[0]] + [sorted(h_out[k - 1:k + 2])[1] for k in range(1, len(h_out) - 1)] + [h_out[-1]]
@@ -104,9 +112,9 @@ def main():
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({
         "quelle": "Höhenmodell swisstopo (swissALTI3D bzw. DHM25) über den Profildienst von geo.admin.ch",
-        "methode": "h: tiefster Punkt quer zur Schnittlinie (Talboden bzw. Passhöhe), h_linie: Gelände direkt auf der Linie",
+        "methode": f"h: tiefster Punkt quer zur Schnittlinie (Talboden bzw. Passhöhe), h_linie: Gelände direkt auf der Linie, h_berg: höchster Punkt bis {BERG_KM} km beidseits der Linie",
         "wegpunkte": [w[0] for w in TRANSECT], "schritt_km": SCHRITT_KM, "einheit": {"d": "km ab Lugano", "h": "m ü. M."},
-        "d": d_out, "h": h_out, "h_linie": hl_out}, separators=(",", ":")))
+        "d": d_out, "h": h_out, "h_linie": hl_out, "h_berg": hb_out}, separators=(",", ":")))
     print(f"{out}: {len(d_out)} Punkte über {d0:.1f} km")
 
 
