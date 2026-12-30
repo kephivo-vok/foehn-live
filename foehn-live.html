@@ -2302,12 +2302,13 @@ function renderThProfile() {
 }
 
 /* ===================== Föhntyp ===================== */
+// Farben wie im Querschnitt (PCAT): kein Föhn grün, seichter Föhn orange, hochreichender Föhn weinrot
 const FT = {
   none:    { l: 'kein Föhn', c: '#2e9e5b', d: 'Im Rheintal weht kein Föhn (Messung: Föhnindex Vaduz und Chur, Modell: kein bis zum Boden reichender Südwind).' },
-  seicht:  { l: 'seichter Föhn', c: '#f2c14e', d: 'Föhn im Tal, aber die Südströmung reicht nicht hoch über den Kamm: schwacher Wind auf Kammhöhe bzw. Föhnschicht unter rund 3000 m.' },
-  hoch:    { l: 'hochreichender Föhn', c: '#d9372b', d: 'Kräftige Südströmung über dem Alpenkamm, die Föhnschicht reicht über 3000 m. Stauniederschlag bleibt auf der Alpensüdseite oder fehlt.' },
+  seicht:  { l: 'seichter Föhn', c: '#f08a24', d: 'Föhn im Tal, aber die Südströmung reicht nicht hoch über den Kamm: schwacher Wind auf Kammhöhe bzw. Föhnschicht unter rund 3000 m.' },
+  hoch:    { l: 'hochreichender Föhn', c: '#8e1b4f', d: 'Kräftige Südströmung über dem Alpenkamm, die Föhnschicht reicht über 3000 m. Stauniederschlag bleibt auf der Alpensüdseite oder fehlt.' },
   gueller: { l: 'Güllerföhn', c: '#2a9d8f', d: 'Föhn im Rheintal, darüber Westwind, oft im Vorfeld eines Sturmtiefs. Der Föhn reicht meist nicht hoch, Niederschlag gelangt von Westen ins Rheintal.' },
-  dimmer:  { l: 'Dimmerföhn', c: '#5b2a86', d: 'Sehr starker Südwind trägt den Stauniederschlag der Alpensüdseite über den Hauptkamm bis ins Rheintal (Chur und weiter nördlich): trüb, nass, oft stürmisch.' },
+  dimmer:  { l: 'Dimmerföhn', c: '#3f4f86', d: 'Sehr starker Südwind trägt den Stauniederschlag der Alpensüdseite über den Hauptkamm bis ins Rheintal (Chur und weiter nördlich): trüb, nass, oft stürmisch.' },
   open:    { l: 'Föhn, Typ offen', c: '#c9a27e', d: 'Föhn im Tal, aber der Wind auf Kammhöhe fehlt.' },
   na:      { l: 'keine Daten', c: 'url(#hatchND)', css: HATCH_CSS, d: 'Für diesen Zeitpunkt fehlen Messwerte oder Modelldaten.' }
 };
@@ -2422,7 +2423,7 @@ function ftCard(title, sub, cur, series, t0, span, cell, mark) {
   if (mark) bar += `<line x1="${((mark - t0) / span * 1440).toFixed(1)}" x2="${((mark - t0) / span * 1440).toFixed(1)}" y1="0" y2="20" stroke="#0f1d2b" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   const ax = axisTicks(t0, t0 + span - 1, (innerWidth < 700 ? 300 : 520) / (span / 36e5)).filter(a => a.t < t0 + span).map(a => `<span style="left:${((a.t - t0) / span * 100).toFixed(2)}%"${a.day && span > 50 * 36e5 ? ' class="d"' : ''}>${a.txt}</span>`);
   return `<div class="ft"><h3>${title}</h3><div class="note">${sub}</div>
-    <div class="ftType" style="color:${cur.r.t === 'seicht' ? '#b8860b' : cur.r.t === 'na' ? 'var(--mut)' : T.c}">${ftName(cur.r)}</div>
+    <div class="ftType" style="color:${cur.r.t === 'seicht' ? '#c46a12' : cur.r.t === 'na' ? 'var(--mut)' : T.c}">${ftName(cur.r)}</div>
     <p class="ftDesc">${T.d}${cur.r.dimmerN ? ' Ein Teil des Stauniederschlags greift aber über den Kamm: Niederschlag knapp nördlich davon (z. B. Vals, Ilanz, Disentis, Andeer), im Rheintal ab Chur noch trocken.' : ''}</p>
     <table><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
     <div class="strip" style="margin-top:12px"><svg viewBox="0 0 1440 20" preserveAspectRatio="none">${HATCH}<rect width="1440" height="20" fill="url(#hatchND)" stroke="var(--line)"/>${bar}</svg><div class="axis">${ax.join('')}</div></div></div>`;

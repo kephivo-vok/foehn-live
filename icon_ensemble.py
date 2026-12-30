@@ -51,7 +51,16 @@ import prognose_archiv as pa
 SEKTOR = (120, 250)
 # Stationen ohne Säule des Querschnitts in der Nähe (kein Ausblick zum Abstimmen): Föhnsektor der Station nach Dürr
 # (wie th.sec in foehn-live.html), damit Südwest-Gradientwind am Bodensee nicht als Föhn zählt.
-SEKTOR_STATION = {'GUT': (90, 190), 'STG': (90, 200)}
+SEKTOR_STATION = {'GUT': (90, 190), 'STG': (90, 200),
+                  # Windbirds: Föhnsektor wie die Windbird-Schätzung der Seite (Balzers bis W, Wangs SO)
+                  'w1398': (135, 270), 'w1732': (135, 270), 'w1500': (135, 235), 'w1533': (90, 180)}
+# Weitere Stationen nur für den Ausblick im Föhnverlauf (nicht im Prognose-Archiv der Modellkontrolle):
+# Steg (Wetterring, Hangstation) und die Föhn-Windbirds; Name, Breite, Länge, Höhe
+ZUSATZ_STATIONEN = {
+    'steg': ('Steg', 47.107575, 9.578306, 1295),
+    'w1732': ('Churerstrasse', 47.0629, 9.5091, 475), 'w1398': ('St. Katrinabrunna', 47.0589, 9.5117, 520),
+    'w1500': ('Chur 80 m', 46.8599, 9.5263, 590), 'w1533': ('Wangs Landeplatz', 47.0383, 9.4310, 486),
+}
 SCHWELLEN = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0]   # m/s, Kandidaten für die Abstimmung
 STANDARD = 3.0
 PAESSE = {'sanbernardino': (46.4966, 9.1716), 'spluegen': (46.5058, 9.3300)}   # Kammhöhe, für den Südantrieb
@@ -252,7 +261,7 @@ def main():
     zusatz = {**{'p_' + k: v for k, v in ip.PRESSURE_POINTS.items()}, **{'w_' + k: v for k, v in PAESSE.items()}}
     extra = {k: [] for k in zusatz}                    # je Stunde: (Kontrolle, Mitglieder-Array) oder None
 
-    stationen = {sid: v for sid, v in pa.STATIONEN.items()}
+    stationen = {**pa.STATIONEN, **ZUSATZ_STATIONEN}
     zusatz['g_gue'] = GUETSCH                         # Gütsch: Windrichtung (und unten θ) für den Föhnindex
     extra['g_gue'] = []
     ctrl = {sid: [] for sid in stationen}              # (u, v) des Kontrolllaufs je Stunde
@@ -431,7 +440,8 @@ def main():
                        'kriterien': 'foehnindex-' + g['regel'] if g else 'wind',
                        'w': w if any(x is not None for x in w['fx']) or any(x is not None for x in w['ff']) else None,
                        'mfx': mfx if any(x is not None for r in mfx for x in r) else None}
-        arch_st[sid] = mitglieder
+        if sid not in ZUSATZ_STATIONEN:
+            arch_st[sid] = mitglieder
     res = {'source': f'MeteoSchweiz {ip.MODELL}-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m, Temperatur, Taupunkt und Bodendruck (Open Government Data)',
            'model': ip.MODELL,
            'ref_time': ref_iso, 'times': times, 'complete': n_ok == len(leads),
