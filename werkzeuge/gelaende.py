@@ -24,8 +24,8 @@ SCHRITT_KM = 0.1
 QUER_KM = 0.25
 # halbe Breite des Suchstreifens je Abschnitt (km): so weit, dass der Talboden sicher drin liegt, so schmal,
 # dass kein fremdes Tal hineinkommt; über den San Bernardino schmal, damit die Passhöhe bleibt
-BREITE_KM = {("Bellinzona", "Mesocco"): 7, ("Mesocco", "S. Bernardino"): 2, ("S. Bernardino", "Hinterrhein"): 2,
-             ("Splügen", "Thusis"): 5, ("Thusis", "Chur"): 5, ("Chur", "Bad Ragaz"): 4, ("Altenrhein", "Bodensee"): 2}
+BREITE_KM = {("Lugano", "Bellinzona"): 7, ("Bellinzona", "Mesocco"): 7, ("Mesocco", "S. Bernardino"): 2, ("S. Bernardino", "Hinterrhein"): 2,
+             ("Splügen", "Thusis"): 5, ("Thusis", "Chur"): 9, ("Chur", "Bad Ragaz"): 4, ("Altstätten", "Altenrhein"): 5, ("Altenrhein", "Bodensee"): 2}
 BREITE_STANDARD = 3
 URL = "https://api3.geo.admin.ch/rest/services/profile.json"
 
