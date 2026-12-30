@@ -255,7 +255,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <svg id="thSvg" role="img" aria-label="Gemessene potenzielle Temperatur nach Stationshöhe"></svg></div>
    <div id="thTxt" style="font-size:15px"></div>
   </div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile (bei ausgeschalteter Luftströmung) den Wind entlang des Schnitts. Die weissen Striche sind gedachte Luftteilchen: Sie werden mit dem Modellwind entlang des Schnitts verschoben und bleiben dabei auf ihrer potenziellen Temperatur, folgen also den Isentropen – so strömt Luft ohne Durchmischung. Die Bewegung ist stark beschleunigt, ihre Geschwindigkeit ist proportional zum Wind; das Modell rechnet die Teilchen nicht selbst. Das Gelände stammt aus dem Höhenmodell von swisstopo (swissALTI3D bzw. DHM25): je Stelle der tiefste Punkt in einem schmalen Streifen (1 bis 3 km) beidseits der Schnittlinie, also der Talboden bzw. die Passhöhe, durch die die Luft strömt. Die Schnittlinie folgt den Tälern: Monte Ceneri, Misox, San-Bernardino-Pass, Rheinwald, Schams, Viamala, Domleschg und Rheintal. Die Modellwerte selbst bleiben so grob wie das Modell (Säulen alle 2,5 km, ICON-CH1 mit 1 km, ICON-CH2 mit 2 km Maschenweite). Weil das Modellgelände geglättet ist, sind die Modellwerte unterhalb von rund 3500 m geländefolgend auf das echte Gelände gelegt: Die bodennahe Modellluft (etwa ein Kaltluftsee) liegt auf dem echten Talboden, nach oben geht die Verschiebung allmählich auf null zurück. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Ob ein Lauf an einer Station Föhn hat, entscheidet derselbe Föhnindex wie bei den Messungen – Dürr (2008) an den MeteoSchweiz-Stationen, die Wetterring-Methode an den Wetterring-Stationen, je mit den Grenzwerten der Station: Windrichtung im Föhnsektor, Mittelwind oder Böe, relative Feuchte (aus Temperatur und Taupunkt auf 2 m), Δθ zum Gütsch (potenzielle Temperatur aus Temperatur und Bodendruck) und Wind am Gütsch aus Süd. Gezählt werden Föhn und Föhnmischluft. Für Altenrhein, Oberriet und Bad Ragaz gibt es keine Grenzwerte; dort zählt weiterhin der Wind aus dem Südsektor. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile (bei ausgeschalteter Luftströmung) den Wind entlang des Schnitts. Die weissen Striche sind gedachte Luftteilchen: Sie werden mit dem Modellwind entlang des Schnitts verschoben und bleiben dabei auf ihrer potenziellen Temperatur, folgen also den Isentropen – so strömt Luft ohne Durchmischung. Die Bewegung ist stark beschleunigt, ihre Geschwindigkeit ist proportional zum Wind; das Modell rechnet die Teilchen nicht selbst. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Ob ein Lauf an einer Station Föhn hat, entscheidet derselbe Föhnindex wie bei den Messungen – Dürr (2008) an den MeteoSchweiz-Stationen, die Wetterring-Methode an den Wetterring-Stationen, je mit den Grenzwerten der Station: Windrichtung im Föhnsektor, Mittelwind oder Böe, relative Feuchte (aus Temperatur und Taupunkt auf 2 m), Δθ zum Gütsch (potenzielle Temperatur aus Temperatur und Bodendruck) und Wind am Gütsch aus Süd. Gezählt werden Föhn und Föhnmischluft. Für Altenrhein, Oberriet und Bad Ragaz gibt es keine Grenzwerte; dort zählt weiterhin der Wind aus dem Südsektor. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
  </div>
 </section>
 
@@ -587,7 +587,6 @@ const CFG = {
   profileUrl: 'foehn-profile.json',
   profile2Url: 'foehn-profile-ch2.json',     // Mittelfrist ICON-CH2 (bis 120 h), schliesst nahtlos an ICON-CH1 an
   section2Url: 'foehn-section-ch2.json',
-  gelaendeUrl: 'gelaende-querschnitt.json',  // Geländeprofil des Querschnitts (swisstopo), einmal erzeugt von werkzeuge/gelaende.py
   faelleUrl: 'foehnfaelle.json',
   // Föhntyp im Rheintal (Wetterring, angelehnt an Jansing et al. 2022)
   ft: {
@@ -1940,7 +1939,6 @@ function initSecZoom() {
   }, { passive: false });
 }
 async function loadSection() {
-  if (!GEL) try { const g = JSON.parse(await getText(CFG.gelaendeUrl)); if (g.d && g.h && g.d.length === g.h.length) GEL = g; } catch (e) { /* ohne echtes Gelände: Modellgelände */ }
   try { SEC1 = JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
   combineModels();
   loadSection2();
@@ -1982,7 +1980,14 @@ function renderSection() {
   let gMax = 0;
   if (gelAt) { for (let i = 0; i < GEL.d.length; i++) if (GEL.d[i] >= d0 - 3 && GEL.d[i] <= d1 + 3) gMax = Math.max(gMax, GEL.h[i]); }
   else for (const q of Pn) if (q.d >= d0 - 3 && q.d <= d1 + 3) gMax = Math.max(gMax, q.ground);
-  const top = Math.max(3000, Math.min(6000, Math.ceil((gMax + 2500) / 1000) * 1000));
+  // Berge beidseits (swisstopo, h_berg): durchscheinende Silhouette hinter dem Talboden
+  const bergAt = gelAt && GEL.h_berg && GEL.h_berg.length === GEL.d.length ? d => {
+    const A = GEL.d; let a = 0, b = A.length - 1; if (d <= A[0]) return GEL.h_berg[0]; if (d >= A[b]) return GEL.h_berg[b];
+    while (b - a > 1) { const m = (a + b) >> 1; if (A[m] <= d) a = m; else b = m; }
+    return GEL.h_berg[a] + (GEL.h_berg[b] - GEL.h_berg[a]) * (d - A[a]) / ((A[b] - A[a]) || 1);
+  } : null;
+  let bMax = 0; if (bergAt) for (let i = 0; i < GEL.d.length; i++) if (GEL.d[i] >= d0 && GEL.d[i] <= d1) bMax = Math.max(bMax, GEL.h_berg[i]);
+  const top = Math.max(3000, Math.min(6000, Math.ceil((gMax + 2500) / 1000) * 1000, Math.ceil((bMax + 600) / 1000) * 1000));
   const pw = W - pl - pr, ph = H - pt - pb;
   const X = d => pl + (d - d0) / (d1 - d0) * pw, Y = h => pt + (top - h) / top * ph;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
@@ -2056,6 +2061,7 @@ function renderSection() {
   const inV = Pn.filter(q => q.d >= d0 && q.d <= d1);
   const gPts = gelAt ? Array.from({ length: Math.ceil(pw) + 1 }, (_, x) => `L${(pl + x).toFixed(1)},${Y(gelAt(d0 + x / pw * (d1 - d0))).toFixed(1)}`).join(' ')
     : `L${X(d0).toFixed(1)},${Y(groundAt(d0)).toFixed(1)} ${inV.map(q => `L${X(q.d).toFixed(1)},${Y(q.ground).toFixed(1)}`).join(' ')} L${X(d1).toFixed(1)},${Y(groundAt(d1)).toFixed(1)}`;
+  if (bergAt) o += `<path d="M${X(d0)},${Y(0)} ${Array.from({ length: Math.ceil(pw) + 1 }, (_, x) => `L${(pl + x).toFixed(1)},${Y(bergAt(d0 + x / pw * (d1 - d0))).toFixed(1)}`).join(' ')} L${X(d1)},${Y(0)}Z" fill="#6b5d4f" fill-opacity=".4"/>`;
   o += `<path d="M${X(d0)},${Y(0)} ${gPts} L${X(d1)},${Y(0)}Z" fill="#6b5d4f"/>`;
   // Wind entlang des Schnitts (positiv Richtung Bodensee = Föhnrichtung)
   const spanPx = pw / Math.max(1, inV.length), every = Math.max(1, Math.ceil(26 / spanPx)), jStep = top <= 4000 ? 1 : 2;
@@ -2109,7 +2115,7 @@ function renderSection() {
     $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc != null && t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : tc != null && t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
   }
   $('#secNote').textContent = `Quelle: MeteoSchweiz, ${isCh2(SEC, k) ? `ICON-CH2-EPS Kontrolllauf (${runTxt(SEC.ref2)}), Mittelfrist` : `ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref1 || SEC.ref_time))} Uhr`}. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.${gelAt ? ' Gelände: Höhenmodell © swisstopo.' : ''}`;
-  { const lg = $('#profLeg') && $('#profLeg').lastElementChild; if (lg && lg.lastChild) lg.lastChild.textContent = gelAt ? 'Gelände (swisstopo)' : 'Modellgelände'; }
+  { const lg = $('#profLeg') && $('#profLeg').lastElementChild; if (lg && lg.lastChild) lg.lastChild.textContent = !gelAt ? 'Modellgelände' : bergAt ? 'Talboden (swisstopo), heller: Berge bis 4 km beidseits' : 'Gelände (swisstopo)'; }
   renderThProfile();
 }
 

@@ -172,6 +172,7 @@ GitHub startet die Zeitpläne (cron) der Workflows oft 30–60 Minuten zu spät.
 - Das ntfy-Thema steht im GitHub-Geheimnis **NTFY_TOPIC** (vom Nutzer gesetzt, nicht im Repository). Zustand: `site/wetterring-data/_ntfy.json`.
 - Workflow **Benachrichtigung testen** (von Hand): schickt eine Testmeldung.
 
-## Gelände im Querschnitt (swisstopo)
 
-Der Querschnitt Lugano – Bodensee folgt den Tälern und Pässen (Monte Ceneri, Misox, San-Bernardino-Pass, Rheinwald, Schams, Viamala, Domleschg, Rheintal; Wegpunkte in `TRANSECT` in `icon_foehn_profile.py`). Das echte Gelände dazu liegt in `gelaende/querschnitt.json` und kommt aus dem Höhenmodell von swisstopo (Profildienst von geo.admin.ch, swissALTI3D bzw. DHM25): je Stelle der tiefste Punkt in einem schmalen Streifen quer zur Linie (Talboden bzw. Passhöhe). Die Datei wird einmal mit dem Workflow «Gelände Querschnitt» (`werkzeuge/gelaende.py`) erzeugt und muss nur neu erzeugt werden, wenn sich die Wegpunkte ändern. Passt sie nicht zu den Säulen des Modellquerschnitts, zeigt die Seite das Modellgelände. Die Modellwerte werden unterhalb von rund 3500 m geländefolgend auf das echte Gelände gelegt; die weissen Striche («Luftströmung») sind gedachte Luftteilchen, die mit dem Modellwind entlang der Isentropen wandern.
+## Luftströmung im Querschnitt
+
+Die weissen Striche («Luftströmung») im Querschnitt sind gedachte Luftteilchen, die mit dem Modellwind entlang der Isentropen wandern; mit dem Knopf «Luftströmung» lassen sie sich ausschalten.

@@ -71,18 +71,13 @@ PRECIP_POINTS = {
     "grono":         ("Grono (Misox)", 46.2551, 9.1638),
     "stgallen":      ("St. Gallen", 47.4255, 9.3985),
 }
-# Querschnitt Lugano – San Bernardino – Chur – Rheintal – Bodensee (Wegpunkte, alle SECTION_STEP km eine Säule).
-# Die Wegpunkte folgen den Tälern und Pässen, durch die die Luft strömt (Monte Ceneri, Misox, San-Bernardino-Pass,
-# Rheinwald, Schams, Viamala, Domleschg, Rheintal), damit die Säulen im Tal stehen und nicht an Bergflanken.
+# Querschnitt Lugano – San Bernardino – Chur – Rheintal – Bodensee (Wegpunkte, alle SECTION_STEP km eine Säule)
 TRANSECT = [
-    ("Lugano", 46.004, 8.960), ("Monte Ceneri", 46.141, 8.913), ("Bellinzona", 46.195, 9.023),
-    ("Castione", 46.227, 9.045), ("Grono", 46.250, 9.158), ("Mesocco", 46.394, 9.233),
-    ("S. Bernardino", 46.463, 9.185), ("San-Bernardino-Pass", 46.496, 9.171), ("Hinterrhein", 46.533, 9.200),
-    ("Splügen", 46.551, 9.322), ("Andeer", 46.603, 9.426), ("Thusis", 46.697, 9.440),
-    ("Rothenbrunnen", 46.769, 9.428), ("Reichenau", 46.823, 9.409), ("Chur", 46.850, 9.530),
-    ("Landquart", 46.967, 9.556), ("Bad Ragaz", 47.003, 9.502), ("Balzers", 47.066, 9.503),
-    ("Vaduz", 47.141, 9.521), ("Oberriet", 47.322, 9.566), ("Widnau", 47.405, 9.633),
-    ("St. Margrethen", 47.452, 9.637), ("Altenrhein", 47.484, 9.567), ("Bodensee", 47.530, 9.600),
+    ("Lugano", 46.004, 8.960), ("Bellinzona", 46.195, 9.023), ("Mesocco", 46.394, 9.233),
+    ("S. Bernardino", 46.463, 9.185), ("Hinterrhein", 46.533, 9.200), ("Splügen", 46.551, 9.322),
+    ("Thusis", 46.697, 9.440), ("Chur", 46.850, 9.530), ("Bad Ragaz", 47.003, 9.502),
+    ("Balzers", 47.066, 9.503), ("Vaduz", 47.141, 9.521), ("Oberriet", 47.322, 9.566),
+    ("Altstätten", 47.376, 9.548), ("Altenrhein", 47.484, 9.567), ("Bodensee", 47.530, 9.600),
 ]
 SECTION_STEP = 2.5                                   # km zwischen den Säulen
 SECTION_HEIGHTS = list(range(200, 6001, 200))        # m ü. M.
