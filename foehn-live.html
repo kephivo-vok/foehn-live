@@ -21,12 +21,13 @@ section{padding:36px 0;border-top:1px solid var(--line)}
 .lead{color:var(--mut);margin:0 0 18px;max-width:72ch}
 .note{font-size:14px;color:var(--mut)}
 .scroll{overflow-x:auto}
+.nw{white-space:nowrap}
 button,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .c0{background:var(--i0);color:#fff}.c1{background:var(--i1);color:#3a2c00}.c2{background:var(--i2);color:#fff}.cn{background:#fff;color:#3d4f61;border:1.5px solid #3d4f61}.nd{background:repeating-linear-gradient(45deg,#c3ccd5 0 3px,#f3f5f7 3px 8px);color:#3d4f61;border:1px solid #c3ccd5}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}table.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important;white-space:normal}table.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}table.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important;white-space:normal}table.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}table.stack td[colspan]{padding-inline-start:0}table.stack td[colspan]::before{content:none}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -51,8 +52,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .stNote{font-size:12px;color:#7a8896;margin:2px 0 8px}
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
-#perSt div>span{min-width:0}#perSt .nw{white-space:nowrap}#perSt .chip{flex-shrink:0}#perSt .fc::before{content:' · ';color:var(--mut)}#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
-@media(max-width:600px){#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
+#perSt div>span{min-width:0}#perSt .nw{white-space:normal;display:inline-block;max-width:100%}#perSt .chip{flex-shrink:0}#perSt .fc::before{content:' · ';color:var(--mut)}#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
+@media(max-width:600px){#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px}
 .figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
@@ -231,7 +232,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 </style>
 <section id="querschnitt">
  <div class="wrap">
-  <h2>Föhn im Querschnitt Lugano – Bodensee</h2>
+  <h2>Föhn im Querschnitt Lugano&nbsp;– Bodensee</h2>
   <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden, danach die Mittelfrist aus ICON-CH2 bis 5 Tage (gröber und unsicherer). Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
@@ -306,6 +307,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .crit td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .crit td:nth-child(3){color:var(--mut)}
 .crit td:last-child{width:24px;text-align:center;font-weight:700}
+@media(max-width:600px){.crit.gw tr{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;border-top:1px solid var(--line)}.crit.gw td{border-top:0}.crit.gw td:nth-child(3){grid-row:2;grid-column:1/-1;padding-top:0}.crit.gw td:nth-child(3)::before{content:'Grenzwert: '}}
 .ok{color:#2e8b57}.no{color:var(--hot)}.na{color:var(--mut)}
 .strip{margin-top:6px}
 .strip .lab{font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
@@ -461,7 +463,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <details class="sgrp" id="verlauf">
  <summary><span class="grpT">Föhnmessstationen Balzers, letzte 24 Stunden</span><span class="grpS">Mittelwind und Böen der letzten 24 Stunden</span></summary>
  <div class="grpB">
-  <p class="lead">Mittelwind und Böen der Windbird-Stationen in Balzers, darunter Chur 80 m zum Vergleich. Diese Stationen messen nur Wind, darum zeigt die orange Fläche eine vereinfachte Föhnschätzung aus Richtung und Stärke, keinen Föhnindex. Sie gilt erst, wenn an der Referenzstation (Balzers Oksaboda oder Mäls, für Chur 80 m Chur) spätestens 2 Stunden nach Beginn Föhn oder Föhnmischluft gemessen wird.</p>
+  <p class="lead">Mittelwind und Böen der Windbird-Stationen in Balzers, darunter Chur&nbsp;80&nbsp;m zum Vergleich. Diese Stationen messen nur Wind, darum zeigt die orange Fläche eine vereinfachte Föhnschätzung aus Richtung und Stärke, keinen Föhnindex. Sie gilt erst, wenn an der Referenzstation (Balzers Oksaboda oder Mäls, für Chur&nbsp;80&nbsp;m Chur) spätestens 2 Stunden nach Beginn Föhn oder Föhnmischluft gemessen wird.</p>
   <div class="key"><span><i style="background:var(--sky)"></i>Mittelwind</span><span><i style="background:var(--hot)"></i>Böe (Maximum)</span><span><i style="background:rgba(240,138,36,.25)"></i>Föhn geschätzt (bestätigt)</span><span><i style="background:repeating-linear-gradient(45deg,rgba(240,138,36,.45) 0 3px,transparent 3px 6px)"></i>unbestätigt (wartet auf Referenz)</span><span><i style="background:repeating-linear-gradient(45deg,rgba(120,80,170,.5) 0 3px,transparent 3px 6px)"></i>Verdachtsfall</span><span>Pfeile: Windrichtung</span></div>
   <div id="multi"><p class="note">Lade Verlauf …</p></div></div>
 </details>
@@ -1061,7 +1063,7 @@ function renderHero() {
   const rank = L => L ? KAT.findIndex(x => x.t === L.t) : -1;
   const labNow = (abbr, idx) => { const n = smnNow(abbr); return foehnLabel(idx, gust10(abbr), n.L && n.L.t, abbr); };
   // Böenspitze der letzten 10 Minuten und Zeit der Messung (bei Wetterring-Minutenwerten: gleitende 10 Minuten)
-  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? ` · <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g} · <span class="nw">${hm(n.L.t)}</span>`; };
+  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? `&nbsp;· <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g}&nbsp;· <span class="nw">${hm(n.L.t)}</span>`; };
   // Föhnsturm bezieht sich auf die aktuelle Böe: höchste Böe der letzten 10 Minuten (Wetterring minütlich gleitend)
   const gust10 = abbr => { const n = smnNow(abbr); return n.fresh && n.L && n.L.FX != null ? n.L.FX * 3.6 : null; };
   for (const m of SMN.filter(m => !m.mountain && !m.aux)) {
@@ -1137,7 +1139,7 @@ function renderHero() {
   const cands = [];
   for (const s of st.values()) if (fresh(s) && s.live.max != null) cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date });
   for (const m of SMN.filter(m => !m.aux && !m.mountain)) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t }); }
-  if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt · ' + g.n; }
+  if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt\u00a0· ' + g.n; }
   if (dp) { $('#fDp').innerHTML = `${dp.v > 0 ? '+' : ''}${f1(dp.v)}<small>hPa</small>`; $('#fDpL').textContent = `Lugano–Zürich · ${DPC[dp.c].t}`; }
   const vad = smn.get('VAD'), t0 = NOW() - 864e5;
   if (vad && vad.rows.length) {
@@ -1159,7 +1161,7 @@ function renderHero() {
   for (const s of st.values()) for (const q of s.hist || []) if (+q.t > t0 && q.max != null && (!pk || q.max / 3.6 > pk.v)) pk = { v: q.max / 3.6, t: +q.t, n: short(s.name) };
   for (const [sid, m] of VL) if (sid[0] === 'w') for (const [t, e] of m) if (t > t0 && e[2] != null && (!pk || e[2] / 3.6 > pk.v)) pk = { v: e[2] / 3.6, t, n: short((VL_WB.get(sid) || ['Windbird'])[0]) };
   for (const c of cands) if (!pk || c.v / 3.6 > pk.v) pk = { v: c.v / 3.6, t: c.t, n: c.n };
-  if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; $('#fPeakL').textContent = `Spitzenböe 24 h · ${pk.n}, ${hm(pk.t)} Uhr`; }
+  if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; $('#fPeakL').textContent = `Spitzenböe 24\u00a0h\u00a0· ${pk.n}, ${hm(pk.t)}\u00a0Uhr`; }
   const times = [...[...st.values()].filter(fresh).map(s => +s.live.date), ...SMN.map(m => smnNow(m.abbr)).filter(n => n.fresh).map(n => n.L.t)];
   if (times.length) $('#stamp').textContent = 'Letzte Meldung ' + hm(Math.max(...times)) + ' Uhr';
   smnWarn();
@@ -1226,7 +1228,7 @@ function wrCard(m, s, t0) {
 function renderIndex() {
   const t0 = Math.floor((NOW() - 864e5) / TEN) * TEN;
   const gL = gueH && gueRows && gueRows.length ? gueH.get(gueRows[gueRows.length - 1].t) : null;
-  $('#gueBox').innerHTML = gL ? `Gütsch jetzt (Stundenmittel): Wind aus <b>${Math.round(gL.dd)}° (${dirTxt(gL.dd)})</b>, θ = ${f1(gL.th - 273.15)} °C · Bedingung 90–240°: <b class="${inSector(gL.dd, GUE.sec) ? 'ok' : 'no'}">${inSector(gL.dd, GUE.sec) ? 'erfüllt ✓' : 'nicht erfüllt ✗'}</b>` : (smnErr ? `MeteoSchweiz-Daten konnten nicht geladen werden (${esc(smnErr.message)}).` : '');
+  $('#gueBox').innerHTML = gL ? `Gütsch jetzt (Stundenmittel): Wind aus <b>${Math.round(gL.dd)}° (${dirTxt(gL.dd)})</b>, θ = ${f1(gL.th - 273.15)} °C · Bedingung 90–240°: <b class="${inSector(gL.dd, GUE.sec) ? 'ok' : 'no'}">${inSector(gL.dd, GUE.sec) ? 'erfüllt\u00a0✓' : 'nicht erfüllt\u00a0✗'}</b>` : (smnErr ? `MeteoSchweiz-Daten konnten nicht geladen werden (${esc(smnErr.message)}).` : '');
   const card = m => {
     const s = smn.get(m.abbr); if (!s) return '';
     if (m.wr && !s.fi) return wrCard(m, s, t0);
@@ -1239,13 +1241,13 @@ function renderIndex() {
     let crit = '';
     if (th && c) {
       const k = (b, opt) => b == null ? '<td class="na">–</td>' : `<td class="${b ? 'ok' : (opt ? 'na' : 'no')}">${b ? '✓' : '✗'}</td>`;
-      crit = `<table class="crit"><tbody>
-        <tr><td>Δθ zum Gütsch${m.wr ? ' (mit Höhenkorrektur)' : ''}</td><td>${f1(c.dth)} K</td><td>≥ ${f1(th.dth)}</td>${k(c.c.dth)}</tr>
-        <tr><td>Mittelwind / ${m.wr ? 'max. Böe 1 h' : 'Böe'}</td><td>${f1(c.ff)} / ${f1(c.fx)} m/s</td><td>≥ ${f1(th.ff)} oder ≥ ${f1(th.fx)} (nur Einsatz)</td>${k(c.c.wind, c.idx > 0)}</tr>
-        <tr><td>Rel. Feuchte</td><td>${r0(c.uu)} %</td><td>≤ ${th.uu}</td>${k(c.c.uu)}</tr>
+      crit = `<table class="crit gw"><tbody>
+        <tr><td>Δθ zum Gütsch${m.wr ? ' (mit Höhenkorrektur)' : ''}</td><td>${f1(c.dth)} K</td><td>≥&nbsp;${f1(th.dth)}</td>${k(c.c.dth)}</tr>
+        <tr><td>Mittelwind / ${m.wr ? 'max. Böe 1&nbsp;h' : 'Böe'}</td><td>${f1(c.ff)} / ${f1(c.fx)}&nbsp;m/s</td><td>≥&nbsp;${f1(th.ff)} oder ≥&nbsp;${f1(th.fx)} (nur Einsatz)</td>${k(c.c.wind, c.idx > 0)}</tr>
+        <tr><td>Rel. Feuchte</td><td>${r0(c.uu)} %</td><td>≤&nbsp;${th.uu}</td>${k(c.c.uu)}</tr>
         <tr><td>Windrichtung</td><td>${r0(c.dd)}° ${dirTxt(c.dd)}</td><td>${m.wr ? 'über ' : ''}${th.sec[0]}–${th.sec[1]}°</td>${k(c.c.dd)}</tr>
         <tr><td>Gütsch-Richtung</td><td>${r0(c.gdd)}°</td><td>90–240°</td>${k(c.c.gue)}</tr>
-        <tr><td>Föhnmass F</td><td>${f1(c.F)}</td><td>≥ 2 Föhn, sonst Mischluft</td><td></td></tr></tbody></table>`;
+        <tr><td>Föhnmass F</td><td>${f1(c.F)}</td><td>≥&nbsp;2 Föhn, sonst Mischluft</td><td></td></tr></tbody></table>`;
     } else if (th) crit = `<p class="note">Für die Berechnung fehlen aktuelle Werte${gueH ? '' : ' vom Gütsch'}.</p>`;
     else crit = `<p class="note">Tabelle 1 enthält für diese Station keine Grenzwerte. Gezeigt wird nur der offizielle MeteoSchweiz-Index.${n.off ? '' : ' Für diese Station liefert MeteoSchweiz zurzeit keinen Föhnindex.'}</p>`;
     let agree = '';
@@ -1533,7 +1535,7 @@ function renderDruck() {
   for (let i = 0; i < bands.length - 1; i++) o += `<rect x="${pl}" y="${Y(bands[i + 1])}" width="${W - pl - pr}" height="${Y(bands[i]) - Y(bands[i + 1])}" fill="${DPC[i].c}" opacity=".22"/>`;
   for (let v = Math.ceil(lo / 4) * 4; v <= hi; v += 4) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v > 0 ? '+' : ''}${v}</text>`;
   o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".4"/>`;
-  for (const a of axisTicks(t0, t1, (W - pl - pr) / Math.max(1, (t1 - t0) / 36e5))) o += `<text x="${X(a.t)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
+  for (const a of axisTicks(t0, t1, (W - pl - pr) / Math.max(1, (t1 - t0) / 36e5))) o += `<text x="${Math.min(X(a.t), W - 16)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
   const line = a => a.map((p, i) => (i && p.t - a[i - 1].t > 3 * 36e5 || !i ? 'M' : 'L') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
   const m1 = mod.filter(p => !p.m2), m2 = mod.filter(p => p.m2);
   if (m1.length && m2.length) m2.unshift(m1[m1.length - 1]);                    // Linie ohne Lücke an der Modellgrenze
@@ -1590,8 +1592,8 @@ function withDrive(r, t) {
   if (!r || r.cat == null || r.cat === 0 || !d) return r;
   const noDp = d.dp != null && !(d.dp > C.dpMin), noS = d.south === false;
   if (!noDp && !noS) return r;
-  const why = [noDp ? `kein Südüberdruck (Lugano – Zürich ${d.dp > 0 ? '+' : ''}${f1(d.dp)} hPa)` : null,
-               noS ? `kein Südwind auf der Alpensüdseite (${r0(d.sDir)}°, ${r0(d.sSp * 3.6)} km/h)` : null].filter(Boolean).join(', ');
+  const why = [noDp ? `kein Südüberdruck (Lugano – Zürich ${d.dp > 0 ? '+' : ''}${f1(d.dp)}\u00a0hPa)` : null,
+               noS ? `kein Südwind auf der Alpensüdseite (${r0(d.sDir)}°, ${r0(d.sSp * 3.6)}\u00a0km/h)` : null].filter(Boolean).join(', ');
   return { ...r, cat: isF(r.cat) ? 4 : 0, top: isF(r.cat) ? r.top : null, ohne: why };
 }
 const uvDir = (u, v) => (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;   // Richtung, aus der der Wind kommt
@@ -1812,7 +1814,7 @@ function outlookShort(o, since) {
   if (o.now) return { t: `Föhn erwartet (Modell: ab sofort)`, on: false, soon: true };
   return { t: `Föhn ab ${whenShort(o.start)}${o.ch2 ? ' (ICON-CH2)' : ''}`, on: false, soon: true };
 }
-const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).map(t => `<span class="nw">${esc(t)}</span>`).join(' · ')}</span>` : '';
+const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).map((t, i, A) => String(t).split(', ').map((u, j, B) => `<span class="nw">${esc(u).replace(/ (%|km\/h|Uhr)/g, '&nbsp;$1')}${j < B.length - 1 ? ',' : i < A.length - 1 ? '&nbsp;·' : ''}</span>`).join(' ')).join(' ')}</span>` : '';
 function profNowIdx() {
   if (!PROF) return -1;
   const now = NOW(); let best = 0, dmin = Infinity;
@@ -1867,7 +1869,7 @@ function renderProfile() {
     svg.onclick = e => { const b = svg.getBoundingClientRect(), k = Math.floor((e.clientX - b.left) / b.width * n); if (k >= 0 && k < n) { selK = k; renderCombined(); } };
     // Profil Balzers zur gewählten Stunde
     const sA = PROF.an[selK] || { cat: null };
-    $('#profCol').innerHTML = `<h3>Balzers, ${dayHm(T[selK])}${isCh2(PROF, selK) ? ' <small style="font-weight:400;color:var(--mut)">ICON-CH2</small>' : ''}</h3><div style="margin-bottom:6px"><span class="chip" style="background:${sA.cat == null ? 'var(--line)' : PCAT[sA.cat].c};color:${sA.cat === 1 ? '#3a2c00' : '#fff'}">${desc(sA)}</span></div>
+    $('#profCol').innerHTML = `<h3>Balzers, ${dayHm(T[selK])}${isCh2(PROF, selK) ? ' <small style="font-weight:400;color:var(--mut)">ICON-CH2</small>' : ''}</h3><div style="margin-bottom:6px"><span class="chip" style="white-space:normal;border-radius:12px;padding:3px 12px;background:${sA.cat == null ? 'var(--line)' : PCAT[sA.cat].c};color:${sA.cat === 1 ? '#3a2c00' : '#fff'}">${desc(sA)}</span></div>
       ${sA.airmass ? `<div style="margin-bottom:6px">Luftmasse: <b style="color:${sA.airmass.c}">${sA.airmass.t}</b>${sA.dthCrest != null ? ` (Δθ Boden–3000 m ${f1(sA.dthCrest)} K)` : ''}</div>` : ''}
       <table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
       <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
@@ -2037,7 +2039,7 @@ function renderSection() {
   for (let h = 0; h <= top; h += 1000) o += `<text x="${pl - 6}" y="${Y(h) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${h}</text>`;
   o += `<text x="4" y="${pt - 8}" font-size="12" fill="var(--mut)">m ü. M.</text>`;
   let lastX = -99;
-  for (const q of inV) if (q.name) { const x = X(q.d); if (x - lastX < (W < 600 ? 62 : 72)) continue; lastX = x; o += `<line x1="${x}" x2="${x}" y1="${Y(q.ground)}" y2="${H - pb + 4}" stroke="#fff" opacity=".5"/><text x="${x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--ink)">${esc(q.name)}</text>`; }
+  for (const q of inV) if (q.name) { const x = X(q.d); if (x - lastX < (W < 600 ? 62 : 72)) continue; lastX = x; o += `<line x1="${x}" x2="${x}" y1="${Y(q.ground)}" y2="${H - pb + 4}" stroke="#fff" opacity=".5"/><text x="${x > W - 40 ? W - 2 : x}" y="${H - 8}" text-anchor="${x > W - 40 ? 'end' : 'middle'}" font-size="11" fill="var(--ink)">${esc(q.name)}</text>`; }
   o += `<text x="${pl + 4}" y="${pt + 12}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Süd</text><text x="${W - pr - 4}" y="${pt + 12}" text-anchor="end" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Nord</text>`;
   svg.innerHTML = o;
   secGeom = { pl, pw, d0, d1, D0, D1 };
@@ -2131,7 +2133,7 @@ function renderThProfile() {
   const hang = pts.filter(p => p.kind === 'wr' && p.alt >= 900), mH = hang.length ? hang.reduce((a, p) => a + p.th, 0) / hang.length : null;
   const dB = mT != null && mB != null ? mT - mB : null, dH = mT != null && mH != null ? mT - mH : null, d = dB ?? dH;
   const hangTxt = dH != null ? `<br>Mittleres θ am Hang (${hang.map(p => esc(p.name)).join(', ')}): <b>${f1(mH)} °C</b>, Differenz Tal – Hang: <b>${f1(dH)} K</b>` : '';
-  $('#thTxt').innerHTML = `<p><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal &nbsp;<span style="color:${col.wr}">●</span> Wetterring &nbsp;<span style="color:${col.berg}">●</span> MeteoSchweiz, Berg${P.some(q => !q.lab) ? `<br><span class="note">Punkte ohne Namen: antippen oder mit der Maus darauf zeigen.</span>` : ''}</p>` +
+  $('#thTxt').innerHTML = `<p><span class="nw"><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal</span> &nbsp;<span class="nw"><span style="color:${col.wr}">●</span> Wetterring</span> &nbsp;<span class="nw"><span style="color:${col.berg}">●</span> MeteoSchweiz, Berg</span>${P.some(q => !q.lab) ? `<br><span class="note">Punkte ohne Namen: antippen oder mit der Maus darauf zeigen.</span>` : ''}</p>` +
     (d != null ? `<p>Mittleres θ im Tal (unter 700 m): <b>${f1(mT)} °C</b>${dB != null ? `<br>Mittleres θ auf den Bergstationen: <b>${f1(mB)} °C</b><br>Differenz Tal – Berg: <b>${f1(dB)} K</b>` : ''}${hangTxt}</p><p>${dB == null ? 'Vergleich mit dem Hang, weil Bergwerte fehlen: ' : ''}${d >= CFG.theta.mixed ? `Die Talluft ist so warm wie die Luft ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: gut durchmischte Föhnluft oder starke Durchmischung.` : d < CFG.theta.pool ? `Die Talluft ist deutlich kälter als ${dB == null ? 'am Hang' : 'auf den Bergen'}: Kaltluftsee im Tal.` : `Die Talluft ist etwas kälter als ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: Föhnluft mit Kaltluftanteil oder schwache Schichtung.`}</p>` : '<p class="note">Für den Vergleich fehlen Tal- oder Bergwerte.</p>') +
     `<p class="note">Richtwerte: ab ${CFG.theta.mixed} K gut durchmischt, unter ${CFG.theta.pool} K Kaltluftsee. Die Bergstationen stehen an verschiedenen Orten (Säntis, Piz Martegnas, Gütsch); die Hangstationen des Wetterrings liegen direkt über dem Rheintal.</p>`;
 }
@@ -2234,15 +2236,15 @@ function ftModel() {
 function ftCard(title, sub, cur, series, t0, span, cell, mark) {
   if (!cur) return `<div class="ft"><h3>${title}</h3><p class="note">${sub}</p></div>`;
   const T = FT[cur.r.t], x = cur.x, f1n = v => v == null ? '–' : f1(v);
-  const pr = v => v == null ? '–' : `${f1(v)} mm/h`;
+  const pr = v => v == null ? '–' : `${f1(v)}&nbsp;mm/h`;
   const rows = [
     ['Föhn im Tal', x.foehn == null ? '–' : x.foehn ? 'ja' : 'nein'],
-    [`Kammwind (${x.src === 'PMA' ? 'Piz Martegnas' : x.src === 'GUE' ? 'Gütsch' : x.src || '–'})`, x.dir == null ? '–' : `${Math.round(x.dir)}° ${dirTxt(x.dir)}, ${r0(x.sp * 3.6)} km/h`],
+    [`Kammwind (${x.src === 'PMA' ? 'Piz Martegnas' : x.src === 'GUE' ? 'Gütsch' : x.src || '–'})`, x.dir == null ? '–' : `<span class="nw">${Math.round(x.dir)}° ${dirTxt(x.dir)},</span> <span class="nw">${r0(x.sp * 3.6)} km/h</span>`],
     ['Niederschlag Alpensüdseite (jetzt)', pr(x.south)], [x.top != null ? 'Niederschlag Nordseite Kamm, Vals/Ilanz (jetzt)' : 'Niederschlag Nordseite Kamm, Vals/Ilanz/Disentis/Andeer (jetzt)', pr(x.crestN)],
     ['Niederschlag Rheintal (jetzt)', pr(x.valley)], ['Niederschlag unteres Rheintal / Nordwesten (jetzt)', pr(x.nw)]
   ];
-  if (x.dp !== undefined) rows.push(['Druckdifferenz Lugano–Zürich', x.dp == null ? '–' : `${x.dp > 0 ? '+' : ''}${f1(x.dp)} hPa`]);
-  if (x.dth !== undefined) rows.push([x.dthSrc || 'Δθ Tal – Kammhöhe', x.dth == null ? '–' : `${f1(x.dth)} K`]);
+  if (x.dp !== undefined) rows.push(['Druckdifferenz Lugano–Zürich', x.dp == null ? '–' : `${x.dp > 0 ? '+' : ''}${f1(x.dp)}&nbsp;hPa`]);
+  if (x.dth !== undefined) rows.push([x.dthSrc || 'Δθ Tal – Kammhöhe', x.dth == null ? '–' : `${f1(x.dth)}&nbsp;K`]);
   if (x.am) rows.push(['Luftmasse', `<span style="color:${x.am.c}">${x.am.t}</span>`]);
   let bar = '';
   for (const p of series) { const xx = (p.t - t0) / span * 1440; bar += `<rect x="${(xx - cell).toFixed(1)}" y="0" width="${(cell + .6).toFixed(1)}" height="20" fill="${FT[p.r.t].c}" shape-rendering="crispEdges"><title>${dayHm(new Date(p.t).toISOString())}: ${ftName(p.r)}</title></rect>`; }
@@ -2516,8 +2518,8 @@ function renderStatChart(year) {
   });
   svg.innerHTML = o;
   const yf = cur.reduce((a, c) => a + c.f, 0) / 6, y0 = Math.min(...yrs), y1 = Math.max(...yrs);
-  $('#statNote').innerHTML = `<span style="color:#d9372b">■</span> Föhn ${year} &nbsp;<span style="color:#f2c14e">■</span> Föhnmischluft ${year}` + (mean ? ` &nbsp;<b>—</b> langjähriges Mittel Föhn ${y0}–${y1}` : '') +
-    `<br>Vaduz ${year}${year === CFG.start.slice(0, 4) ? ' (seit dem Start der Seite am 18. Dezember)' : ''}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im langjährigen Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro ganzes Jahr bzw. ${f1(mean[11])} h im Dezember. Quelle Mittel: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten. Quelle: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
+  $('#statNote').innerHTML = `<span class="nw"><span style="color:#d9372b">■</span> Föhn ${year}</span> &nbsp;<span class="nw"><span style="color:#f2c14e">■</span> Föhnmischluft ${year}</span>` + (mean ? ` &nbsp;<span class="nw"><b>—</b> langjähriges Mittel</span> Föhn ${y0}–${y1}` : '') +
+    `<br>Vaduz ${year}${year === CFG.start.slice(0, 4) ? ' (seit dem Start der Seite am 18. Dezember)' : ''}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im langjährigen Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro ganzes Jahr bzw. ${f1(mean[11])} h im Dezember. Quelle Mittel: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
 }
 
 /* ===================== Ensemble ICON-CH1-EPS und ICON-CH2-EPS (icon_ensemble.py) ===================== */
@@ -3007,7 +3009,7 @@ function showErr(msg) {
   m.innerHTML = esc(msg);
 }
 $('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)` + ', in Wangs 90–180°';
-$('#wbRegelTxt').textContent = ' An St. Katrinabrunna, Churerstrasse, Wangs und Chur 80 m gilt der geschätzte Föhn nur, wenn an der Referenzstation mit Föhnindex (Balzers Oksaboda oder Mäls, Bad Ragaz, Chur) spätestens 2 Stunden nach Beginn der Phase Föhn oder Föhnmischluft gemessen wird (oder schon weht); kommt der Föhn dort erst später, ist es ein Verdachtsfall, der von Hand geprüft wird.';
+$('#wbRegelTxt').textContent = ' An St. Katrinabrunna, Churerstrasse, Wangs und Chur\u00a080\u00a0m gilt der geschätzte Föhn nur, wenn an der Referenzstation mit Föhnindex (Balzers Oksaboda oder Mäls, Bad Ragaz, Chur) spätestens 2 Stunden nach Beginn der Phase Föhn oder Föhnmischluft gemessen wird (oder schon weht); kommt der Föhn dort erst später, ist es ein Verdachtsfall, der von Hand geprüft wird.';
 $('#roseSel').addEventListener('change', renderRose);
 $('#statSel').addEventListener('change', () => safe('Statistik', renderStat));
 $('#verMod').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { verMod = +b.dataset.m; safe('Modellkontrolle', renderVer); showRenderErr(); } });
