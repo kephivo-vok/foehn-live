@@ -121,6 +121,7 @@ jobs:
           cp model/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten."
           cp model2/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten ICON-CH2."
           cp faelle/foehnfaelle.json site/foehnfaelle.json
+          cp gelaende/querschnitt.json site/gelaende-querschnitt.json 2>/dev/null || true
           mkdir -p site/archiv && cp faelle/archiv/*.json site/archiv/ 2>/dev/null || true
           cp faelle/klima-vaduz.json site/ 2>/dev/null || true
           python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json || echo "Modellkontrolle fehlgeschlagen."
