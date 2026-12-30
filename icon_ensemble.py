@@ -40,6 +40,9 @@ import icon_foehn_profile as ip
 import prognose_archiv as pa
 
 SEKTOR = (120, 250)
+# Stationen ohne Säule des Querschnitts in der Nähe (kein Ausblick zum Abstimmen): Föhnsektor der Station nach Dürr
+# (wie th.sec in foehn-live.html), damit Südwest-Gradientwind am Bodensee nicht als Föhn zählt.
+SEKTOR_STATION = {'GUT': (90, 190), 'STG': (90, 200)}
 SCHWELLEN = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0]   # m/s, Kandidaten für die Abstimmung
 STANDARD = 3.0
 PAESSE = {'sanbernardino': (46.4966, 9.1716), 'spluegen': (46.5058, 9.3300)}   # Kammhöhe, für den Südantrieb
@@ -69,11 +72,11 @@ def werte(da, idx):
     return np.atleast_1d(np.asarray(sub.values, dtype=float))
 
 
-def foehn(u, v, schwelle):
+def foehn(u, v, schwelle, sektor=SEKTOR):
     if not (np.isfinite(u) and np.isfinite(v)):
         return None
     d = (math.degrees(math.atan2(-u, -v)) + 360) % 360
-    return SEKTOR[0] <= d <= SEKTOR[1] and math.hypot(u, v) >= schwelle
+    return sektor[0] <= d <= sektor[1] and math.hypot(u, v) >= schwelle
 
 
 def abstimmen(ctrl_uv, ausblick):
@@ -242,7 +245,7 @@ def main():
                 else:
                     e = ens[sid][k]
                     uv = (e[0][m - 1], e[1][m - 1]) if e is not None and len(e[0]) >= m else None
-                f = foehn(*uv, schwelle) if uv is not None else None
+                f = foehn(*uv, schwelle, SEKTOR_STATION.get(sid, SEKTOR)) if uv is not None else None
                 if f:
                     f = mit_antrieb(k, m)
                 s += '-' if f is None else ('1' if f else '0')

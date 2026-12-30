@@ -1353,7 +1353,7 @@ function stationCat(m) {
 }
 // Windbird: Schätzung aus Wind, auf die drei Kategorien abgebildet
 const wbCat = l => wbIdx(l);
-const popOut = (o, since) => { const x = outlookShort(o, since); return x ? `<div class="popFc${x.on ? ' on' : x.soon ? ' soon' : ''}"${o ? ` title="${esc(o.s)}"` : ''}>${esc(x.t)}</div>` : ''; };
+const popOut = (o, since, sid) => { const x = outlookShort(o, since) || (sid ? ensOnly(sid) : null); return x ? `<div class="popFc${x.on ? ' on' : x.soon ? ' soon' : ''}"${o ? ` title="${esc(o.s)}"` : ''}>${esc(x.t)}</div>` : ''; };
 /* Zeitraffer: Karte zu einem früheren Zeitpunkt (MAPT in ms, null = jetzt).
    MAPWIN: abgespielter Föhnfall { end, steps } – sonst die letzten 24 Stunden. */
 let MAPT = null, mapTimer = null, MAPWIN = null;
@@ -1483,7 +1483,7 @@ function renderMap() {
       <div style="margin:6px 0">${!ok ? '<span class="chip nd">keine aktuellen Daten</span>' : c.v == null ? '<span class="chip cn">ohne Föhneinstufung</span>' : labelChip(foehnLabel(c.v, gust || 0, L0.t ?? TT, m.abbr))}</div>
       <table>${ok ? row('Wind', `${r0(kmh)} km/h ${dirTxt(L0.DD)}`) + row('Böe', `${r0(gust)} km/h`) + row('Temperatur', `${f1(L0.T)} °C`) + row('Feuchte', `${r0(L0.U)} %`) : row('Daten', L0.t ? 'veraltet' : 'keine')}
       ${n.calc && n.calc.dth != null ? row('Δθ zum Gütsch', `${f1(n.calc.dth)} K`) : ''}</table>
-      ${m.mountain || TT != null ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name), measuredSmn(m.abbr))}
+      ${m.mountain || TT != null ? '' : popOut(stationOutlook(m.lat, m.lon, m.alt, m.name), measuredSmn(m.abbr), m.abbr)}
       <span style="color:#5a6b7c;font-size:13px">${c.src}${ok ? ' · ' + hm(L0.t) + ' Uhr' : ''}</span>`;
     L.marker([m.lat, m.lon], { icon: markerIcon(m.wr ? 'di' : 'sq', c.v, ok ? L0.DD : null, kmh, false, !ok, c.v != null ? foehnLabel(c.v, gust || 0, L0.t ?? TT, m.abbr).c : null), keyboard: true, title: m.name, zIndexOffset: m.wr ? 200 : 400 })
       .bindPopup(pop).bindTooltip(esc(m.name), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
@@ -2653,7 +2653,7 @@ function ens2Range(sid, a, b) {
   return { r: [lo, hi], ps: Math.round(100 * storm / n), n: mx.length };
 }
 function withEns(x, sid, o) {
-  if (!x) return x;
+  if (!x) return ensOnly(sid);
   const p = [...(x.p || [x.t])];
   if (o && o.on && !o.now && !x.on) { const g = fcStrength(sid, o.start, o.end ?? o.last); if (g) p.push(g.k); }
   if (x.on) {                                                   // gemessener Föhn: Stärke laut Modell für den Rest der Phase
@@ -2666,6 +2666,14 @@ function withEns(x, sid, o) {
   return p.length > 1 ? { ...x, p } : x;
 }
 
+/* Stationen abseits des Querschnitts (keine Modellsäule im Umkreis von 7 km, z. B. Güttingen und St. Gallen): Den
+   Ausblick aus Föhnmächtigkeit und Antrieb gibt es dort nicht; es bleibt das Ensemble an der Station selbst (Wind auf
+   10 m aus dem Föhnsektor) mit der Stärke laut Kontrolllauf. */
+function ensOnly(sid) {
+  const et = ensPeriodTxt(sid, true); if (!et) return null;
+  const maj = ensPeriods(sid, .5)[0], g = maj ? fcStrength(sid, maj.a, maj.b) : null;
+  return { t: et, p: g ? [et, g.k] : [et], on: false, soon: !!maj };
+}
 /* ===================== Modellkontrolle (verifikation.py) ===================== */
 let VER = null, VER2 = null, verMod = 1;
 async function loadVer() {
