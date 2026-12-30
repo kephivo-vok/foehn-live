@@ -1,0 +1,21 @@
+# Einmalige Prüfung der letzten MeteoSchweiz-Zeilen (wird wieder entfernt)
+name: Diagnose SMN
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for a in sae gue pma gut stg arh obr rag vad chu; do
+            echo "== $a"
+            curl -s "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/$a/ogd-smn_${a}_t_now.csv" > x.csv
+            python3 - <<'PY'
+          import csv
+          r=list(csv.reader(open('x.csv'),delimiter=';'))
+          h=r[0]; ix={k:h.index(k) for k in ('reference_timestamp','tre200s0','prestas0','ure200s0','fkl010z1') if k in h}
+          for row in r[-4:]: print('  ', {k:row[i] for k,i in ix.items()})
+          PY
+          done
