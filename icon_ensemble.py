@@ -14,6 +14,15 @@ Föhn nur mit Antrieb (wie die Seite): je Mitglied Südüberdruck Lugano – Zü
 der Alpensüdseite, hier aus dem 10-m-Wind auf den Pässen San Bernardino und Splügen (Schwelle am Kontrolllauf auf
 den Südwind im Querschnitt abgestimmt). Ohne Antrieb zählt ein Mitglied nicht als Föhn (föhnähnlicher Bergwind).
 
+Föhnindex im Modell (seit 30.12.2026): Für Stationen mit Grenzwerten zählt ein Mitglied nicht mehr allein nach Wind
+und Richtung, sondern nach demselben Föhnindex wie die Messung – Dürr (2008) für die MeteoSchweiz-Stationen, die
+Wetterring-Methode für die Wetterring-Stationen. Dazu je Mitglied und Stunde an der Station: Temperatur und Taupunkt
+auf 2 m (T_2M, TD_2M -> relative Feuchte), Bodendruck (PS) -> potenzielle Temperatur θ; Referenz Gütsch (θ und
+Windrichtung an der Gitterzelle Gütsch). Kriterien: Δθ Station – Gütsch, Feuchte, Windrichtung im Föhnsektor der
+Station, Mittelwind oder Böe (VMAX_10M), Gütsch aus 90–240°; Fortdauer ohne Windkriterium. Gezählt wird jeder Föhn
+(Föhnindex 1 oder 2). Stationen ohne Grenzwerte (Altenrhein, Oberriet, Bad Ragaz) und Stunden ohne Temperatur-/
+Feuchtewerte: weiterhin Wind aus dem Südsektor. Die Felder werden für mehrere Stunden gleichzeitig geladen.
+
 Ergebnis: model/foehn-ensemble.json
   {"ref_time", "times", "mitglieder": 11, "stationen": {Station: {"m": ["0011…", …], "schwelle": 3.0, "passung": 0.93}}}
   m: je Mitglied eine Zeichenkette mit 1 (Föhn) / 0 / - (keine Daten) je Vorhersagestunde.
@@ -46,6 +55,23 @@ SEKTOR_STATION = {'GUT': (90, 190), 'STG': (90, 200)}
 SCHWELLEN = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0]   # m/s, Kandidaten für die Abstimmung
 STANDARD = 3.0
 PAESSE = {'sanbernardino': (46.4966, 9.1716), 'spluegen': (46.5058, 9.3300)}   # Kammhöhe, für den Südantrieb
+GUETSCH = (46.652, 8.616)          # Referenzstation des Föhnindex (Gütsch ob Andermatt)
+GUE_SEKTOR = (90, 240)
+# Grenzwerte des Föhnindex je Station, wie SMN[].th (Dürr 2008, Tabelle 1) und WRC/WR[].wc bzw. wcSpaeter (Wetterring)
+# in foehn-live.html: ddm Hauptrichtung, sec Sektor, uu max. Feuchte %, dth min. Δθ K, ff/fx min. Mittelwind/Böe m/s.
+_D = lambda ddm, sec, uu, dth, ff, fx, regel='duerr', h=None: dict(ddm=ddm, sec=sec, uu=uu, dth=dth, ff=ff, fx=fx, regel=regel, h=h)
+_W = {'VAD': (170, (60, 260), 50, -2.8, 3.3, 6), 'TRB': (170, (60, 260), 55, -2.0, 3.3, 6), 'STE': (140, (60, 260), 60, -2.8, 3.3, 6),
+      'MAU': (240, (120, 280), 50, -2.8, 3.0, 6), 'RUG': (200, (100, 280), 55, -2.8, 3.3, 6), 'BAL': (120, (50, 220), 52, -2.8, 3.3, 6),
+      'TRI': (170, (60, 260), 50, -2.8, 3.3, 6), 'SCH': (190, (170, 230), 55, -2.0, 3.3, 6)}
+GRENZWERTE = {
+    'GUT': _D(150, (90, 190), 58, -3.1, 2.8, 4.9), 'STG': _D(155, (90, 200), 61, -2.7, 3.3, 5.5),
+    'VAD': _D(170, (60, 260), 48, -2.8, 4.1, 7.6), 'CHU': _D(200, (140, 260), 57, -3.3, 2.8, 5.4),
+    **{sid: _D(*_W[k], regel='wr', h=h) for sid, k, h in [
+        ('balzers-maels', 'BAL', 470), ('balzers-oksaboda', 'BAL', 520), ('triesen-langgasse', 'TRI', 530),
+        ('triesenberg', 'TRB', 1040), ('steg', 'STE', 1295), ('vaduz-landes-gymn', 'VAD', 460), ('mauren', 'MAU', 450),
+        ('gamprin', 'VAD', 470), ('ruggell', 'RUG', 433), ('schellenberg', 'SCH', 620)]},
+}
+WORKER = 3                         # Vorhersagestunden, die gleichzeitig geladen werden
 log = logging.getLogger("foehn-ensemble")
 
 
@@ -79,6 +105,61 @@ def foehn(u, v, schwelle, sektor=SEKTOR):
     return sektor[0] <= d <= sektor[1] and math.hypot(u, v) >= schwelle
 
 
+def rel_feuchte(t_k, td_k):
+    """Relative Feuchte % aus Temperatur und Taupunkt (K), Magnus über Wasser."""
+    if not (np.isfinite(t_k) and np.isfinite(td_k)):
+        return None
+    es = lambda c: 6.112 * math.exp(17.62 * c / (243.12 + c))
+    return max(0.0, min(100.0, 100 * es(td_k - 273.15) / es(t_k - 273.15)))
+
+
+def theta(t_k, ps_pa):
+    if not (np.isfinite(t_k) and np.isfinite(ps_pa)) or ps_pa <= 0:
+        return None
+    return t_k * (100000 / ps_pa) ** 0.286
+
+
+def richtung(u, v):
+    return (math.degrees(math.atan2(-u, -v)) + 360) % 360
+
+
+def im_sektor(d, sek, wr=False):
+    return (sek[0] < d <= sek[1]) if wr else (sek[0] <= d <= sek[1])
+
+
+def foehnindex(reihe, g):
+    """Föhnindex je Stunde (0/1/2, None = Werte fehlen) aus einer Reihe von Stundenwerten eines Mitglieds.
+    reihe[k] = dict(dd, ff, fx, rh, dth, gdd) oder None. g = Grenzwerte der Station.
+    Dürr (2008): Einsatz = Fortdauer-Kriterien UND (ff ODER fx); Fortdauer = Δθ, Feuchte, Sektor, Gütsch.
+    Wetterring: zusätzlich Fortdauer, wenn vor 1 oder 2 Stunden Föhn war und die Fortdauer-Kriterien jetzt oder vor
+    1 Stunde erfüllt sind. F = Δθ + ff − 3/80·|dd − Hauptrichtung|: F ≥ 2 -> 2 (Föhn), sonst 1 (Föhnmischluft)."""
+    wr = g['regel'] == 'wr'
+    cont, ein, F = [], [], []
+    for r in reihe:
+        if r is None or r.get('dth') is None or r.get('rh') is None or r.get('gdd') is None:
+            cont.append(None); ein.append(None); F.append(None)
+            continue
+        gue = im_sektor(r['gdd'], GUE_SEKTOR, wr)
+        c = gue and r['dth'] >= g['dth'] and r['rh'] <= g['uu'] and im_sektor(r['dd'], g['sec'], wr)
+        w = r['ff'] >= g['ff'] or (r.get('fx') is not None and r['fx'] >= g['fx'])
+        cont.append(c); ein.append(c and w)
+        diff = abs(r['dd'] - g['ddm']) if wr else abs((r['dd'] - g['ddm'] + 540) % 360 - 180)
+        F.append(r['dth'] + r['ff'] - 3 / 80 * diff)
+    out, on = [], False
+    for k in range(len(reihe)):
+        if cont[k] is None:
+            out.append(None); on = False
+            continue
+        if wr:
+            a = out[k - 1] if k >= 1 else None
+            b = out[k - 2] if k >= 2 else None
+            on = ein[k] or (bool(a) or bool(b)) and (cont[k] or (k >= 1 and bool(cont[k - 1])))
+        else:
+            on = cont[k] if on else ein[k]
+        out.append((2 if F[k] >= 2 else 1) if on else 0)
+    return out
+
+
 def abstimmen(ctrl_uv, ausblick):
     """Schwelle je Station: beste Übereinstimmung Kontrolllauf 10 m <-> Ausblick (Kategorie 2/3)."""
     paare = [(uv, a) for uv, a in zip(ctrl_uv, ausblick) if uv is not None and a is not None]
@@ -90,6 +171,40 @@ def abstimmen(ctrl_uv, ausblick):
         if best is None or ok > best + 1e-9:
             best, best_s = ok, s
     return best_s, round(best, 2)
+
+
+_JOB = {}
+
+
+def lade_stunde(lead):
+    """Alle Felder einer Vorhersagestunde laden und an den Gitterzellen auswerten (läuft in einem eigenen Prozess).
+    Rückgabe: (lead, {(gestört, Variable): {Ort: Werte je Mitglied}}, Fehlertext oder None)."""
+    ref, idx, st, zus = _JOB['ref'], _JOB['idx'], _JOB['stationen'], _JOB['zusatz']
+    felder = {}
+
+    def hole(var, orte, tries=3, pflicht=False):
+        try:
+            for pert in (False, True):
+                da = lade(var, ref, lead, pert, tries=tries)
+                felder[(pert, var)] = {k: werte(da, idx[k]) for k in orte}
+                del da
+                gc.collect()
+        except Exception as e:
+            felder.pop((False, var), None)
+            if pflicht:
+                raise
+            if tries > 1:
+                log.warning('  +%02dh %s fehlt: %s', lead, var, e)
+    try:
+        for var in ('U_10M', 'V_10M'):
+            hole(var, list(idx), pflicht=True)
+    except Exception as e:
+        return lead, None, str(e)
+    hole('VMAX_10M', st, tries=1 if lead == 0 else 3)   # Böe der vergangenen Stunde; in Stunde 0 meist noch nicht da
+    hole('PMSL', [k for k in zus if k.startswith('p_')])  # Antrieb je Mitglied (fehlt er, gilt der Kontrolllauf)
+    for var in ('T_2M', 'TD_2M', 'PS'):                   # Föhnindex: Temperatur, Feuchte, θ
+        hole(var, [*st, 'g_gue'])
+    return lead, felder, None
 
 
 def main():
@@ -137,51 +252,45 @@ def main():
     zusatz = {**{'p_' + k: v for k, v in ip.PRESSURE_POINTS.items()}, **{'w_' + k: v for k, v in PAESSE.items()}}
     extra = {k: [] for k in zusatz}                    # je Stunde: (Kontrolle, Mitglieder-Array) oder None
 
-    idx = None
     stationen = {sid: v for sid, v in pa.STATIONEN.items()}
+    zusatz['g_gue'] = GUETSCH                         # Gütsch: Windrichtung (und unten θ) für den Föhnindex
+    extra['g_gue'] = []
     ctrl = {sid: [] for sid in stationen}              # (u, v) des Kontrolllaufs je Stunde
     ens = {sid: [] for sid in stationen}               # [(u-Array, v-Array)] je Stunde
     boe = {sid: [] for sid in stationen}               # Böe VMAX_10M je Stunde: (Kontrolle, Mitglieder-Array) oder None
+    luft = {sid: [] for sid in [*stationen, 'g_gue']}  # je Stunde {var: (Kontrolle, Mitglieder-Array)} für T_2M, TD_2M, PS oder None
     n_ok = 0
     log.info('Ensemble für Lauf %s, %d Stunden, %d Stationen', ref_iso, len(leads), len(stationen))
-    for lead in leads:
-        try:
-            felder = {}
-            for pert in (False, True):
-                for var in ('U_10M', 'V_10M'):
-                    da = lade(var, ref, lead, pert)
-                    if idx is None:
-                        lat, lon = np.asarray(da['lat'].values), np.asarray(da['lon'].values)
-                        idx = {sid: ip.nearest_cell(lat, lon, la, lo)[0] for sid, (_, la, lo, _) in stationen.items()}
-                        idx.update({k: ip.nearest_cell(lat, lon, la, lo)[0] for k, (la, lo) in zusatz.items()})
-                    felder[(pert, var)] = {sid: werte(da, i) for sid, i in idx.items()}
-                    del da
-                    gc.collect()
-            for sid in stationen:
-                cu, cv = felder[(False, 'U_10M')][sid][0], felder[(False, 'V_10M')][sid][0]
-                ctrl[sid].append((cu, cv))
-                ens[sid].append((felder[(True, 'U_10M')][sid], felder[(True, 'V_10M')][sid]))
-            # Böen (höchste Böe der Stunde auf 10 m); in Stunde 0 gibt es sie meist noch nicht
-            try:
-                for pert in (False, True):
-                    da = lade('VMAX_10M', ref, lead, pert, tries=1 if lead == 0 else 3)
-                    felder[(pert, 'VMAX_10M')] = {sid: werte(da, idx[sid]) for sid in stationen}
-                    del da
-                for sid in stationen:                 # Stunde 0: Böe der vergangenen Stunde gibt es noch nicht (0)
-                    boe[sid].append(None if lead == 0 else (felder[(False, 'VMAX_10M')][sid][0], felder[(True, 'VMAX_10M')][sid]))
-            except Exception as e:
-                if lead:
-                    log.warning('  +%02dh Böen fehlen: %s', lead, e)
+    # Gitterzellen aus dem ersten Feld bestimmen, dann die Stunden parallel laden (je Stunde ein eigener Prozess)
+    da = lade('U_10M', ref, leads[0], False)
+    lat, lon = np.asarray(da['lat'].values), np.asarray(da['lon'].values)
+    idx = {sid: ip.nearest_cell(lat, lon, la, lo)[0] for sid, (_, la, lo, _) in stationen.items()}
+    idx.update({k: ip.nearest_cell(lat, lon, la, lo)[0] for k, (la, lo) in zusatz.items()})
+    del da, lat, lon
+    gc.collect()
+    global _JOB
+    _JOB = dict(ref=ref, idx=idx, stationen=list(stationen), zusatz=list(zusatz))
+    import concurrent.futures as cf
+    import multiprocessing as mp
+    with cf.ProcessPoolExecutor(max_workers=WORKER, mp_context=mp.get_context('fork')) as pool:
+        for lead, felder, fehler in pool.map(lade_stunde, leads):
+            if fehler:
+                log.error('  +%02dh übersprungen: %s', lead, fehler)
                 for sid in stationen:
-                    boe[sid].append(None)
-            # Antrieb je Mitglied: Luftdruck Lugano/Zürich und Wind auf den Pässen (fehlt er, gilt der Kontrolllauf)
-            try:
-                for pert in (False, True):
-                    da = lade('PMSL', ref, lead, pert)
-                    felder[(pert, 'PMSL')] = {k: werte(da, idx[k]) for k in zusatz if k.startswith('p_')}
-                    del da
-            except Exception as e:
-                log.warning('  +%02dh Luftdruck der Mitglieder fehlt: %s', lead, e)
+                    ctrl[sid].append(None); ens[sid].append(None); boe[sid].append(None)
+                for k in luft:
+                    luft[k].append(None)
+                for k in zusatz:
+                    extra[k].append(None)
+                continue
+            for sid in stationen:
+                ctrl[sid].append((felder[(False, 'U_10M')][sid][0], felder[(False, 'V_10M')][sid][0]))
+                ens[sid].append((felder[(True, 'U_10M')][sid], felder[(True, 'V_10M')][sid]))
+                ok = lead and (False, 'VMAX_10M') in felder and (True, 'VMAX_10M') in felder
+                boe[sid].append((felder[(False, 'VMAX_10M')][sid][0], felder[(True, 'VMAX_10M')][sid]) if ok else None)
+            for k in luft:
+                ok = all((p_, v) in felder for p_ in (False, True) for v in ('T_2M', 'TD_2M', 'PS'))
+                luft[k].append({v: (felder[(False, v)][k][0], felder[(True, v)][k]) for v in ('T_2M', 'TD_2M', 'PS')} if ok else None)
             for k in zusatz:
                 var = ('PMSL',) if k.startswith('p_') else ('U_10M', 'V_10M')
                 if all((False, v) in felder and (True, v) in felder for v in var):
@@ -189,15 +298,8 @@ def main():
                 else:
                     extra[k].append(None)
             n_ok += 1
-            log.info('  +%02dh fertig (%d Mitglieder)', lead, 1 + len(felder[(True, 'U_10M')][next(iter(stationen))]))
-        except Exception as e:
-            log.error('  +%02dh übersprungen: %s', lead, e)
-            for sid in stationen:
-                ctrl[sid].append(None)
-                ens[sid].append(None)
-                boe[sid].append(None)
-            for k in zusatz:
-                extra[k].append(None)
+            log.info('  +%02dh fertig (%d Mitglieder%s)', lead, 1 + len(felder[(True, 'U_10M')][next(iter(stationen))]),
+                     '' if luft['g_gue'][-1] else ', ohne Temperatur/Feuchte')
     if n_ok == 0:
         log.error('Keine Stunde verarbeitet')
         return 1
@@ -229,16 +331,34 @@ def main():
             sued = foehn(uv[0], uv[1], pass_schwelle)
         return dp_ok is not False and sued is not False
 
-    out_st, arch_st = {}, {}
-    for sid in stationen:
-        kat = ausblick.get(sid)
-        # Abstimmung nur auf den Südwind im Tal: Stunden ohne Antrieb (Bergwind, Kategorie 4) zählen als Südwind
-        aus = [None if (kat is None or c == '-') else c in '234' for c in (kat or '-' * len(leads))]
-        schwelle, passung = abstimmen(ctrl[sid], aus)
-        n_m = 1 + max((len(x[0]) for x in ens[sid] if x is not None), default=0)
-        mitglieder = []
+    def wert(k, m, ort, var):
+        lw = luft[ort][k]
+        if not lw:
+            return np.nan
+        c, e = lw[var]
+        return c if m == 0 else (e[m - 1] if len(e) >= m else np.nan)
+
+    def stundenwerte(k, m, uv, sid, g):
+        """Stundenwerte eines Mitglieds an der Station für den Föhnindex (None, wenn etwas fehlt)."""
+        gu = extra['g_gue'][k]
+        if gu is None or not luft[sid][k]:
+            return None
+        gx = (lambda x: x[0]) if m == 0 else (lambda x: x[1][m - 1] if len(x[1]) >= m else np.nan)
+        gu_u, gu_v = gx(gu[0]), gx(gu[1])
+        th_s = theta(wert(k, m, sid, 'T_2M'), wert(k, m, sid, 'PS'))
+        th_g = theta(wert(k, m, 'g_gue', 'T_2M'), wert(k, m, 'g_gue', 'PS'))
+        rh = rel_feuchte(wert(k, m, sid, 'T_2M'), wert(k, m, sid, 'TD_2M'))
+        if th_s is None or th_g is None or rh is None or not (np.isfinite(gu_u) and np.isfinite(gu_v)):
+            return None
+        korr = (460 - g['h']) / 1000 * 2 if g['regel'] == 'wr' else 0.0   # Höhenkorrektur der Wetterring-Methode
+        b = boe[sid][k]
+        fx = None if b is None else (b[0] if m == 0 else (b[1][m - 1] if len(b[1]) >= m else None))
+        return {'dd': richtung(*uv), 'ff': float(math.hypot(*uv)), 'fx': None if fx is None or not np.isfinite(fx) else float(fx),
+                'rh': rh, 'dth': th_s + korr - th_g, 'gdd': richtung(gu_u, gu_v)}
+
+    def alt_wind(sid, n_m, schwelle, mit_antrieb):
+        """Zum Vergleich im Protokoll: Föhnstunden nur nach Wind und Richtung (bisheriges Verfahren)."""
         for m in range(n_m):
-            s = ''
             for k in range(len(leads)):
                 if m == 0:
                     uv = ctrl[sid][k]
@@ -246,14 +366,61 @@ def main():
                     e = ens[sid][k]
                     uv = (e[0][m - 1], e[1][m - 1]) if e is not None and len(e[0]) >= m else None
                 f = foehn(*uv, schwelle, SEKTOR_STATION.get(sid, SEKTOR)) if uv is not None else None
+                yield '1' if f and mit_antrieb(k, m) else '0'
+
+    out_st, arch_st = {}, {}
+    for sid in stationen:
+        kat = ausblick.get(sid)
+        # Abstimmung nur auf den Südwind im Tal: Stunden ohne Antrieb (Bergwind, Kategorie 4) zählen als Südwind
+        aus = [None if (kat is None or c == '-') else c in '234' for c in (kat or '-' * len(leads))]
+        schwelle, passung = abstimmen(ctrl[sid], aus)
+        n_m = 1 + max((len(x[0]) for x in ens[sid] if x is not None), default=0)
+        g = GRENZWERTE.get(sid)
+        mitglieder, nur_wind, luft_c = [], 0, {'t': [], 'rh': [], 'dth': []}
+        for m in range(n_m):
+            uvs, reihe = [], []
+            for k in range(len(leads)):
+                if m == 0:
+                    uv = ctrl[sid][k]
+                else:
+                    e = ens[sid][k]
+                    uv = (e[0][m - 1], e[1][m - 1]) if e is not None and len(e[0]) >= m else None
+                uvs.append(uv)
+                reihe.append(stundenwerte(k, m, uv, sid, g) if g and uv is not None else None)
+            idx_f = foehnindex(reihe, g) if g else [None] * len(leads)
+            s = ''
+            for k, uv in enumerate(uvs):
+                if uv is None:
+                    s += '-'
+                    continue
+                if idx_f[k] is not None:                       # Föhnindex (Föhn oder Föhnmischluft)
+                    f = idx_f[k] >= 1
+                else:                                          # ohne Grenzwerte bzw. ohne Temperatur/Feuchte: Wind
+                    f = foehn(*uv, schwelle, SEKTOR_STATION.get(sid, SEKTOR))
+                    nur_wind += 1 if g else 0
                 if f:
                     f = mit_antrieb(k, m)
-                s += '-' if f is None else ('1' if f else '0')
+                s += '1' if f else '0'
             mitglieder.append(s)
+            if m == 0:                                         # Kontrolllauf: Temperatur, Feuchte, Δθ zur Anzeige
+                for r, k in zip(reihe if g else [None] * len(leads), range(len(leads))):
+                    lw = luft[sid][k]
+                    tc = float(lw['T_2M'][0]) - 273.15 if lw and np.isfinite(lw['T_2M'][0]) else None
+                    rh = rel_feuchte(lw['T_2M'][0], lw['TD_2M'][0]) if lw else None
+                    luft_c['t'].append(None if tc is None else round(tc, 1))
+                    luft_c['rh'].append(None if rh is None else int(round(rh)))
+                    luft_c['dth'].append(None if not r or r.get('dth') is None else round(r['dth'], 1))
+        if g:
+            alt_n = sum(c == '1' for c in alt_wind(sid, n_m, schwelle, mit_antrieb))
+            neu_n = sum(c == '1' for mm in mitglieder for c in mm)
+            log.info('  %-18s Föhnindex: %4d Föhnstunden (nur Wind und Richtung wären es %4d)%s', sid, neu_n, alt_n,
+                     f', {nur_wind} Stunden ohne Temperatur/Feuchte' if nur_wind else '')
         # Stärke in km/h (gerundet): Kontrolllauf Mittelwind und Böe je Stunde, Mitglieder Böe je Stunde
         kmh = lambda x: None if x is None or not np.isfinite(x) else int(round(float(x) * 3.6))
         w = {'ff': [kmh(np.hypot(*uv)) if uv is not None else None for uv in ctrl[sid]],
              'fx': [kmh(b[0]) if b is not None else None for b in boe[sid]]}
+        if any(x is not None for x in luft_c['t']):
+            w.update(luft_c)                                   # Temperatur °C, Feuchte %, Δθ zum Gütsch K (Kontrolllauf)
         mfx = []
         for m in range(n_m):
             if m == 0:
@@ -261,10 +428,11 @@ def main():
             else:
                 mfx.append([kmh(b[1][m - 1]) if b is not None and len(b[1]) >= m else None for b in boe[sid]])
         out_st[sid] = {'m': mitglieder, 'schwelle': schwelle, 'passung': passung,
+                       'kriterien': 'foehnindex-' + g['regel'] if g else 'wind',
                        'w': w if any(x is not None for x in w['fx']) or any(x is not None for x in w['ff']) else None,
                        'mfx': mfx if any(x is not None for r in mfx for x in r) else None}
         arch_st[sid] = mitglieder
-    res = {'source': f'MeteoSchweiz {ip.MODELL}-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m (Open Government Data)',
+    res = {'source': f'MeteoSchweiz {ip.MODELL}-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m, Temperatur, Taupunkt und Bodendruck (Open Government Data)',
            'model': ip.MODELL,
            'ref_time': ref_iso, 'times': times, 'complete': n_ok == len(leads),
            'mitglieder': max(len(v['m']) for v in out_st.values()), 'sektor': SEKTOR, 'stationen': out_st,

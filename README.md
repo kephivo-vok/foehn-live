@@ -54,7 +54,7 @@ Cron Trigger hinzufügen. Danach die Worker-Adresse in `foehn-live.html` bei `wr
 - **Statistik-Grundlagen** (`foehn_archiv.py`, Workflow «Statistik-Grundlagen», täglich): MeteoSchweiz-Stationen rückwirkend ab 1. Januar; langjähriges Mittel der Föhnstunden in Vaduz (`faelle/klima-vaduz.json`, offizieller Föhnindex seit 2004).
 - **Prognose-Archiv** (`prognose_archiv.py`, im Modell-Workflow): jeder ICON-CH1-Lauf je Station und Stunde (Kategorie 0–3 wie der Ausblick), `faelle/prognosen/JJJJ-MM.json`.
 - **Modellkontrolle** (`verifikation.py`, bei jeder Aktualisierung): Beurteilung je Föhnphase (Übereinstimmung der Föhnstunden; gemessener Beginn und gemessenes Ende auf die Stunde gerundet: xx:10–30 ab, xx:40–50 auf, xx:00 bleibt; 100 % nur bei stundengenauem Beginn und Ende), Treffer, Fehlalarme und Abweichung von Föhnbeginn und -ende je Station → `verifikation.json`. Ab 3 Fällen zeigt der Ausblick einen Erfahrungswert.
-- **Ensemble** (`icon_ensemble.py`, Job «ensemble» im Modell-Workflow): 11 Läufe (Kontrolle + 10 gestörte), Wind 10 m; Schwelle je Station am Kontrolllauf abgestimmt → `foehn-ensemble.json`.
+- **Ensemble** (`icon_ensemble.py`, Job «ensemble» im Modell-Workflow): 11 Läufe (Kontrolle + 10 gestörte), Föhnindex der Station im Modell (siehe «Föhnindex im Ensemble»); ohne Grenzwerte Wind 10 m mit am Kontrolllauf abgestimmter Schwelle → `foehn-ensemble.json`.
 - **Zeitraffer**: Regler und Abspielknopf unter der Karte, letzte 24 Stunden aus den bereits geladenen Messreihen.
 - Workflow «Modell ICON-CH1» von Hand mit «neu_rechnen» starten, um den neuesten Lauf erneut zu rechnen.
 
@@ -158,3 +158,10 @@ GitHub startet die Zeitpläne (cron) der Workflows oft 30–60 Minuten zu spät.
 ## Föhn an Windbird-Stationen nur mit Bestätigung
 
 `windbird_pruefung.py` (im Ablauf «Messdaten und Seite») prüft die Föhnschätzung der Windbirds St. Katrinabrunna, Churerstrasse (Referenz Balzers Oksaboda oder Mäls), Wangs Landeplatz (Bad Ragaz) und Chur 80m AGL (Chur): Eine vermutete Föhnphase gilt nur, wenn an der Referenz spätestens 2 Stunden nach Beginn Föhn oder Föhnmischluft gemessen wird (oder schon weht). Sonst wird die Markierung entfernt. Kommt der Föhn an der Referenz später, aber noch während der Phase, ist es ein Verdachtsfall: gesammelt in `faelle/wb-verdacht.json` (Feld `geprueft`), gemeldet im Tagesbericht. Die Seite liest `windbird-pruefung.json` und zeigt unbestätigte Phasen schraffiert. Andere Windbirds bleiben bei der reinen Schätzung aus Windrichtung und -stärke.
+
+## Föhnindex im Ensemble (30.12.2026)
+- `icon_ensemble.py` lädt je Vorhersagestunde zusätzlich Temperatur und Taupunkt auf 2 m (T_2M, TD_2M) und den Bodendruck (PS) für Kontrolllauf und alle Mitglieder, an jeder Station und am Gütsch.
+- Ein Mitglied hat an einer Station Föhn, wenn der **Föhnindex der Station** im Modell Föhn oder Föhnmischluft ergibt: Dürr (2008) an Güttingen, St. Gallen, Vaduz und Chur, die Wetterring-Methode (mit Höhenkorrektur und Fortdauer über 1–2 Stunden) an den Wetterring-Stationen – mit denselben Grenzwerten wie bei den Messungen (Liste `GRENZWERTE`, muss zu `SMN[].th` und `WRC` in der Seite passen). Kriterien: Sektor, Mittelwind oder Böe, relative Feuchte, Δθ zum Gütsch, Gütsch aus 90–240°. Dazu weiterhin der Südantrieb.
+- Altenrhein, Oberriet und Bad Ragaz haben keine Grenzwerte: dort weiterhin Wind aus dem Südsektor. Ebenso Stunden, in denen Temperatur oder Feuchte fehlen.
+- Kontrolllauf je Station: Temperatur (°C), Feuchte (%), Δθ (K) in `w.t`, `w.rh`, `w.dth`. Die Seite zeigt zum Föhnzeitraum «Temperatur +x K, Feuchte bis y %».
+- Die Stunden werden in 3 Prozessen gleichzeitig geladen; das Protokoll vergleicht je Station die Föhnstunden mit dem bisherigen Verfahren (nur Wind und Richtung).
