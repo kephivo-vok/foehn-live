@@ -2560,6 +2560,8 @@ async function loadFaelle() {
 }
 const dLong = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dShort = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+// Dauer der höchsten erreichten Stufe einer Station (Föhnsturm, orkanartig, Föhnorkan, extrem; jeweils «oder stärker»)
+const stufeDauer = x => x.stufe_max >= 3 ? [null, null, null, x.sturm_h, x.orkan_h, x.foehnorkan_h, x.extrem_h][Math.min(6, x.stufe_max)] : null;
 function fallHtml(c, live, verd) {
   const g = c.spitzenboe, L = c.stufe_max != null ? stufeLabel(c.stufe_max) : g ? foehnLabel(2, g.kmh) : null;
   const stTop = (c.stationen || []).filter(x => x.stufe_max != null && x.stufe_max >= 3).sort((a, b) => b.stufe_max - a.stufe_max || b.sturm_h - a.sturm_h);
@@ -2574,10 +2576,10 @@ function fallHtml(c, live, verd) {
     c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
     c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
     c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '', verFall(c)].join('');
-  const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td><td>${x.stufe_max != null ? labelChip(stufeLabel(x.stufe_max)) + (x.stufe_max >= 3 ? ` <small>${f1(x.sturm_h)} h</small>` : '') : '–'}</td></tr>`).join('');
+  const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td><td>${x.stufe_max != null ? labelChip(stufeLabel(x.stufe_max)) + (stufeDauer(x) != null ? ` <small>${f1(stufeDauer(x))} h</small>` : '') : '–'}</td></tr>`).join('');
   // Handy: je Station eine kompakte Zeile mit Messgrössen; Stationen ohne Föhn eingeklappt
   const hh = v => v ? `${f1(v)} h` : '–';
-  const item = x => `<li><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span>${x.stufe_max >= 3 ? ` · <span>Höchste Stufe <b>${stufeLabel(x.stufe_max).t}</b> (${f1(x.sturm_h)} h)</span>` : ''}</li>`;
+  const item = x => `<li><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span>${x.stufe_max >= 3 ? ` · <span>Höchste Stufe <b>${stufeLabel(x.stufe_max).t}</b>${stufeDauer(x) != null ? ` (${f1(stufeDauer(x))} h)` : ''}</span>` : ''}</li>`;
   const stA = (c.stationen || []).filter(x => x.foehn_h || x.mischluft_h), stB = (c.stationen || []).filter(x => !(x.foehn_h || x.mischluft_h));
   const list = (c.stationen || []).length ? `<div class="fallList"><ul>${stA.map(item).join('') || '<li class="note">Keine Station mit Föhn.</li>'}</ul>${stB.length ? `<details><summary>${stB.length} weitere Station${stB.length === 1 ? '' : 'en'} ohne Föhn</summary><ul>${stB.map(item).join('')}</ul></details>` : ''}</div>` : '';
   const play = `<button type="button" class="fallPlay" data-von="${esc(c.beginn)}" data-bis="${live ? '' : esc(c.ende || '')}">▶ Auf der Karte abspielen</button>`;
