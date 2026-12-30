@@ -168,6 +168,6 @@ GitHub startet die Zeitpläne (cron) der Workflows oft 30–60 Minuten zu spät.
 
 ## Benachrichtigungen über ntfy (30.12.2026)
 - `benachrichtigung.py` läuft bei jedem Datenabruf (Workflow «Messdaten und Seite»), je Station einzeln: erste Meldung bei einer Böe über 75 km/h bzw. einem 10-Minuten-Mittel über 80 km/h, danach bei jedem neuen Tageshöchstwert der Station (Zeit und Wert). Tag = Kalendertag in Liechtenstein.
-- Stationen: MeteoSchweiz im Tal (Güttingen bis Chur) und alle Wetterring-Stationen; bei Werten über die Export-Schnittstelle keine Mittelwind-Meldung (kein echtes 10-Minuten-Mittel). Böen über 200 bzw. Mittel über 150 km/h gelten als Messfehler.
+- Stationen: MeteoSchweiz im Tal (Güttingen bis Chur), alle Wetterring-Stationen und die Windbirds der Karte (aus dem Verlauf, deshalb läuft der Schritt nach `verlauf.py`); bei Werten über die Export-Schnittstelle und bei Windbirds keine Mittelwind-Meldung (kein echtes 10-Minuten-Mittel). Böen über 200 bzw. Mittel über 150 km/h gelten als Messfehler.
 - Das ntfy-Thema steht im GitHub-Geheimnis **NTFY_TOPIC** (vom Nutzer gesetzt, nicht im Repository). Zustand: `site/wetterring-data/_ntfy.json`.
 - Workflow **Benachrichtigung testen** (von Hand): schickt eine Testmeldung.

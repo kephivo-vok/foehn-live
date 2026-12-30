@@ -10,8 +10,9 @@ Tag = Kalendertag in Liechtenstein (Europe/Vaduz). Gezählt werden alle Messwert
 Kommen in einem Durchlauf mehrere neue Höchstwerte zusammen (z. B. MeteoSchweiz liefert mehrere 10-Minuten-Werte auf
 einmal), gibt es eine Meldung mit dem höchsten Wert.
 
-Stationen: MeteoSchweiz im Tal (Güttingen bis Chur) und alle Wetterring-Stationen. Bei Werten über die
-Export-Schnittstelle des Wetterrings (nur Stichproben, kein echtes 10-Minuten-Mittel) gibt es keine Mittelwind-Meldung.
+Stationen: MeteoSchweiz im Tal (Güttingen bis Chur), alle Wetterring-Stationen und die Windbirds der Karte (Werte aus
+dem Verlauf, wetterring-data/verlauf, von verlauf.py). Bei Werten über die Export-Schnittstelle des Wetterrings und
+bei Windbirds (nur kurze Mittel, kein echtes 10-Minuten-Mittel) gibt es nur Böen-Meldungen.
 Unplausible Werte (Böe über 200 km/h, Mittelwind über 150 km/h) werden nicht gemeldet.
 
 Kanal: ntfy (https://ntfy.sh). Das Thema steht im GitHub-Geheimnis NTFY_TOPIC (Umgebungsvariable); fehlt es, wird
@@ -63,6 +64,25 @@ def senden(topic, titel, text, prio=3, tags=('dash',)):
     return ok
 
 
+def windbirds(daten, jetzt):
+    """Windbirds aus dem Verlauf (UTC-Tagesdateien): {Kennung: (Name, {t: Zeile mit FF/FX in m/s})}."""
+    out = {}
+    for d in (jetzt - 86400, jetzt):
+        tag = dt.datetime.fromtimestamp(d, dt.timezone.utc).date().isoformat()
+        j = ff.load_json(os.path.join(daten, 'wetterring-data', 'verlauf', tag + '.json'), None)
+        if not j:
+            continue
+        for sid, a in (j.get('s') or {}).items():
+            if sid not in (j.get('wb') or {}):
+                continue
+            name, rows = out.setdefault(sid, (j['wb'][sid][0].replace('Föhn-Messstation ', ''), {}))
+            for k, e in enumerate(a):
+                if e and len(e) >= 3:
+                    rows[j['t0'] + k * 600] = {'FF': None if e[1] is None else e[1] / 3.6,
+                                               'FX': None if e[2] is None else e[2] / 3.6}
+    return out
+
+
 def tagesmax(rows, tag, feld, grenze):
     """Höchster Wert (km/h) des Tages und seine Zeit aus {t: Zeile}."""
     best = None
@@ -96,14 +116,17 @@ def main():
     abruf = ff.load_json(os.path.join(a.daten, 'wetterring-data', '_abruf.json'), {})
     heute = dt.datetime.now(TZ).date().isoformat()
 
-    for sid, (name, quelle) in STATIONEN.items():
-        rows = ff.parse_csv(ff.smn_path(a.daten, sid) if quelle == 'MeteoSchweiz'
-                            else os.path.join(a.daten, 'wetterring-data', sid + '.csv'))
+    wb = windbirds(a.daten, int(dt.datetime.now(dt.timezone.utc).timestamp()))
+    alle = {**{sid: (n, q, None) for sid, (n, q) in STATIONEN.items()}, **{sid: (n, 'Windbird', r) for sid, (n, r) in wb.items()}}
+    for sid, (name, quelle, rows) in alle.items():
+        if rows is None:
+            rows = ff.parse_csv(ff.smn_path(a.daten, sid) if quelle == 'MeteoSchweiz'
+                                else os.path.join(a.daten, 'wetterring-data', sid + '.csv'))
         z = zustand.get(sid)
         neu_station = z is None
         if z is None or z.get('tag') != heute:
             z = {'tag': heute, 'boe': 0.0, 'mittel': 0.0}
-        export = (abruf.get(sid) or {}).get('quelle') == 'export'
+        export = (abruf.get(sid) or {}).get('quelle') == 'export' or quelle == 'Windbird'
         arten = [('boe', 'FX', BOE_KMH, MAX_BOE)] + ([] if export else [('mittel', 'FF', MITTEL_KMH, MAX_MITTEL)])
         for art, feld, schwelle, grenze in arten:
             m = tagesmax(rows, heute, feld, grenze)
