@@ -2144,7 +2144,7 @@ function flowStep(dt) {
   FLOW.P.length = n;
   // Spuren langsam ausblenden
   c.globalCompositeOperation = 'destination-out'; c.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 1.4)})`; c.fillRect(0, 0, cv.width, cv.height);
-  c.globalCompositeOperation = 'source-over'; c.lineCap = 'round';
+  c.globalCompositeOperation = 'source-over'; c.lineCap = 'round'; c.shadowColor = 'rgba(15,29,43,.55)'; c.shadowBlur = 2 * s;
   c.save(); c.beginPath(); c.rect(F.pl * s, F.pt * s, F.pw * s, F.ph * s); c.clip();
   const kpx = Math.max(1.6, F.pw / 320), kmPx = (F.d1 - F.d0) / F.pw, mPx = F.top / F.ph;
   const X = d => (F.pl + (d - F.d0) / (F.d1 - F.d0) * F.pw) * s, Y = h => (F.pt + (F.top - h) / F.top * F.ph) * s;
