@@ -40,7 +40,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-# Meteobridge-Kennung je Station (leer = übersprungen). Auf GitHub kommen die Kennungen aus dem Secret WR_TOKENS. Steg (Meteoplug), Vaduz Landes-Gymn. und Gamprin fehlen noch.
+# Meteobridge-Kennung je Station (leer = übersprungen). Auf GitHub kommen die Kennungen aus dem Secret WR_TOKENS.
+# Steg (Meteoplug), Vaduz Landes-Gymn. und Gamprin haben keinen Zugang, Ruggell antwortet seit 18.12.2026 mit HTTP 503:
+# diese Stationen kommen über die Export-Schnittstelle des Wetterrings (pull_export, EXPORT_IDS).
 WR_STATIONS = {
     'balzers-maels':     '',
     'balzers-oksaboda':  '',
@@ -311,6 +313,9 @@ def pull_station(sid, token, base):
     return dict(zip(FIELDS, body.split(';')))
 
 
+WR_OK = set()     # Stationen, die in diesem Lauf direkt bei der Meteobridge geklappt haben
+
+
 def pull_wr(out, base, chart_url=CHART_URL):
     todo = {s: t for s, t in WR_STATIONS.items() if re.fullmatch(r'[0-9a-f]{32}', t or '')}
     now = int(time.time())
@@ -334,6 +339,7 @@ def pull_wr(out, base, chart_url=CHART_URL):
                 slot = t // 600 * 600                     # Ende des 10-Minuten-Intervalls (wie MeteoSchweiz)
                 store(out, sid, slot, v)
                 ok += 1
+                WR_OK.add(sid)
                 status[sid] = {'ok': now, 'fehler': None, 'seit': None}
                 print(f'{sid}: ok {time.strftime("%H:%M", time.gmtime(slot))} UTC')
                 try:
@@ -349,12 +355,120 @@ def pull_wr(out, base, chart_url=CHART_URL):
                 fehler = re.sub(r'[0-9a-fA-F]{32}', '…', str(e)).replace(todo[sid], '…')[:120]
                 status[sid] = {'ok': alt.get('ok'), 'fehler': fehler, 'seit': alt.get('seit') or now}
     for sid in list(status):
-        if sid not in todo:
+        if sid not in todo and sid not in EXPORT_IDS:
             del status[sid]
     try:
         os.makedirs(os.path.dirname(spfad), exist_ok=True)
         with open(spfad, 'w', encoding='utf-8') as f:
             json.dump(status, f)
+    except OSError:
+        pass
+    return ok, len(todo)
+
+
+# ---- Wetterring-Stationen über die Export-Schnittstelle des Wetterring-Servers (eboxx) ----
+# Für Stationen ohne öffentlichen Meteobridge-Zugang. Die Schnittstelle liefert den jeweils letzten Upload der
+# Meteobridge: Temperatur, Feuchte, Luftdruck auf Meereshöhe, momentanen Wind (km/h), Windrichtung, Tagesregen und
+# Tageshöchstböe – aber weder ein 10-Minuten-Mittel noch eine 10-Minuten-Böe. Darum werden die Werte je 10-Minuten-
+# Intervall aus den Abrufen (alle ~5 Minuten) gebildet: Mittelwind = Mittel der Stichproben, Böe = grösste Stichprobe
+# bzw. die neue Tageshöchstböe, wenn diese im Intervall gestiegen ist. Für einen Föhnindex nach Dürr reicht das nicht;
+# die Seite zeigt diese Stationen deshalb ohne Föhneinstufung, bis die Schnittstelle Mittelwind und Böe liefert.
+EXPORT_URL = 'https://wetterring-admin.eboxx.at/App/bin/station_export.php?id={id}'
+EXPORT_IDS = {'ruggell': 60, 'gamprin': 61, 'vaduz-landes-gymn': 58, 'steg': 59}
+EXPORT_ALT = {'ruggell': 433, 'gamprin': 470, 'vaduz-landes-gymn': 460, 'steg': 1295}
+EXPORT_ALT_MAX = 30 * 60     # ältere Uploads gelten als «Station offline»
+
+
+def _ortszeit_utc(s):
+    """«2026-12-30 08:04:00» (Ortszeit Liechtenstein) -> Unix-Zeit"""
+    from zoneinfo import ZoneInfo
+    import datetime as _dt
+    d = _dt.datetime.strptime(s.strip(), '%Y-%m-%d %H:%M:%S').replace(tzinfo=ZoneInfo('Europe/Vaduz'))
+    return int(d.timestamp())
+
+
+def _qfe(qff, alt, t):
+    """Stationsdruck aus dem auf Meereshöhe reduzierten Druck (barometrische Höhenformel, Temperatur der Station)"""
+    tk = (t if t is not None else 5.0) + 273.15 + 0.0065 * alt / 2
+    return qff * math.exp(-9.80665 * alt / (287.05 * tk))
+
+
+def pull_export(out, url=EXPORT_URL):
+    # Stationen ohne Meteobridge-Zugang oder deren Meteobridge-Abruf in diesem Lauf fehlschlug (z. B. Ruggell: HTTP 503)
+    todo = {s: i for s, i in EXPORT_IDS.items() if s not in WR_OK}
+    if not todo:
+        return 0, 0
+    now = int(time.time())
+    zpfad = os.path.join(out, 'wetterring-data', '_export.json')    # Stichproben des laufenden Intervalls
+    try:
+        with open(zpfad, encoding='utf-8') as f:
+            zst = json.load(f)
+    except (OSError, ValueError):
+        zst = {}
+    spfad = os.path.join(out, 'wetterring-data', '_abruf.json')
+    try:
+        with open(spfad, encoding='utf-8') as f:
+            status = json.load(f)
+    except (OSError, ValueError):
+        status = {}
+
+    def eins(sid, sid_id):
+        st, raw = fetch(url.format(id=sid_id), timeout=20, tries=2)
+        if st != 200:
+            raise RuntimeError(f'HTTP {st}')
+        return json.loads(raw.decode('utf-8', 'replace'))
+
+    ok = 0
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        futs = {ex.submit(eins, s, i): s for s, i in todo.items()}
+        for fu in cf.as_completed(futs):
+            sid = futs[fu]
+            try:
+                j = fu.result()
+                w = j.get('weatherData') or {}
+                t = _ortszeit_utc(w.get('updated') or '')
+                if now - t > EXPORT_ALT_MAX:
+                    raise RuntimeError(f'letzter Upload {time.strftime("%d.%m. %H:%M", time.gmtime(t))} UTC – Station offline')
+                f = lambda k: (float(w[k]) if isinstance(w.get(k), (int, float)) else None)
+                T, U, Q, ws, dd, rd, dmax = (f('temperature'), f('airHumidity'), f('airPressure'), f('windSpeed'),
+                                             f('windDirection'), f('rainRateDay'), f('windSpeedMaxDay'))
+                slot = min(t, now) // 600 * 600                  # wie bei den übrigen Wetterring-Stationen
+                z = zst.get(sid) or {}
+                if z.get('slot') != slot:
+                    z = {'slot': slot, 'n': 0, 'sum': 0.0, 'max': None, 'dmax0': z.get('dmax'), 'tag0': z.get('tag')}
+                from zoneinfo import ZoneInfo
+                import datetime as _dt
+                tag = _dt.datetime.fromtimestamp(t, ZoneInfo('Europe/Vaduz')).strftime('%Y-%m-%d')   # Tageswerte gelten ab Mitternacht Ortszeit
+                if z.get('dmax0') is None and z['n'] == 0:           # allererste Stichprobe: Ausgangswert der Tageshöchstböe
+                    z['dmax0'], z['tag0'] = dmax, tag
+                if ws is not None and 0 <= ws <= 250:
+                    z['n'] += 1; z['sum'] += ws
+                    z['max'] = ws if z['max'] is None else max(z['max'], ws)
+                fx = z['max']
+                # Tageshöchstböe im Intervall gestiegen (gleicher Tag): das ist eine echte Böe aus diesem Intervall
+                if dmax is not None and z.get('dmax0') is not None and z.get('tag0') == tag and dmax > z['dmax0'] and dmax < 250:
+                    fx = dmax if fx is None else max(fx, dmax)
+                z['dmax'], z['tag'] = dmax, tag
+                zst[sid] = z
+                ff = z['sum'] / z['n'] if z['n'] else None
+                alt = EXPORT_ALT[sid]
+                v = {'T': T, 'U': U, 'QFF': Q, 'P': _qfe(Q, alt, T) if Q is not None else None,
+                     'FF': ff / 3.6 if ff is not None else None, 'FX': fx / 3.6 if fx is not None else None,
+                     'DD': dd, 'R10': None, 'RD': rd}
+                store(out, sid, slot, v)
+                ok += 1
+                status[sid] = {'ok': now, 'fehler': None, 'seit': None, 'quelle': 'export'}
+                print(f'{sid}: ok (Export, Upload {time.strftime("%H:%M", time.gmtime(t))} UTC, Wind {ws} km/h, {z["n"]} Stichprobe(n) im Intervall)')
+            except Exception as e:
+                print(f'{sid} (Export): {e}')
+                alt = status.get(sid) or {}
+                status[sid] = {'ok': alt.get('ok'), 'fehler': str(e)[:120], 'seit': alt.get('seit') or now, 'quelle': 'export'}
+    try:
+        os.makedirs(os.path.dirname(zpfad), exist_ok=True)
+        with open(zpfad, 'w', encoding='utf-8') as fh:
+            json.dump(zst, fh)
+        with open(spfad, 'w', encoding='utf-8') as fh:
+            json.dump(status, fh)
     except OSError:
         pass
     return ok, len(todo)
@@ -593,6 +707,12 @@ def main():
         ok, n = pull_wr(a.out, a.mb_url, a.chart_url)
         print(f'Wetterring: {ok} von {n} Stationen')
         fails += ok == 0 and n > 0
+        try:
+            ok2, n2 = pull_export(a.out)
+            if n2:
+                print(f'Wetterring (Export-Schnittstelle): {ok2} von {n2} Stationen')
+        except Exception as e:
+            print(f'Wetterring (Export-Schnittstelle): nicht möglich ({e.__class__.__name__}: {str(e)[:120]})')
     if a.nur in (None, 'smn'):
         ok, n = pull_smn(a.out, a.smn_url)
         print(f'MeteoSchweiz: {ok} von {n} Dateien')

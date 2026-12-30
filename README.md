@@ -83,6 +83,15 @@ täglich aus der «t_recent»-Datei nach. Die Seite liest diese längere Reihe, 
 Druckdifferenz, Föhnstunden, Spitzenböe, Zeitraffer) vollständig sind. Zusätzlich speichert `verlauf.py` für jede
 Station Niederschlag, Temperatur und Druck; fehlen der Seite Werte, füllt sie diese aus dem gespeicherten Verlauf auf.
 
+**Export-Schnittstelle des Wetterrings (30.12.2026):** Steg, Vaduz Landes-Gymn., Gamprin und Ruggell (deren
+Meteobridge seit 18.12. mit HTTP 503 antwortet) kommen über `station_export.php?id=…` des Wetterring-Servers
+(`EXPORT_IDS` in `foehn_update.py`). Diese liefert nur den letzten Upload: momentanen Wind (km/h), Tageshöchstböe,
+Temperatur, Feuchte, Druck auf Meereshöhe, Windrichtung, Tagesregen. Mittelwind und Böe je 10 Minuten werden aus den
+Abrufen gebildet (Mittel bzw. Maximum der Stichproben, gestiegene Tageshöchstböe zählt als Böe), der Stationsdruck aus
+der Höhe zurückgerechnet. Für einen Föhnindex nach Dürr reicht das nicht: Diese Stationen erscheinen ohne
+Föhneinstufung (`wc: null`, Grenzwerte in `wcSpaeter`; in `foehn_faelle.py` Grenzwerte `None`), bis die Schnittstelle
+ein 10-Minuten-Mittel und eine 10-Minuten-Böe liefert. In Steg ist zudem der Feuchtesensor beeinträchtigt.
+
 **Ersatzweg (29.12.2026):** Liefert die offene Schnittstelle (data.geo.admin.ch) bei allen Stationen länger als
 40 Minuten keine neuen Werte, holt `foehn_update.py` die aktuellen Werte aus den Tabellen der Website von MeteoSchweiz
 (Temperatur, Feuchte, Druck QFE/QFF, Wind, Böe, Niederschlag) und trägt sie mit `ersatz_web=1` in die Reihe ein. Dort

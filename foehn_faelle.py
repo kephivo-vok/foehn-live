@@ -56,10 +56,10 @@ WR = {  # id: (Name, Höhe, Grenzwerte oder None)
     'balzers-maels': ('Balzers Mäls', 470, WRC['BAL']),
     'triesen-langgasse': ('Triesen Langgasse', 530, WRC['TRI']),
     'triesenberg': ('Triesenberg', 1040, WRC['TRB']),
-    'vaduz-landes-gymn': ('Vaduz Landes-Gymn.', 460, WRC['VAD']),
+    'vaduz-landes-gymn': ('Vaduz Landes-Gymn.', 460, None),   # Export-Schnittstelle ohne 10-Min-Mittel/Böe: kein Föhnindex (später WRC['VAD'])
     'mauren': ('Mauren', 450, WRC['MAU']),
-    'gamprin': ('Gamprin', 470, WRC['VAD']),
-    'ruggell': ('Ruggell', 433, WRC['RUG']),
+    'gamprin': ('Gamprin', 470, None),   # Export-Schnittstelle ohne 10-Min-Mittel/Böe: kein Föhnindex (später WRC['VAD'])
+    'ruggell': ('Ruggell', 433, None),   # Export-Schnittstelle ohne 10-Min-Mittel/Böe: kein Föhnindex (später WRC['RUG'])
     'schellenberg': ('Schellenberg', 620, WRC['SCH']),
 }
 LEAD = ['VAD', 'balzers-oksaboda']

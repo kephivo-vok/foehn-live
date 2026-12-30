@@ -664,12 +664,18 @@ const WR = [
   { abbr: 'balzers-oksaboda', name: 'Balzers Oksaboda', lat: 47.065841, lon: 9.512788, alt: 520, wc: WRC.BAL },
   { abbr: 'triesen-langgasse', name: 'Triesen Langgasse', lat: 47.101229, lon: 9.530800, alt: 530, wc: WRC.TRI },
   { abbr: 'triesenberg', name: 'Triesenberg', lat: 47.113963, lon: 9.553005, alt: 1040, wc: WRC.TRB },
-  { abbr: 'steg', name: 'Steg', lat: 47.107575, lon: 9.578306, alt: 1295, mountain: true, wc: WRC.STE,
-    wait: 'Noch keine Daten. Steg läuft über Meteoplug; dafür gibt es keine öffentliche Datenschnittstelle. Die Station kommt dazu, sobald ihr Meteobridge-Fernzugang eingerichtet ist.' },
-  { abbr: 'vaduz-landes-gymn', name: 'Vaduz Landes-Gymn.', lat: 47.155507, lon: 9.503084, alt: 460, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
+  // Steg, Vaduz Landes-Gymn., Gamprin, Ruggell: Werte über die Export-Schnittstelle des Wetterrings (foehn_update.py, pull_export).
+  // Ohne 10-Minuten-Mittel und -Böe kein Föhnindex: wc vorerst null, die Grenzwerte stehen in wcSpaeter. In Steg ist
+  // zudem der Feuchtesensor beeinträchtigt.
+  { abbr: 'steg', name: 'Steg', lat: 47.107575, lon: 9.578306, alt: 1295, mountain: true, wc: null, wcSpaeter: WRC.STE, export: true,
+    hinweis: 'Werte über die Export-Schnittstelle des Wetterrings, alle 5 Minuten. Sie liefert nur den momentanen Wind, kein 10-Minuten-Mittel und keine 10-Minuten-Böe; Mittelwind und Böe sind deshalb aus Stichproben gebildet, und die Station erscheint ohne Föhneinstufung. In Steg ist zudem der Feuchtesensor beeinträchtigt.' },
+  { abbr: 'vaduz-landes-gymn', name: 'Vaduz Landes-Gymn.', lat: 47.155507, lon: 9.503084, alt: 460, wc: null, wcSpaeter: { ...WRC.VAD, prov: 'Vaduz' }, export: true,
+    hinweis: 'Werte über die Export-Schnittstelle des Wetterrings, alle 5 Minuten. Sie liefert nur den momentanen Wind, kein 10-Minuten-Mittel und keine 10-Minuten-Böe; Mittelwind und Böe sind deshalb aus Stichproben gebildet, und die Station erscheint ohne Föhneinstufung.' },
   { abbr: 'mauren', name: 'Mauren', lat: 47.211561, lon: 9.530901, alt: 450, wc: WRC.MAU },
-  { abbr: 'gamprin', name: 'Gamprin', lat: 47.220019, lon: 9.508011, alt: 470, wc: { ...WRC.VAD, prov: 'Vaduz' }, wait: 'Noch keine Daten: Der Meteobridge-Zugang dieser Station fehlt noch in foehn_update.py.' },
-  { abbr: 'ruggell', name: 'Ruggell', lat: 47.239415, lon: 9.524990, alt: 433, wc: WRC.RUG },
+  { abbr: 'gamprin', name: 'Gamprin', lat: 47.220019, lon: 9.508011, alt: 470, wc: null, wcSpaeter: { ...WRC.VAD, prov: 'Vaduz' }, export: true,
+    hinweis: 'Werte über die Export-Schnittstelle des Wetterrings, alle 5 Minuten. Sie liefert nur den momentanen Wind, kein 10-Minuten-Mittel und keine 10-Minuten-Böe; Mittelwind und Böe sind deshalb aus Stichproben gebildet, und die Station erscheint ohne Föhneinstufung.' },
+  { abbr: 'ruggell', name: 'Ruggell', lat: 47.239415, lon: 9.524990, alt: 433, wc: null, wcSpaeter: WRC.RUG, export: true,
+    hinweis: 'Werte über die Export-Schnittstelle des Wetterrings, alle 5 Minuten. Sie liefert nur den momentanen Wind, kein 10-Minuten-Mittel und keine 10-Minuten-Böe; Mittelwind und Böe sind deshalb aus Stichproben gebildet, und die Station erscheint ohne Föhneinstufung.' },
   { abbr: 'schellenberg', name: 'Schellenberg', lat: 47.233917, lon: 9.547111, alt: 620, wc: WRC.SCH }
 ].map(w => ({ ...w, wr: true, th: null, wc: w.wc ? { ...w.wc, h: w.alt } : null }));
 SMN.push(...WR);
@@ -1219,7 +1225,7 @@ function wrCard(m, s, t0) {
       <tr><td>Rel. Feuchte</td><td>${r0(L.U)} %</td><td></td><td></td></tr>
       <tr><td>Windrichtung</td><td>${r0(L.DD)}° ${dirTxt(L.DD)}</td><td></td><td></td></tr>
       <tr><td>Luftdruck (Stationshöhe)</td><td>${f1(L.P)} hPa</td><td></td><td></td></tr></tbody></table>${spark}
-    <p class="note">${m.wc ? 'Der Föhnindex erscheint, sobald die Gütsch-Daten von MeteoSchweiz vorliegen.' : 'Für diese Station gibt es noch keine Wetterring-Grenzwerte, deshalb wird nur Δθ gezeigt.'}</p>`
+    <p class="note">${m.hinweis ? esc(m.hinweis) : m.wc ? 'Der Föhnindex erscheint, sobald die Gütsch-Daten von MeteoSchweiz vorliegen.' : 'Für diese Station gibt es noch keine Wetterring-Grenzwerte, deshalb wird nur Δθ gezeigt.'}</p>`
     : `<p class="note" style="margin-top:12px">${esc(m.wait || 'Noch keine Daten. Die Station ist in foehn_update.py eingetragen; die Werte erscheinen nach dem nächsten Abruf (alle 10 Minuten). Ist ihre Meteobridge offline, bleibt die Karte leer.')}</p>`;
   return `<details class="fi" data-a="${m.abbr}"${openSet.has(m.abbr) ? ' open' : ''}>
     <summary><span class="nm"><b>${esc(m.name)}</b><small>${sub}</small></span><span class="chips"><span class="chip ${m.wc || !L ? 'nd' : 'cn'}">${!L ? 'keine Daten' : m.wc ? 'Föhnindex folgt' : 'ohne Föhneinstufung'}</span>${d ? `<span class="chip cn">Δθ ${f1(d.dth)} K</span>` : ''}</span><span class="mini"></span><span class="arr" aria-hidden="true">›</span></summary>
