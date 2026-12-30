@@ -1,0 +1,19 @@
+# Einmalige Messung (von Hand gestartet): Aktualisierungstakt der Export-Schnittstelle des Wetterrings.
+name: Taktmessung Export-Schnittstelle
+on:
+  workflow_dispatch:
+    inputs:
+      minuten:
+        description: Dauer in Minuten
+        default: '60'
+jobs:
+  messen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Jede Minute abfragen
+        run: python3 werkzeuge/export_takt.py ${{ inputs.minuten }}
