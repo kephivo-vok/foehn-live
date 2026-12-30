@@ -1644,7 +1644,8 @@ function profAnalyse(k) {
 function airMass(foehn, dth, aloft) {
   const C = CFG.theta;
   if (dth == null) return null;
-  if (foehn) return dth >= C.mixed ? { t: 'gut durchmischte Föhnluft', c: '#d9372b' } : { t: 'Föhnluft mit Kaltluftanteil', c: '#f08a24' };
+  // Föhn im Tal, aber am Bezugsort (Vaduz bzw. Modellsäule) noch deutlich kältere Luft: Föhn erst stellenweise
+  if (foehn) return dth >= C.mixed ? { t: 'gut durchmischte Föhnluft', c: '#d9372b' } : dth >= C.pool ? { t: 'Föhnluft mit Kaltluftanteil', c: '#f08a24' } : { t: 'Kaltluftsee im Tal, Föhn erst stellenweise', c: '#2a7fbf' };
   if (dth < C.pool) return aloft ? { t: 'Kaltluftsee im Tal, Föhn in der Höhe', c: '#2a7fbf' } : { t: 'Kaltluftsee im Tal', c: '#5a8fbf' };
   return { t: 'keine Föhnluft im Tal', c: '#9aa6b1' };
 }
@@ -2442,8 +2443,8 @@ function renderFaelle() {
 /* ===================== Föhnstatistik (faelle/archiv, klima-vaduz.json) ===================== */
 let STAT = null, KLIMA = null;
 async function loadStat() {
-  const y = new Date(NOW()).getUTCFullYear(), out = { tage: {}, stationen: {} };
-  for (const j of [y - 1, y]) {
+  const y = new Date(NOW()).getUTCFullYear(), y0 = Math.max(+CFG.start.slice(0, 4), y - 1), out = { tage: {}, stationen: {} };
+  for (let j = y0; j <= y; j++) {                               // Jahresdateien erst ab dem Start der Seite
     try { const a = await getJSON(`archiv/${j}.json`); Object.assign(out.tage, a.tage || {}); Object.assign(out.stationen, (a.meta || {}).stationen || {}); } catch (e) { /* Jahr fehlt */ }
   }
   STAT = Object.keys(out.tage).length ? out : null;
@@ -2467,8 +2468,10 @@ function statAgg(from, to) {                                  // Tage 'JJJJ-MM-T
 }
 function fillStatSel() {
   const sel = $('#statSel'); if (!STAT || !sel) return;
-  const y = String(new Date(NOW()).getUTCFullYear()), months = [...new Set(Object.keys(STAT.tage).filter(t => t.startsWith(y)).map(t => t.slice(0, 7)))].sort().reverse();
-  const opts = [...months.map(m => [m, `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`]), [y, `Ganzes Jahr ${y}`]];
+  // alle Monate mit Daten (neueste zuerst), danach die ganzen Jahre – auch nach dem Jahreswechsel bleibt das Vorjahr wählbar
+  const y = String(new Date(NOW()).getUTCFullYear()), months = [...new Set(Object.keys(STAT.tage).map(t => t.slice(0, 7)))].sort().reverse();
+  const years = [...new Set([y, ...months.map(m => m.slice(0, 4))])].sort().reverse();
+  const opts = [...months.map(m => [m, `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`]), ...years.map(j => [j, `Ganzes Jahr ${j}`])];
   const cur = sel.value || months[0] || y;
   sel.innerHTML = opts.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
 }
@@ -2530,7 +2533,7 @@ function renderStatChart(year) {
   svg.innerHTML = o;
   const yf = cur.reduce((a, c) => a + c.f, 0) / 6, y0 = Math.min(...yrs), y1 = Math.max(...yrs);
   $('#statNote').innerHTML = `<span class="nw"><span style="color:#d9372b">■</span> Föhn ${year}</span> &nbsp;<span class="nw"><span style="color:#f2c14e">■</span> Föhnmischluft ${year}</span>` + (mean ? ` &nbsp;<span class="nw"><b>—</b> langjähriges Mittel</span> Föhn ${y0}–${y1}` : '') +
-    `<br>Vaduz ${year}${year === CFG.start.slice(0, 4) ? ' (seit dem Start der Seite am 18. Dezember)' : ''}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im langjährigen Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro ganzes Jahr bzw. ${f1(mean[11])} h im Dezember. Quelle Mittel: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
+    `<br>Vaduz ${year}${year === CFG.start.slice(0, 4) ? ' (seit dem Start der Seite am 18. Dezember)' : ''}: <b>${f1(yf)} h Föhn</b>` + (mean ? `, im langjährigen Mittel ${f1(mean.reduce((a, b) => a + b, 0))} h pro ganzes Jahr${year === CFG.start.slice(0, 4) ? ` bzw. ${f1(mean[11])} h im Dezember` : year === String(new Date(NOW()).getUTCFullYear()) ? ` bzw. ${f1(mean.slice(0, new Date(NOW()).getUTCMonth() + 1).reduce((a, b) => a + b, 0))} h bis Ende ${MON[new Date(NOW()).getUTCMonth()]}` : ''}. Quelle Mittel: MeteoSchweiz, offizieller Föhnindex, Monate mit mindestens 90 % Daten.` : '. Das langjährige Mittel erscheint, sobald es berechnet ist.');
 }
 
 /* ===================== Ensemble ICON-CH1-EPS und ICON-CH2-EPS (icon_ensemble.py) ===================== */
