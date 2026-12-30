@@ -1987,7 +1987,7 @@ function renderSection() {
     return GEL.h_berg[a] + (GEL.h_berg[b] - GEL.h_berg[a]) * (d - A[a]) / ((A[b] - A[a]) || 1);
   } : null;
   let bMax = 0; if (bergAt) for (let i = 0; i < GEL.d.length; i++) if (GEL.d[i] >= d0 && GEL.d[i] <= d1) bMax = Math.max(bMax, GEL.h_berg[i]);
-  const top = Math.max(3000, Math.min(6000, Math.ceil((gMax + 2500) / 1000) * 1000, Math.ceil((bMax + 600) / 1000) * 1000));
+  const top = Math.max(3000, Math.min(6000, Math.max(Math.ceil((gMax + 2500) / 1000) * 1000, bergAt ? Math.ceil((bMax + 600) / 1000) * 1000 : 0)));
   const pw = W - pl - pr, ph = H - pt - pb;
   const X = d => pl + (d - d0) / (d1 - d0) * pw, Y = h => pt + (top - h) / top * ph;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
