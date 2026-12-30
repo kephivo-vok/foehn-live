@@ -2129,31 +2129,33 @@ function flowSet(F) {
 }
 function flowSpawn(p) {
   const F = FLOW.F;
+  p.tr = []; p.dying = false;
   for (let t = 0; t < 12; t++) {
     const d = F.d0 + Math.random() * (F.d1 - F.d0), g = F.groundAt(d), h = g + 30 + Math.random() * Math.max(50, F.top - 150 - g);
     const a = F.alongAt(d, h), v = F.valAt(d, h);
     if (a == null || v == null || Math.abs(a) < 2.5) continue;
-    Object.assign(p, { d, h, th: v, age: 0, life: 2.5 + Math.random() * 4.5, px: null, py: null }); return true;
+    Object.assign(p, { d, h, th: v, age: 0, life: 2.5 + Math.random() * 4.5 }); return true;
   }
   p.age = 0; p.life = 1; p.d = null; return false;
 }
+/* Jedes Bild wird ganz neu gezeichnet: jedes Teilchen trägt seine letzte kurze Spur selbst mit (TRAIL Punkte),
+   die nach hinten ausläuft. So bleibt auf dem Bild nichts stehen. */
+const TRAIL = 16;
 function flowStep(dt) {
   const F = FLOW.F, cv = $('#secFlow'), c = cv.getContext('2d'), s = FLOW.dpr;
   const n = Math.max(60, Math.min(420, Math.round(F.pw * F.ph / 850)));
   while (FLOW.P.length < n) { const p = {}; flowSpawn(p); p.age = Math.random() * p.life; FLOW.P.push(p); }
   FLOW.P.length = n;
-  // Spuren langsam ausblenden
-  c.globalCompositeOperation = 'destination-out'; c.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 1.4)})`; c.fillRect(0, 0, cv.width, cv.height);
-  c.globalCompositeOperation = 'source-over'; c.lineCap = 'round'; c.shadowColor = 'rgba(15,29,43,.55)'; c.shadowBlur = 2 * s;
-  c.save(); c.beginPath(); c.rect(F.pl * s, F.pt * s, F.pw * s, F.ph * s); c.clip();
   const kpx = Math.max(1.6, F.pw / 320), kmPx = (F.d1 - F.d0) / F.pw, mPx = F.top / F.ph;
   const X = d => (F.pl + (d - F.d0) / (F.d1 - F.d0) * F.pw) * s, Y = h => (F.pt + (F.top - h) / F.top * F.ph) * s;
+  const kill = p => { p.dying = true; };
   for (const p of FLOW.P) {
+    if (p.dying || p.d == null) { p.tr.shift(); p.tr.shift(); if (!p.tr.length) flowSpawn(p); continue; }   // Spur läuft aus, dann neu
     p.age += dt;
-    if (p.d == null || p.age > p.life) { flowSpawn(p); continue; }
-    const a = F.alongAt(p.d, p.h); if (a == null) { flowSpawn(p); continue; }
+    if (p.age > p.life) { kill(p); continue; }
+    const a = F.alongAt(p.d, p.h); if (a == null) { kill(p); continue; }
     const d = p.d + a * kpx * dt * kmPx;
-    if (d < F.d0 || d > F.d1) { flowSpawn(p); continue; }
+    if (d < F.d0 || d > F.d1) { kill(p); continue; }
     // neue Höhe: dort, wo die Luft dieselbe potenzielle Temperatur hat (nächstgelegene Stelle, höchstens 4 Bildpunkte je Schritt)
     let h = p.h; const v0 = F.valAt(d, h);
     if (v0 != null && Math.abs(v0 - p.th) > 0.1) {
@@ -2171,11 +2173,26 @@ function flowStep(dt) {
     }
     const g = F.groundAt(d);
     if (h < g + 15) { h = g + 15; const v = F.valAt(d, h); if (v != null) p.th = v; }   // am Boden entlang
-    if (h > F.top - 30) { flowSpawn(p); continue; }
-    const x0 = X(p.d), y0 = Y(p.h); p.d = d; p.h = h;
-    const fade = Math.min(1, p.age / 0.4, (p.life - p.age) / 0.6), sp = Math.min(1, Math.abs(a) / 18);
-    c.strokeStyle = `rgba(255,255,255,${(0.35 + 0.6 * sp) * Math.max(0, fade)})`; c.lineWidth = (1.1 + 1.3 * sp) * s;
-    c.beginPath(); c.moveTo(x0, y0); c.lineTo(X(d), Y(h)); c.stroke();
+    if (h > F.top - 30) { kill(p); continue; }
+    p.d = d; p.h = h; p.sp = Math.min(1, Math.abs(a) / 18);
+    p.tr.push([X(d), Y(h)]); if (p.tr.length > TRAIL) p.tr.shift();
+  }
+  // zeichnen: Spursegmente nach Alter gebündelt (neu = hell, alt = durchsichtig), erst dunkler Rand, dann weiss
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.save(); c.beginPath(); c.rect(F.pl * s, F.pt * s, F.pw * s, F.ph * s); c.clip(); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const pass of [0, 1]) {
+    for (let j = 0; j < TRAIL - 1; j++) {
+      c.beginPath(); let any = false;
+      for (const p of FLOW.P) {
+        const L = p.tr.length; if (L < j + 2) continue;
+        const A = p.tr[L - 2 - j], B = p.tr[L - 1 - j]; c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); any = true;
+      }
+      if (!any) continue;
+      const f = 1 - j / (TRAIL - 1);
+      if (pass === 0) { c.strokeStyle = `rgba(15,29,43,${(0.28 * f).toFixed(3)})`; c.lineWidth = 3.4 * s; }
+      else { c.strokeStyle = `rgba(255,255,255,${(0.92 * f).toFixed(3)})`; c.lineWidth = (0.8 + 1.2 * f) * s; }
+      c.stroke();
+    }
   }
   c.restore();
 }
