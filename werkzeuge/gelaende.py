@@ -23,10 +23,10 @@ from icon_foehn_profile import TRANSECT   # dieselben Wegpunkte wie der Modellqu
 SCHRITT_KM = 0.1
 QUER_KM = 0.25
 # halbe Breite des Suchstreifens je Abschnitt (km): Die Wegpunkte folgen den Tälern, darum genügt ein schmaler
-# Streifen; über die Pässe noch schmaler, damit die Passhöhe bleibt. Bad Ragaz – Balzers etwas breiter (Ellhorn).
+# Streifen; über die Pässe noch schmaler, damit die Passhöhe bleibt. Roffla und Viamala sowie Bad Ragaz – Balzers (Ellhorn) etwas breiter.
 BREITE_KM = {("Lugano", "Monte Ceneri"): 1.5, ("Monte Ceneri", "Bellinzona"): 1.5, ("Mesocco", "S. Bernardino"): 1,
              ("S. Bernardino", "San-Bernardino-Pass"): 0.75, ("San-Bernardino-Pass", "Hinterrhein"): 0.75,
-             ("Bad Ragaz", "Balzers"): 2.5}
+             ("Splügen", "Andeer"): 3, ("Andeer", "Thusis"): 2, ("Bad Ragaz", "Balzers"): 2.5}
 BREITE_STANDARD = 1.5
 URL = "https://api3.geo.admin.ch/rest/services/profile.json"
 

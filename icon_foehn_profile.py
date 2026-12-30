@@ -82,7 +82,7 @@ TRANSECT = [
     ("Rothenbrunnen", 46.769, 9.428), ("Reichenau", 46.823, 9.409), ("Chur", 46.850, 9.530),
     ("Landquart", 46.967, 9.556), ("Bad Ragaz", 47.003, 9.502), ("Balzers", 47.066, 9.503),
     ("Vaduz", 47.141, 9.521), ("Oberriet", 47.322, 9.566), ("Widnau", 47.405, 9.633),
-    ("Altenrhein", 47.484, 9.567), ("Bodensee", 47.530, 9.600),
+    ("St. Margrethen", 47.452, 9.637), ("Altenrhein", 47.484, 9.567), ("Bodensee", 47.530, 9.600),
 ]
 SECTION_STEP = 2.5                                   # km zwischen den Säulen
 SECTION_HEIGHTS = list(range(200, 6001, 200))        # m ü. M.
