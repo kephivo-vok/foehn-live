@@ -3039,18 +3039,31 @@ initSecZoom();
 initMapTime();
 initVerlauf();
 (async () => {
-  
+  // Zuerst zeigen, was schnell da ist: MeteoSchweiz, Wetterring und Modelle (Dateien auf dem eigenen Server). Langsamere
+  // Quellen – OpenWindMap (Windbirds), Föhnfälle, Statistik, Modellkontrolle, Ensemble – werden nachgereicht, sobald sie
+  // ankommen. Hängt auch eine der ersten Quellen, zeichnet die Seite spätestens nach 6 Sekunden mit dem, was da ist.
+  let rTimer = null;
+  const nach = () => { if (!booted) return; clearTimeout(rTimer); rTimer = setTimeout(() => { fillRoseSel(); renderAll(); }, 250); };
+  const bootErr = { owm: null };
+  const zeigeFehler = () => {
+    const errs = [];
+    if (bootErr.owm) errs.push(bootErr.owm);
+    if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
+    if (errs.length) showErr('Nicht alle Livedaten konnten geladen werden (' + errs.join('; ') + '). Die übrigen Daten werden angezeigt.');
+  };
   const owm = DEMO ? Promise.resolve() : discover().catch(e => { throw new Error('OpenWindMap: ' + e.message); });
-  const [r1, r2] = await Promise.allSettled([owm, loadSMN(), loadProfile(), loadSection(), loadFaelle(), loadWrLive(), loadStat(), loadVer(), loadEns(), loadQual(), loadWbp()]);
-  const errs = [];
-  if (r1.status === 'rejected') errs.push(r1.reason.message);
-  if (smnErr) errs.push('MeteoSchweiz: ' + smnErr.message);
-  if (errs.length) showErr('Nicht alle Livedaten konnten geladen werden (' + errs.join('; ') + '). Die übrigen Daten werden angezeigt.');
+  const zuerst = [loadSMN(), loadWrLive(), loadProfile(), loadSection()];
+  const spaeter = [loadFaelle(), loadStat(), loadVer(), loadEns(), loadQual(), loadWbp()];
+  [...zuerst, ...spaeter].forEach(pr => pr.then(nach, nach));
+  await Promise.race([Promise.allSettled(zuerst), new Promise(r => setTimeout(r, 6000))]);
   fillRoseSel();
-  renderAll(); booted = true;
+  renderAll(); booted = true; zeigeFehler();
+  Promise.allSettled(zuerst).then(zeigeFehler);
   // gespeicherter Verlauf: Windbird-Spitzenböen und Lücken der MeteoSchweiz-Reihen
   mapVl().then(() => { vlFill(); renderAll(); });
-  if (st.size) { await loadHist(); renderAll(); }
+  // Windbirds: sobald OpenWindMap geantwortet hat, Stationen zeigen und ihren 24-Stunden-Verlauf nachladen
+  owm.then(async () => { renderAll(); if (st.size) { await loadHist(); renderAll(); } },
+           e => { bootErr.owm = e.message; zeigeFehler(); });
   if (!DEMO) {
     setInterval(async () => { await refreshLive(); renderAll(); }, CFG.liveEvery);
     if (CFG.wrLiveUrl) setInterval(async () => { await loadWrLive(); safe('Übersicht', renderHero); safe('Karte', renderMap); safe('Tabelle', renderTable); showRenderErr(); }, CFG.wrLiveEvery);
