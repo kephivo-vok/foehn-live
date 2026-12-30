@@ -6,8 +6,8 @@ swissALTI3D 2 m, wo vorhanden, sonst DHM25) Abschnitt für Abschnitt entlang der
 icon_foehn_profile.py für die Modellsäulen verwendet. Die Distanz d (km ab Lugano) wird gleich berechnet wie dort,
 damit Gelände und Modell auf derselben Achse liegen.
 
-Die Wegpunkte sind mit geraden Linien verbunden, die stellenweise Bergflanken anschneiden (z. B. Bellinzona –
-Mesocco statt dem Misox entlang). Darum werden zusätzlich Parallelen im Abstand QUER_KM bis zur Breite BREITE_KM
+Die Wegpunkte folgen den Tälern, sind aber mit geraden Linien verbunden, die in engen Kurven Bergflanken
+anschneiden können. Darum werden zusätzlich Parallelen im Abstand QUER_KM bis zur Breite BREITE_KM
 des Abschnitts abgefragt; h ist je Stelle der tiefste Punkt quer zur Linie: der Talboden bzw. die Passhöhe, durch
 die die Luft strömt («Talweg»). h_linie ist das Gelände direkt auf der Linie (zum Vergleich).
 
@@ -22,11 +22,12 @@ from icon_foehn_profile import TRANSECT   # dieselben Wegpunkte wie der Modellqu
 
 SCHRITT_KM = 0.1
 QUER_KM = 0.25
-# halbe Breite des Suchstreifens je Abschnitt (km): so weit, dass der Talboden sicher drin liegt, so schmal,
-# dass kein fremdes Tal hineinkommt; über den San Bernardino schmal, damit die Passhöhe bleibt
-BREITE_KM = {("Lugano", "Bellinzona"): 7, ("Bellinzona", "Mesocco"): 7, ("Mesocco", "S. Bernardino"): 2, ("S. Bernardino", "Hinterrhein"): 2,
-             ("Splügen", "Thusis"): 5, ("Thusis", "Chur"): 9, ("Chur", "Bad Ragaz"): 4, ("Altstätten", "Altenrhein"): 5, ("Altenrhein", "Bodensee"): 2}
-BREITE_STANDARD = 3
+# halbe Breite des Suchstreifens je Abschnitt (km): Die Wegpunkte folgen den Tälern, darum genügt ein schmaler
+# Streifen; über die Pässe noch schmaler, damit die Passhöhe bleibt. Bad Ragaz – Balzers etwas breiter (Ellhorn).
+BREITE_KM = {("Lugano", "Monte Ceneri"): 1.5, ("Monte Ceneri", "Bellinzona"): 1.5, ("Mesocco", "S. Bernardino"): 1,
+             ("S. Bernardino", "San-Bernardino-Pass"): 0.75, ("San-Bernardino-Pass", "Hinterrhein"): 0.75,
+             ("Bad Ragaz", "Balzers"): 2.5}
+BREITE_STANDARD = 1.5
 URL = "https://api3.geo.admin.ch/rest/services/profile.json"
 
 

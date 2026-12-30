@@ -207,6 +207,8 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 @media(max-width:900px){#secGrid{grid-template-columns:minmax(0,1fr)}}
 #bandSvg{width:100%;height:58px;display:block;cursor:pointer;touch-action:pan-y}
 #secSvg{width:100%;display:block;touch-action:pan-y;cursor:grab}
+.secWrap{position:relative}
+#secFlow{position:absolute;left:0;top:0;width:100%;pointer-events:none}
 .secZoom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:14px;color:var(--mut)}
 .secZoom button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;min-height:36px}
 .secZoom button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}
@@ -233,15 +235,15 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="querschnitt">
  <div class="wrap">
   <h2>Föhn im Querschnitt Lugano&nbsp;– Bodensee</h2>
-  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden, danach die Mittelfrist aus ICON-CH2 bis 5 Tage (gröber und unsicherer). Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
+  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden, danach die Mittelfrist aus ICON-CH2 bis 5 Tage (gröber und unsicherer). Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Die weissen Striche zeigen, wie die Luft laut Modell strömt: Sinkt sie hinter dem Alpenkamm bis auf den Talboden ab, ist der Föhn durchgebrochen; gleitet sie über einer kalten Schicht dahin, bleibt er in der Höhe. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
-  <div class="secBar"><button type="button" id="secPlay">Abspielen</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
+  <div class="secBar"><button type="button" id="secPlay">Abspielen</button><button type="button" id="secFlowBtn" aria-pressed="true">Luftströmung</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
   <div id="secGrid">
    <div><div class="secZoom" id="secZoom"><span>Ausschnitt:</span>
      <button type="button" data-z="all" aria-pressed="true">Lugano – Bodensee</button><button type="button" data-z="thusis">Thusis – Bodensee</button><button type="button" data-z="chur">Chur – Bodensee</button><button type="button" data-z="fl">Liechtenstein</button>
      <button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button></div>
-    <svg id="secSvg" role="img" aria-label="Querschnitt potenzielle Temperatur und Wind von Lugano bis zum Bodensee"></svg>
+    <div class="secWrap"><svg id="secSvg" role="img" aria-label="Querschnitt potenzielle Temperatur und Wind von Lugano bis zum Bodensee"></svg><canvas id="secFlow" aria-hidden="true"></canvas></div>
     <div class="thLab" id="secScaleLab"></div><div class="thScale" id="secScale"></div>
     <div class="profLeg" id="profLeg"></div>
     <p id="secInfo"></p></div>
@@ -253,7 +255,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <svg id="thSvg" role="img" aria-label="Gemessene potenzielle Temperatur nach Stationshöhe"></svg></div>
    <div id="thTxt" style="font-size:15px"></div>
   </div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Ob ein Lauf an einer Station Föhn hat, entscheidet derselbe Föhnindex wie bei den Messungen – Dürr (2008) an den MeteoSchweiz-Stationen, die Wetterring-Methode an den Wetterring-Stationen, je mit den Grenzwerten der Station: Windrichtung im Föhnsektor, Mittelwind oder Böe, relative Feuchte (aus Temperatur und Taupunkt auf 2 m), Δθ zum Gütsch (potenzielle Temperatur aus Temperatur und Bodendruck) und Wind am Gütsch aus Süd. Gezählt werden Föhn und Föhnmischluft. Für Altenrhein, Oberriet und Bad Ragaz gibt es keine Grenzwerte; dort zählt weiterhin der Wind aus dem Südsektor. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile (bei ausgeschalteter Luftströmung) den Wind entlang des Schnitts. Die weissen Striche sind gedachte Luftteilchen: Sie werden mit dem Modellwind entlang des Schnitts verschoben und bleiben dabei auf ihrer potenziellen Temperatur, folgen also den Isentropen – so strömt Luft ohne Durchmischung. Die Bewegung ist stark beschleunigt, ihre Geschwindigkeit ist proportional zum Wind; das Modell rechnet die Teilchen nicht selbst. Das Gelände stammt aus dem Höhenmodell von swisstopo (swissALTI3D bzw. DHM25): je Stelle der tiefste Punkt in einem schmalen Streifen (1 bis 2,5 km) beidseits der Schnittlinie, also der Talboden bzw. die Passhöhe, durch die die Luft strömt. Die Schnittlinie folgt den Tälern: Monte Ceneri, Misox, San-Bernardino-Pass, Rheinwald, Schams, Viamala, Domleschg und Rheintal. Die Modellwerte selbst bleiben so grob wie das Modell (Säulen alle 2,5 km, ICON-CH1 mit 1 km, ICON-CH2 mit 2 km Maschenweite). Weil das Modellgelände geglättet ist, sind die Modellwerte unterhalb von rund 3500 m geländefolgend auf das echte Gelände gelegt: Die bodennahe Modellluft (etwa ein Kaltluftsee) liegt auf dem echten Talboden, nach oben geht die Verschiebung allmählich auf null zurück. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Ob ein Lauf an einer Station Föhn hat, entscheidet derselbe Föhnindex wie bei den Messungen – Dürr (2008) an den MeteoSchweiz-Stationen, die Wetterring-Methode an den Wetterring-Stationen, je mit den Grenzwerten der Station: Windrichtung im Föhnsektor, Mittelwind oder Böe, relative Feuchte (aus Temperatur und Taupunkt auf 2 m), Δθ zum Gütsch (potenzielle Temperatur aus Temperatur und Bodendruck) und Wind am Gütsch aus Süd. Gezählt werden Föhn und Föhnmischluft. Für Altenrhein, Oberriet und Bad Ragaz gibt es keine Grenzwerte; dort zählt weiterhin der Wind aus dem Südsektor. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
  </div>
 </section>
 
@@ -585,6 +587,7 @@ const CFG = {
   profileUrl: 'foehn-profile.json',
   profile2Url: 'foehn-profile-ch2.json',     // Mittelfrist ICON-CH2 (bis 120 h), schliesst nahtlos an ICON-CH1 an
   section2Url: 'foehn-section-ch2.json',
+  gelaendeUrl: 'gelaende-querschnitt.json',  // Geländeprofil des Querschnitts (swisstopo), einmal erzeugt von werkzeuge/gelaende.py
   faelleUrl: 'foehnfaelle.json',
   // Föhntyp im Rheintal (Wetterring, angelehnt an Jansing et al. 2022)
   ft: {
@@ -1893,13 +1896,13 @@ function renderProfile() {
       <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
     $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°; entscheidend ist die Richtung, nur Windstille unter ${r0(CFG.prof.drive.minSpeed * 3.6)} km/h zählt nicht). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.ref2 ? ` Nach der letzten Stunde von ICON-CH1 (1 km, alle 3 Stunden neu, 33 Stunden weit) folgt ICON-CH2 (2,1 km, alle 6 Stunden neu, 5 Tage weit) mit denselben Regeln; Modellboden dort ${PROF2 && PROF2.site ? PROF2.site.ground_m : '–'} m ü. M. Die Mittelfrist ist gröber und unsicherer, vor allem beim genauen Föhnbeginn.` : ''}${PROF.complete === false ? ' Achtung: Ein Lauf ist unvollständig.' : ''}`;
   }
-  $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + '<span><i style="background:#6b5d4f"></i>Modellgelände</span>';
+  $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + `<span><i style="background:#6b5d4f"></i>${GEL ? 'Gelände (swisstopo)' : 'Modellgelände'}</span>`;
 }
 function renderCombined() { renderProfile(); renderSection(); }
 const dayHm = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 /* ===================== Querschnitt und gemessenes θ-Profil ===================== */
-let SEC = null, secTimer = null, secErr = null, secView = null, secGeom = null;
+let SEC = null, secTimer = null, secErr = null, secView = null, secGeom = null, GEL = null;
 // Ausschnitte des Querschnitts (Kilometer entlang des Schnitts, aus den Ortsnamen der Modellsäulen)
 const secD = (name, dflt) => { const q = SEC && SEC.points.find(p => p.name === name); return q ? q.d : dflt; };
 const SEC_ZOOM = {
@@ -1937,6 +1940,7 @@ function initSecZoom() {
   }, { passive: false });
 }
 async function loadSection() {
+  if (!GEL) try { const g = JSON.parse(await getText(CFG.gelaendeUrl)); if (g.d && g.h && g.d.length === g.h.length) GEL = g; } catch (e) { /* ohne echtes Gelände: Modellgelände */ }
   try { SEC1 = JSON.parse(await getText(CFG.sectionUrl)); secErr = null; } catch (e) { secErr = e; }
   combineModels();
   loadSection2();
@@ -1968,7 +1972,16 @@ function renderSection() {
   if (!secView || secView.b - secView.a < 5) secView = { a: D0, b: D1 };
   const d0 = Math.max(D0, secView.a), d1 = Math.min(D1, secView.b);
   // Höhe der Darstellung: so tief, dass das Gelände im Ausschnitt und 2500 m darüber Platz haben (3000 bis 6000 m)
-  let gMax = 0; for (const q of Pn) if (q.d >= d0 - 3 && q.d <= d1 + 3) gMax = Math.max(gMax, q.ground);
+  // Gelände: Höhenmodell swisstopo (Talweg), falls vorhanden, sonst Modellgelände
+  const gelOk = GEL && Math.abs(GEL.d[GEL.d.length - 1] - D1) < 0.5 && (!GEL.wegpunkte || GEL.wegpunkte.join('|') === SEC.points.filter(q => q.name).map(q => q.name).join('|'));
+  const gelAt = gelOk ? d => {
+    const A = GEL.d; let a = 0, b = A.length - 1; if (d <= A[0]) return GEL.h[0]; if (d >= A[b]) return GEL.h[b];
+    while (b - a > 1) { const m = (a + b) >> 1; if (A[m] <= d) a = m; else b = m; }
+    return GEL.h[a] + (GEL.h[b] - GEL.h[a]) * (d - A[a]) / ((A[b] - A[a]) || 1);
+  } : null;
+  let gMax = 0;
+  if (gelAt) { for (let i = 0; i < GEL.d.length; i++) if (GEL.d[i] >= d0 - 3 && GEL.d[i] <= d1 + 3) gMax = Math.max(gMax, GEL.h[i]); }
+  else for (const q of Pn) if (q.d >= d0 - 3 && q.d <= d1 + 3) gMax = Math.max(gMax, q.ground);
   const top = Math.max(3000, Math.min(6000, Math.ceil((gMax + 2500) / 1000) * 1000));
   const pw = W - pl - pr, ph = H - pt - pb;
   const X = d => pl + (d - d0) / (d1 - d0) * pw, Y = h => pt + (top - h) / top * ph;
@@ -1983,20 +1996,27 @@ function renderSection() {
     if (a == null) return b; if (b == null) return a; return a + (b - a) * f;
   };
   const segAt = d => { let lo2 = 0, hi2 = Pn.length - 1; while (hi2 - lo2 > 1) { const m = (lo2 + hi2) >> 1; if (Pn[m].d <= d) lo2 = m; else hi2 = m; } const f = (d - Pn[lo2].d) / ((Pn[hi2].d - Pn[lo2].d) || 1); return [lo2, hi2, Math.max(0, Math.min(1, f))]; };
-  const groundAt = d => { const [i0, i1, f] = segAt(d); return Pn[i0].ground + (Pn[i1].ground - Pn[i0].ground) * f; };
-  const valAt = (d, h) => { const [i0, i1, f] = segAt(d); const a = colVal(i0, h), b = colVal(i1, h); return a == null ? b : b == null ? a : a + (b - a) * f; };
+  const groundM = d => { const [i0, i1, f] = segAt(d); return Pn[i0].ground + (Pn[i1].ground - Pn[i0].ground) * f; };
+  const groundAt = gelAt || groundM;
+  // geländefolgend: echte Höhe h über dem echten Gelände gr → Modellhöhe über dem Modellgelände gm; ab T keine Verschiebung
+  const TF = (gr, gm) => Math.max(3500, Math.max(gr, gm) + 800);
+  const toM = (h, gr, gm) => { if (!gelAt) return h; const T = TF(gr, gm); return h >= T ? h : gm + (h - gr) * (T - gm) / (T - gr); };
+  const toR = (hm, gr, gm) => { if (!gelAt) return hm; const T = TF(gr, gm); return hm >= T ? hm : gr + (hm - gm) * (T - gr) / (T - gm); };
+  const mapH = (d, h) => gelAt ? toM(h, gelAt(d), groundM(d)) : h;
+  const valAt = (d, h) => { const [i0, i1, f] = segAt(d), hm = mapH(d, h); const a = colVal(i0, hm), b = colVal(i1, hm); return a == null ? b : b == null ? a : a + (b - a) * f; };
   // Bild: jeder Bildpunkt bilinear interpoliert, Farben in 1-K-Bändern (Bandgrenzen = Isentropen)
   const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(1, Math.round(pw * dpr)), chh = Math.max(1, Math.round(ph * dpr));
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = img.data;
   const pal = new Map(), rgb = v => { const key = Math.floor(v - 273.15); let c = pal.get(key); if (!c) { const hx = thColor(band(v)); c = [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16)); pal.set(key, c); } return c; };
   const colIdx = Array.from({ length: cw }, (_, x) => segAt(d0 + (x + .5) / cw * (d1 - d0)));
-  const gnd = colIdx.map(([i0, i1, f]) => Pn[i0].ground + (Pn[i1].ground - Pn[i0].ground) * f);
+  const gndM = colIdx.map(([i0, i1, f]) => Pn[i0].ground + (Pn[i1].ground - Pn[i0].ground) * f);
+  const gnd = gndM.map((g, x) => gelAt ? gelAt(d0 + (x + .5) / cw * (d1 - d0)) : g);
   for (let y = 0; y < chh; y++) {
     const h = top - (y + .5) / chh * top;
     for (let x = 0; x < cw; x++) {
       if (h < gnd[x]) continue;
-      const [i0, i1, f] = colIdx[x], a = colVal(i0, h), b = colVal(i1, h), v = a == null ? b : b == null ? a : a + (b - a) * f;
+      const [i0, i1, f] = colIdx[x], hm = toM(h, gnd[x], gndM[x]), a = colVal(i0, hm), b = colVal(i1, hm), v = a == null ? b : b == null ? a : a + (b - a) * f;
       if (v == null) continue;
       const c = rgb(v), o4 = (y * cw + x) * 4; px[o4] = c[0]; px[o4 + 1] = c[1]; px[o4 + 2] = c[2]; px[o4 + 3] = 255;
     }
@@ -2032,35 +2052,48 @@ function renderSection() {
     }
     for (const m of mine) o += `<text x="${m[0].toFixed(1)}" y="${(m[1] + 3.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f1d2b" stroke="#fff" stroke-width="2.6" stroke-opacity=".8" paint-order="stroke">${L - 273}°</text>`;
   }
-  // Gelände
+  // Gelände (swisstopo: ein Punkt je Bildpunkt; Modell: je Säule)
   const inV = Pn.filter(q => q.d >= d0 && q.d <= d1);
-  o += `<path d="M${X(d0)},${Y(0)} L${X(d0).toFixed(1)},${Y(groundAt(d0)).toFixed(1)} ${inV.map(q => `L${X(q.d).toFixed(1)},${Y(q.ground).toFixed(1)}`).join(' ')} L${X(d1).toFixed(1)},${Y(groundAt(d1)).toFixed(1)} L${X(d1)},${Y(0)}Z" fill="#6b5d4f"/>`;
+  const gPts = gelAt ? Array.from({ length: Math.ceil(pw) + 1 }, (_, x) => `L${(pl + x).toFixed(1)},${Y(gelAt(d0 + x / pw * (d1 - d0))).toFixed(1)}`).join(' ')
+    : `L${X(d0).toFixed(1)},${Y(groundAt(d0)).toFixed(1)} ${inV.map(q => `L${X(q.d).toFixed(1)},${Y(q.ground).toFixed(1)}`).join(' ')} L${X(d1).toFixed(1)},${Y(groundAt(d1)).toFixed(1)}`;
+  o += `<path d="M${X(d0)},${Y(0)} ${gPts} L${X(d1)},${Y(0)}Z" fill="#6b5d4f"/>`;
   // Wind entlang des Schnitts (positiv Richtung Bodensee = Föhnrichtung)
   const spanPx = pw / Math.max(1, inV.length), every = Math.max(1, Math.ceil(26 / spanPx)), jStep = top <= 4000 ? 1 : 2;
-  for (let i = 0; i < Pn.length; i += every) {
+  for (let i = 0; i < Pn.length && !flowOn(); i += every) {
     if (Pn[i].d < d0 || Pn[i].d > d1) continue;
     const a = Pn[Math.max(0, i - 1)], b = Pn[Math.min(Pn.length - 1, i + 1)];
     const ky = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), ex = (b.lon - a.lon) * ky, ny2 = b.lat - a.lat, n = Math.hypot(ex, ny2) || 1;
     for (let j = 1; j < Hs.length; j += jStep) {
       if (Hs[j] > top - 100) break;
+      const hr = toR(Hs[j], groundAt(Pn[i].d), Pn[i].ground); if (hr < groundAt(Pn[i].d) + 60 || hr > top - 100) continue;
       const u = SEC.u[k][i][j], v = SEC.v[k][i][j]; if (u == null || v == null) continue;
       const along = (u * ex + v * ny2) / n; if (Math.abs(along) < 1.5) continue;
-      const L = Math.min(22, 4 + Math.abs(along) * .9) * Math.sign(along), x = X(Pn[i].d), y = Y(Hs[j]);
+      const L = Math.min(22, 4 + Math.abs(along) * .9) * Math.sign(along), x = X(Pn[i].d), y = Y(hr);
       o += `<line x1="${(x - L / 2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + L / 2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0f1d2b" stroke-width="1.6"/><path d="M${(x + L / 2 + 3 * Math.sign(L)).toFixed(1)},${y.toFixed(1)} l${(-5 * Math.sign(L)).toFixed(1)},-3 v6Z" fill="#0f1d2b"/>`;
     }
   }
   // Balzers
   const iB = Pn.reduce((b, q, i) => Math.abs(q.lat - 47.066) + Math.abs(q.lon - 9.503) < Math.abs(Pn[b].lat - 47.066) + Math.abs(Pn[b].lon - 9.503) ? i : b, 0);
-  if (Pn[iB].d >= d0 && Pn[iB].d <= d1) o += `<line x1="${X(Pn[iB].d)}" x2="${X(Pn[iB].d)}" y1="${pt}" y2="${Y(Pn[iB].ground)}" stroke="var(--sky)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(Pn[iB].d) + 4}" y="${pt + 26}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Balzers</text>`;
+  if (Pn[iB].d >= d0 && Pn[iB].d <= d1) o += `<line x1="${X(Pn[iB].d)}" x2="${X(Pn[iB].d)}" y1="${pt}" y2="${Y(groundAt(Pn[iB].d))}" stroke="var(--sky)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(Pn[iB].d) + 4}" y="${pt + 26}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Balzers</text>`;
   o += '</g>';
   // Achsen und Orte
   for (let h = 0; h <= top; h += 1000) o += `<text x="${pl - 6}" y="${Y(h) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${h}</text>`;
   o += `<text x="4" y="${pt - 8}" font-size="12" fill="var(--mut)">m ü. M.</text>`;
   let lastX = -99;
-  for (const q of inV) if (q.name) { const x = X(q.d); if (x - lastX < (W < 600 ? 62 : 72)) continue; lastX = x; o += `<line x1="${x}" x2="${x}" y1="${Y(q.ground)}" y2="${H - pb + 4}" stroke="#fff" opacity=".5"/><text x="${x > W - 40 ? W - 2 : x}" y="${H - 8}" text-anchor="${x > W - 40 ? 'end' : 'middle'}" font-size="11" fill="var(--ink)">${esc(q.name)}</text>`; }
+  for (const q of inV) if (q.name) { const x = X(q.d); if (x - lastX < (W < 600 ? 62 : 72)) continue; lastX = x; o += `<line x1="${x}" x2="${x}" y1="${Y(groundAt(q.d))}" y2="${H - pb + 4}" stroke="#fff" opacity=".5"/><text x="${x > W - 40 ? W - 2 : x}" y="${H - 8}" text-anchor="${x > W - 40 ? 'end' : 'middle'}" font-size="11" fill="var(--ink)">${esc(q.name)}</text>`; }
   o += `<text x="${pl + 4}" y="${pt + 12}" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Süd</text><text x="${W - pr - 4}" y="${pt + 12}" text-anchor="end" font-size="12" font-weight="600" fill="#fff" stroke="#0f1d2b" stroke-width="2.5" paint-order="stroke">Nord</text>`;
   svg.innerHTML = o;
   secGeom = { pl, pw, d0, d1, D0, D1 };
+  // Feld für die Luftströmung: Wind entlang des Schnitts je Säule und Höhe (m/s, positiv Richtung Bodensee)
+  const ALG = Pn.map((q, i) => {
+    const a = Pn[Math.max(0, i - 1)], b = Pn[Math.min(Pn.length - 1, i + 1)];
+    const ky = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), ex = (b.lon - a.lon) * ky, ny2 = b.lat - a.lat, n = Math.hypot(ex, ny2) || 1;
+    return Hs.map((_, j) => { const u = SEC.u[k][i][j], v = SEC.v[k][i][j]; return u == null || v == null ? null : (u * ex + v * ny2) / n; });
+  });
+  const algCol = (i, h) => { const col = ALG[i]; let j = (h - h0) / dh; if (j < 0) j = 0; if (j > nH - 1) j = nH - 1; const j0 = Math.floor(j), j1 = Math.min(nH - 1, j0 + 1), f = j - j0; let a = col[j0], b = col[j1];
+    if (a == null && b == null) { for (let q = j1; q < nH; q++) if (col[q] != null) return col[q]; return null; } if (a == null) return b; if (b == null) return a; return a + (b - a) * f; };
+  const alongAt = (d, h) => { const [i0, i1, f] = segAt(d), hm = mapH(d, h); const a = algCol(i0, hm), b = algCol(i1, hm); return a == null ? b : b == null ? a : a + (b - a) * f; };
+  flowSet({ key: [W, H, d0.toFixed(2), d1.toFixed(2), top].join('|'), W, H, pl, pt, pw, ph, d0, d1, top, valAt, alongAt, groundAt });
   $$('#secZoom button[data-z]').forEach(bn => { const z = SEC_ZOOM[bn.dataset.z]; if (z) { const v = z(); bn.setAttribute('aria-pressed', String(Math.abs(v.a - d0) < 1 && Math.abs(v.b - d1) < 1)); } });
   // Skala
   const nb = Math.max(1, hi - lo);
@@ -2075,8 +2108,94 @@ function renderSection() {
     const am = airMass(false, tc != null ? t0 - tc : null, true);
     $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc != null && t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : tc != null && t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
   }
-  $('#secNote').textContent = `Quelle: MeteoSchweiz, ${isCh2(SEC, k) ? `ICON-CH2-EPS Kontrolllauf (${runTxt(SEC.ref2)}), Mittelfrist` : `ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref1 || SEC.ref_time))} Uhr`}. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.`;
+  $('#secNote').textContent = `Quelle: MeteoSchweiz, ${isCh2(SEC, k) ? `ICON-CH2-EPS Kontrolllauf (${runTxt(SEC.ref2)}), Mittelfrist` : `ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref1 || SEC.ref_time))} Uhr`}. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.${gelAt ? ' Gelände: Höhenmodell © swisstopo.' : ''}`;
+  { const lg = $('#profLeg') && $('#profLeg').lastElementChild; if (lg && lg.lastChild) lg.lastChild.textContent = gelAt ? 'Gelände (swisstopo)' : 'Modellgelände'; }
   renderThProfile();
+}
+
+/* Luftströmung im Querschnitt: gedachte Luftteilchen, die mit dem Modellwind entlang des Schnitts wandern und dabei
+   auf ihrer potenziellen Temperatur bleiben (isentrop). So sieht man, ob die Luft hinter dem Kamm bis ins Tal absinkt
+   (Föhn bis zum Boden) oder über einem Kaltluftsee dahingleitet. Läuft nur, solange der Schnitt sichtbar ist. */
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let FLOW = { on: !reduceMotion, F: null, key: null, P: [], raf: 0, last: 0, vis: true };
+function flowOn() { return FLOW.on; }
+function flowSet(F) {
+  const cv = $('#secFlow'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  FLOW.F = F;
+  if (FLOW.key !== F.key) {                       // neuer Ausschnitt oder neue Grösse: neu anfangen
+    FLOW.key = F.key; cv.width = Math.round(F.W * dpr); cv.height = Math.round(F.H * dpr); cv.style.height = F.H + 'px'; FLOW.dpr = dpr; FLOW.P = [];
+  } else for (const p of FLOW.P) { const v = F.valAt(p.d, p.h); if (v != null) p.th = v; }   // neue Stunde: Teilchen bleiben, nehmen die neue Luft an
+  flowRun();
+}
+function flowSpawn(p) {
+  const F = FLOW.F;
+  for (let t = 0; t < 12; t++) {
+    const d = F.d0 + Math.random() * (F.d1 - F.d0), g = F.groundAt(d), h = g + 30 + Math.random() * Math.max(50, F.top - 150 - g);
+    const a = F.alongAt(d, h), v = F.valAt(d, h);
+    if (a == null || v == null || Math.abs(a) < 2.5) continue;
+    Object.assign(p, { d, h, th: v, age: 0, life: 2.5 + Math.random() * 4.5, px: null, py: null }); return true;
+  }
+  p.age = 0; p.life = 1; p.d = null; return false;
+}
+function flowStep(dt) {
+  const F = FLOW.F, cv = $('#secFlow'), c = cv.getContext('2d'), s = FLOW.dpr;
+  const n = Math.max(60, Math.min(420, Math.round(F.pw * F.ph / 850)));
+  while (FLOW.P.length < n) { const p = {}; flowSpawn(p); p.age = Math.random() * p.life; FLOW.P.push(p); }
+  FLOW.P.length = n;
+  // Spuren langsam ausblenden
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 1.4)})`; c.fillRect(0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = 'source-over'; c.lineCap = 'round';
+  c.save(); c.beginPath(); c.rect(F.pl * s, F.pt * s, F.pw * s, F.ph * s); c.clip();
+  const kpx = Math.max(1.6, F.pw / 320), kmPx = (F.d1 - F.d0) / F.pw, mPx = F.top / F.ph;
+  const X = d => (F.pl + (d - F.d0) / (F.d1 - F.d0) * F.pw) * s, Y = h => (F.pt + (F.top - h) / F.top * F.ph) * s;
+  for (const p of FLOW.P) {
+    p.age += dt;
+    if (p.d == null || p.age > p.life) { flowSpawn(p); continue; }
+    const a = F.alongAt(p.d, p.h); if (a == null) { flowSpawn(p); continue; }
+    const d = p.d + a * kpx * dt * kmPx;
+    if (d < F.d0 || d > F.d1) { flowSpawn(p); continue; }
+    // neue Höhe: dort, wo die Luft dieselbe potenzielle Temperatur hat (nächstgelegene Stelle, höchstens 4 Bildpunkte je Schritt)
+    let h = p.h; const v0 = F.valAt(d, h);
+    if (v0 != null && Math.abs(v0 - p.th) > 0.1) {
+      const st = Math.max(15, mPx * 1.2), lim = mPx * 4; let best = null;
+      for (const sg of [1, -1]) {
+        let hp = h, vp = v0;
+        for (let q = 1; q * st <= 700; q++) {
+          const hh = h + sg * q * st, vv = F.valAt(d, hh); if (vv == null) break;
+          if ((vp - p.th) * (vv - p.th) <= 0) { const x = hp + (hh - hp) * (p.th - vp) / ((vv - vp) || 1); if (best == null || Math.abs(x - h) < Math.abs(best - h)) best = x; break; }
+          hp = hh; vp = vv;
+        }
+      }
+      if (best != null) h += Math.max(-lim, Math.min(lim, best - h));
+      else p.th += (v0 - p.th) * Math.min(1, dt * 1.5);           // keine passende Schicht in der Nähe: Luft mischt sich
+    }
+    const g = F.groundAt(d);
+    if (h < g + 15) { h = g + 15; const v = F.valAt(d, h); if (v != null) p.th = v; }   // am Boden entlang
+    if (h > F.top - 30) { flowSpawn(p); continue; }
+    const x0 = X(p.d), y0 = Y(p.h); p.d = d; p.h = h;
+    const fade = Math.min(1, p.age / 0.4, (p.life - p.age) / 0.6), sp = Math.min(1, Math.abs(a) / 18);
+    c.strokeStyle = `rgba(255,255,255,${(0.35 + 0.6 * sp) * Math.max(0, fade)})`; c.lineWidth = (1.1 + 1.3 * sp) * s;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(X(d), Y(h)); c.stroke();
+  }
+  c.restore();
+}
+function flowFrame(t) {
+  FLOW.raf = 0;
+  if (!FLOW.on || !FLOW.F || !FLOW.vis || document.hidden) { FLOW.last = 0; return; }
+  const dt = FLOW.last ? Math.min(0.05, (t - FLOW.last) / 1000) : 0.016; FLOW.last = t;
+  flowStep(dt);
+  FLOW.raf = requestAnimationFrame(flowFrame);
+}
+function flowRun() { if (FLOW.on && FLOW.F && FLOW.vis && !document.hidden && !FLOW.raf) FLOW.raf = requestAnimationFrame(flowFrame); }
+function initFlow() {
+  const b = $('#secFlowBtn'); b.setAttribute('aria-pressed', String(FLOW.on));
+  b.addEventListener('click', () => {
+    FLOW.on = !FLOW.on; b.setAttribute('aria-pressed', String(FLOW.on));
+    if (!FLOW.on) { const cv = $('#secFlow'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); FLOW.P = []; }
+    renderSection();      // Pfeile ein- oder ausblenden
+  });
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { FLOW.vis = es[0].isIntersecting; flowRun(); }).observe($('#secSvg'));
+  document.addEventListener('visibilitychange', flowRun);
 }
 function renderThProfile() {
   const pts = [];
@@ -3073,7 +3192,7 @@ if (window.parent !== window) {
   new ResizeObserver(sendH).observe(document.body); addEventListener('load', sendH); sendH();
 }
 initMap();
-initSecZoom();
+initSecZoom(); initFlow();
 initMapTime();
 initVerlauf();
 (async () => {
