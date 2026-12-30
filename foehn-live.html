@@ -1756,7 +1756,7 @@ function outlookFrom(an, times, ref, where, M) {
   if (ks === k0) return { on: true, now: true, t: `Föhn erwartet ab sofort (laut Modell), ${end}`, s: `${depth(ks, ke)} · ${src}`, ...raw };
   return { on: true, t: `Föhn erwartet ab ${when(T[ks])} (${inH(T[ks])}${mf(ks)}), ${end}`, s: `${depth(ks, ke)} · ${src}`, ch2: isCh2(M, ks), ...raw };
 }
-/* Ausblick je Station aus ICON-CH1, für alle Stationen gleich (auch Balzers und der Ausblick oben):
+/* Ausblick je Station aus ICON-CH1 (bei Balzers aus dem Höhenprofil, siehe unten), sonst für alle Stationen gleich:
    die nächste Säule des Querschnitts Lugano–Bodensee (höchstens 7 km entfernt), bevorzugt eine Säule, deren Modellboden
    auf Stationshöhe liegt (Talboden statt Hang). Föhn an der Station: Südwind (Sektor wie oben, mindestens 18 km/h)
    in der untersten Modellschicht auf Stationshöhe (Schichten alle 200 m); Mächtigkeit wie beim Höhenprofil. */
@@ -1766,6 +1766,12 @@ function stationOutlook(lat, lon, alt, name) {
   const key = `${SEC.ref_time}|${SEC.ref2 || ''}|${PROF ? PROF.ref_time : ''}|${Math.floor(NOW() / 6e5)}|${lat}|${lon}|${alt}`;
   if (stOutCache.has(key)) return stOutCache.get(key);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 111.2 * Math.cos(a.lat * Math.PI / 180));
+  // Stationen bei Balzers (bis 1,5 km vom Höhenprofil): dieselbe Einstufung wie das Farbband «Föhnmächtigkeit über Balzers»,
+  // damit Ausblick oben, Stationszeilen und Querschnitt dieselbe Zeit nennen (vorher zwei Gitterzellen, bis 1 Stunde Unterschied)
+  if (PROF && PROF.an && PROF.site && PROF.site.lat != null && km(PROF.site, { lat, lon }) <= 1.5) {
+    const r = outlookFrom(PROF.an, PROF.times, PROF.ref_time, `${name || 'Balzers'} (Höhenprofil Balzers, Modellboden ${Math.round(PROF.site.ground_m)} m)`, PROF);
+    stOutCache.set(key, r); return r;
+  }
   let iB = -1, sB = Infinity, dB = null;
   SEC.points.forEach((q, i) => { const d = km(q, { lat, lon }); if (d > 7) return; const sc = d + (alt != null ? Math.max(0, q.ground - alt) / 50 : 0); if (sc < sB) { sB = sc; iB = i; dB = d; } });
   let res = null;
