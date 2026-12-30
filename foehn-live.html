@@ -253,7 +253,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <svg id="thSvg" role="img" aria-label="Gemessene potenzielle Temperatur nach Stationshöhe"></svg></div>
    <div id="thTxt" style="font-size:15px"></div>
   </div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Ob ein Lauf an einer Station Föhn hat, entscheidet derselbe Föhnindex wie bei den Messungen – Dürr (2008) an den MeteoSchweiz-Stationen, die Wetterring-Methode an den Wetterring-Stationen, je mit den Grenzwerten der Station: Windrichtung im Föhnsektor, Mittelwind oder Böe, relative Feuchte (aus Temperatur und Taupunkt auf 2 m), Δθ zum Gütsch (potenzielle Temperatur aus Temperatur und Bodendruck) und Wind am Gütsch aus Süd. Gezählt werden Föhn und Föhnmischluft. Für Altenrhein, Oberriet und Bad Ragaz gibt es keine Grenzwerte; dort zählt weiterhin der Wind aus dem Südsektor. Zum Zeitraum steht, wie stark laut Hauptlauf die Temperatur gegenüber den 3 Stunden davor steigt und wie tief die Feuchte sinkt. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Die Farben im Schnitt zeigen die potenzielle Temperatur θ (gleiche Farbe = gleiche Luftmasse), die beschrifteten Linien sind Isentropen im Abstand von 2 K, die Pfeile den Wind entlang des Schnitts. Bleibt im Rheintal unten eine kalte Farbe liegen, hält sich ein Kaltluftsee.</p><p class="note" id="secNote"></p><p class="note" id="profNote"></p><p class="note">Ensemble: Neben dem Hauptlauf rechnet MeteoSchweiz das Modell mehrfach mit leicht veränderten Anfangswerten (ICON-CH1: 11 Läufe für rund 33 Stunden, ICON-CH2: 21 Läufe bis 5 Tage). Die Seite fügt beide zu einer Stundenreihe zusammen – zuerst ICON-CH1, danach ICON-CH2 – und zählt je Stunde, wie viele Läufe an der Station Föhn mit Südantrieb haben. Ob ein Lauf an einer Station Föhn hat, entscheidet derselbe Föhnindex wie bei den Messungen – Dürr (2008) an den MeteoSchweiz-Stationen, die Wetterring-Methode an den Wetterring-Stationen, je mit den Grenzwerten der Station: Windrichtung im Föhnsektor, Mittelwind oder Böe, relative Feuchte (aus Temperatur und Taupunkt auf 2 m), Δθ zum Gütsch (potenzielle Temperatur aus Temperatur und Bodendruck) und Wind am Gütsch aus Süd. Gezählt werden Föhn und Föhnmischluft. Für Altenrhein, Oberriet und Bad Ragaz gibt es keine Grenzwerte; dort zählt weiterhin der Wind aus dem Südsektor. Der Zeitraum «mehrheitlich» umfasst die Stunden, in denen mindestens die Hälfte der Läufe Föhn zeigt; «möglich» die Stunden mit mindestens einem Fünftel. Lücken bis 2 Stunden werden überbrückt, die Prozentzahl ist der höchste Anteil im Zeitraum.</p></div></details>
  </div>
 </section>
 
@@ -1138,8 +1138,7 @@ function renderHero() {
     const e2 = ens2Txt('balzers-oksaboda'), ens2 = e2 ? ` · Ensemble ICON-CH2 (${ENS2.mitglieder} Läufe), Föhn je Tag: ${e2}` : '';
     const g = fc && fc.on && !fc.now ? fcStrength('balzers-oksaboda', fc.start, fc.end ?? fc.last) : fc && fc.now ? fcStrength('balzers-oksaboda', NOW() - 36e5, fc.end ?? fc.last) : null;
     const gt = g ? ` – ${g.t}` : '';
-    const air = fc && fc.on && !fc.now ? fcAir('balzers-oksaboda', fc.start, fc.end ?? fc.last) : null, airTxt = air ? ` · Hauptlauf an der Station: ${air.k}` : '';
-    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t + gt)}<small>${esc(fc.s + airTxt + ensTxt + ens2)}${g ? ' · Böen und Mittelwind auf 10 m laut Modell, ohne Korrektur' : ''}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
+    $('#lvlFc').innerHTML = fc ? `Ausblick: ${esc(fc.t + gt)}<small>${esc(fc.s + ensTxt + ens2)}${g ? ' · Böen und Mittelwind auf 10 m laut Modell, ohne Korrektur' : ''}</small>` : (PROF || SEC ? '' : '<small>Ausblick folgt, sobald Modelldaten vorliegen.</small>');
   }
 
   // Kennzahlen
@@ -2653,34 +2652,6 @@ function ens2Range(sid, a, b) {
   let lo = r10(q(.25)), hi = r10(q(.75)); if (hi === lo) hi = lo + 10;
   return { r: [lo, hi], ps: Math.round(100 * storm / n), n: mx.length };
 }
-/* Luft laut Kontrolllauf (icon_ensemble.py, Felder t/rh/dth): Temperatur auf 2 m, relative Feuchte, Δθ zum Gütsch.
-   Für eine vorhergesagte Föhnphase [a, b]: Anstieg der Temperatur gegenüber den 3 Stunden davor und tiefste Feuchte. */
-let MA = null, maKey = null;
-function modelAir(sid) {
-  const k = `${ENS ? ENS.ref_time : ''}|${ENS2 ? ENS2.ref_time : ''}`;
-  if (k !== maKey) { MA = new Map(); maKey = k; }
-  if (MA.has(sid)) return MA.get(sid);
-  const m = new Map(); let last = -Infinity;
-  for (const [E, src] of [[ENS, 1], [ENS2, 2]]) {
-    const w = E && E.stationen && E.stationen[sid] && E.stationen[sid].w; if (!w || !w.t) continue;
-    const T = E.times.map(t => Date.parse(t)), lim = last;
-    T.forEach((t, i) => { if (t <= lim || w.t[i] == null) return; m.set(t, { t: w.t[i], rh: w.rh ? w.rh[i] : null, dth: w.dth ? w.dth[i] : null, src }); last = Math.max(last, t); });
-  }
-  const r = m.size ? m : null; MA.set(sid, r); return r;
-}
-function fcAir(sid, a, b) {
-  const A = modelAir(sid); if (!A || a == null) return null;
-  const vor = [], in_ = [];
-  for (const [t, v] of A) { if (t >= a - 3 * 36e5 && t < a) vor.push(v); else if (t >= a && t <= b) in_.push(v); }
-  if (!in_.length) return null;
-  const tmax = Math.max(...in_.map(v => v.t)), rhs = in_.map(v => v.rh).filter(v => v != null), rh = rhs.length ? Math.min(...rhs) : null;
-  const t0 = a > NOW() && vor.length ? vor.reduce((x, v) => x + v.t, 0) / vor.length : null, dT = t0 != null ? Math.round(tmax - t0) : null;
-  const teile = [];
-  if (dT != null && dT >= 1) teile.push(`Temperatur +${dT} K`);
-  else if (dT != null) teile.push('Temperatur kaum höher');
-  if (rh != null) teile.push(`Feuchte bis ${rh} %`);
-  return teile.length ? { k: teile.join(', '), dT, rh, tmax } : null;
-}
 function withEns(x, sid, o) {
   if (!x) return ensOnly(sid);
   const p = [...(x.p || [x.t])];
@@ -2692,18 +2663,16 @@ function withEns(x, sid, o) {
   }
   const et = ensPeriodTxt(sid, true);
   if (et) p.push(et);
-  const maj = ensPeriods(sid, .5).find(q => q.b > NOW()), air = maj ? fcAir(sid, maj.a, maj.b) : null;
-  if (air) p.push(air.k);
   return p.length > 1 ? { ...x, p } : x;
 }
 
 /* Stationen abseits des Querschnitts (keine Modellsäule im Umkreis von 7 km, z. B. Güttingen und St. Gallen): Den
    Ausblick aus Föhnmächtigkeit und Antrieb gibt es dort nicht; es bleibt das Ensemble an der Station selbst (Föhnindex
-   der Station im Modell) mit Stärke, Temperaturanstieg und Feuchte laut Kontrolllauf. */
+   der Station im Modell) mit der Stärke laut Kontrolllauf. */
 function ensOnly(sid) {
   const et = ensPeriodTxt(sid, true); if (!et) return null;
-  const maj = ensPeriods(sid, .5)[0], g = maj ? fcStrength(sid, maj.a, maj.b) : null, air = maj ? fcAir(sid, maj.a, maj.b) : null;
-  return { t: et, p: [et, ...(g ? [g.k] : []), ...(air ? [air.k] : [])], on: false, soon: !!maj };
+  const maj = ensPeriods(sid, .5)[0], g = maj ? fcStrength(sid, maj.a, maj.b) : null;
+  return { t: et, p: g ? [et, g.k] : [et], on: false, soon: !!maj };
 }
 /* ===================== Modellkontrolle (verifikation.py) ===================== */
 let VER = null, VER2 = null, verMod = 1;
