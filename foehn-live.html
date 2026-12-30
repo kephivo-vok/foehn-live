@@ -1034,8 +1034,9 @@ function smnNow(abbr) {
   let L = lv && (!L0 || lv.t > L0.t)
     ? { ...(L0 || {}), t: lv.t, T: lv.T ?? (L0 && L0.T), U: lv.U ?? (L0 && L0.U), FF: lv.FF, DD: lv.DD ?? (L0 && L0.DD), FX: lv.FG != null || lv.FX != null ? Math.max(lv.FG ?? 0, lv.FX ?? 0) : (L0 && L0.FX), minute: true }
     : L0;
-  // fehlt im letzten Wert die Böe (kommt bei einzelnen Stationen vor), die letzte Böe der vergangenen 20 Minuten nehmen
-  if (L && L.FX == null) { const g = lastVal(r, 'FX'); if (g && L.t - g.t <= 20 * 60e3) L = { ...L, FX: g.FX }; }
+  // fehlt im letzten Wert etwas (MeteoSchweiz liefert die Grössen eines Termins nicht immer gleichzeitig, z. B. Wind vor
+  // Temperatur und Druck), den letzten Wert der vergangenen 20 Minuten nehmen
+  for (const k of ['FX', 'T', 'U', 'P', 'FF', 'DD']) if (L && L[k] == null) { const g = lastVal(r, k); if (g && L.t - g.t <= 20 * 60e3) L = { ...L, [k]: g[k] }; }
   const fiL = s.fi ? (() => { for (let i = s.fi.length - 1; i >= 0; i--) if (s.fi[i].idx != null) return s.fi[i]; return null; })() : null;
   const off = lastVal(r, 'FI');
   return { L, fresh: L && NOW() - L.t < 60 * 60e3, calc: fiL, off: off && NOW() - off.t < 90 * 60e3 ? off : null };
@@ -2076,7 +2077,7 @@ function renderThProfile() {
     const n = smnNow(m.abbr); if (!n.fresh) continue;
     add(m.name, m.alt, n.L.T, n.L.P, m.wr ? 'wr' : m.mountain ? 'berg' : 'tal');
   }
-  if (gueRows && gueRows.length) { const L = gueRows[gueRows.length - 1]; if (NOW() - L.t < 36e5) add('Gütsch', GUE.alt, L.T, L.P, 'berg'); }
+  if (gueRows && gueRows.length) { const L = [...gueRows].reverse().find(x => x.T != null && x.P != null); if (L && NOW() - L.t < 36e5) add('Gütsch', GUE.alt, L.T, L.P, 'berg'); }
   const svg = $('#thSvg'), W = svg.clientWidth || 500, H = 360, pl = 44, pt = 12, pb = 30, pr = 14;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="var(--mut)">Zu wenige aktuelle Messungen</text>`; $('#thTxt').innerHTML = ''; return; }
