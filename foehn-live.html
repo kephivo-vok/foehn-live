@@ -1647,7 +1647,7 @@ function airMass(foehn, dth, aloft) {
   const C = CFG.theta;
   if (dth == null) return null;
   // Föhn im Tal, aber am Bezugsort (Vaduz bzw. Modellsäule) noch deutlich kältere Luft: Föhn erst stellenweise
-  if (foehn) return dth >= C.mixed ? { t: 'gut durchmischte Föhnluft', c: '#d9372b' } : dth >= C.pool ? { t: 'Föhnluft mit Kaltluftanteil', c: '#f08a24' } : { t: 'Kaltluftsee im Tal, Föhn erst stellenweise', c: '#2a7fbf' };
+  if (foehn) return dth >= C.mixed ? { t: 'gut durchmischte Föhnluft', c: '#d9372b' } : dth >= C.pool ? { t: 'Föhnluft mit Kaltluftanteil', c: '#f08a24' } : { t: 'Föhn, am Talboden noch deutlich kältere Luft', c: '#2a7fbf' };
   if (dth < C.pool) return aloft ? { t: 'Kaltluftsee im Tal, Föhn in der Höhe', c: '#2a7fbf' } : { t: 'Kaltluftsee im Tal', c: '#5a8fbf' };
   return { t: 'keine Föhnluft im Tal', c: '#9aa6b1' };
 }
@@ -2111,8 +2111,10 @@ function renderSection() {
   const at = h => { const j = Hs.findIndex(x => x >= h); return j >= 0 ? colT[j] : null; };
   if (first >= 0) {
     const t0 = colT[first], tp = at(Hs[first] + CFG.theta.poolLayer), tc = at(3000);
-    const am = airMass(false, tc != null ? t0 - tc : null, true);
-    $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc != null && t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : tc != null && t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
+    // Föhneinstufung des Höhenprofils Balzers zur selben Stunde: reicht der Südwind bis zum Boden, darf der Text keinen
+    // Kaltluftsee melden, der den Föhn fernhält (sonst widerspricht er der Tafel daneben)
+    const kp = PROF && PROF.times ? PROF.times.indexOf(SEC.times[k]) : -1, fB = kp >= 0 && PROF.an && PROF.an[kp] && isF(PROF.an[kp].cat);
+    $('#secInfo').innerHTML = `Rheintal bei Balzers um ${dayHm(SEC.times[k])}: θ am Boden <b>${f1(t0 - 273.15)} °C</b>, ${CFG.theta.poolLayer} m höher ${tp != null ? f1(tp - 273.15) + ' °C' : '–'}, auf 3000 m ${tc != null ? f1(tc - 273.15) + ' °C' : '–'}. ${tc == null ? '' : t0 - tc >= CFG.theta.mixed ? 'Die Luft am Boden ist so warm wie auf Kammhöhe: Föhnluft reicht bis ins Tal.' : fB ? (t0 - tc < CFG.theta.pool ? 'Der Südwind reicht laut Modell bis zum Boden, am Boden ist die Luft aber noch deutlich kälter als auf Kammhöhe: die Kaltluft ist erst teilweise ausgeräumt.' : 'Der Südwind reicht laut Modell bis zum Boden, die Föhnluft ist am Boden etwas kälter als auf Kammhöhe.') : t0 - tc < CFG.theta.pool ? 'Am Boden liegt deutlich kältere Luft: ein Kaltluftsee hält den Föhn vom Talboden fern.' : 'Am Boden ist die Luft etwas kälter als auf Kammhöhe.'}`;
   }
   $('#secNote').textContent = `Quelle: MeteoSchweiz, ${isCh2(SEC, k) ? `ICON-CH2-EPS Kontrolllauf (${runTxt(SEC.ref2)}), Mittelfrist` : `ICON-CH1-EPS Kontrolllauf von ${hm(Date.parse(SEC.ref1 || SEC.ref_time))} Uhr`}. ${Pn.length} Modellsäulen im Abstand von rund ${f1((D1 - D0) / (Pn.length - 1))} km, Strecke ${r0(D1 - D0)} km.${gelAt ? ' Gelände: Höhenmodell © swisstopo.' : ''}`;
   { const lg = $('#profLeg') && $('#profLeg').lastElementChild; if (lg && lg.lastChild) lg.lastChild.textContent = !gelAt ? 'Modellgelände' : bergAt ? 'Talboden (swisstopo), heller: Berge bis 4 km beidseits' : 'Gelände (swisstopo)'; }
@@ -2225,11 +2227,11 @@ function initFlow() {
 }
 function renderThProfile() {
   const pts = [];
-  const add = (name, alt, T, P, kind) => { if (T == null || P == null || alt == null) return; pts.push({ name, alt, th: theta(T, P) - 273.15, kind }); };
+  const add = (name, alt, T, P, kind, fi = null) => { if (T == null || P == null || alt == null) return; pts.push({ name, alt, th: theta(T, P) - 273.15, kind, fi }); };
   for (const m of SMN) {
     if (m.nomap || !m.alt || (m.aux && m.abbr !== 'PMA')) continue;   // nur Rheintal, Hänge und Kamm
     const n = smnNow(m.abbr); if (!n.fresh) continue;
-    add(m.name, m.alt, n.L.T, n.L.P, m.wr ? 'wr' : m.mountain ? 'berg' : 'tal');
+    add(m.name, m.alt, n.L.T, n.L.P, m.wr ? 'wr' : m.mountain ? 'berg' : 'tal', m.mountain ? null : stationCat(m).v);
   }
   if (gueRows && gueRows.length) { const L = [...gueRows].reverse().find(x => x.T != null && x.P != null); if (L && NOW() - L.t < 36e5) add('Gütsch', GUE.alt, L.T, L.P, 'berg'); }
   const svg = $('#thSvg'), W = svg.clientWidth || 500, H = 360, pl = 44, pt = 12, pb = 30, pr = 14;
@@ -2269,7 +2271,9 @@ function renderThProfile() {
   for (const q of P) if (q.lab) o += `<text x="${q.lab.tx}" y="${q.lab.ty}" text-anchor="${q.lab.a}" font-size="${fs}" fill="var(--ink)" pointer-events="none">${esc(q.p.name)}</text>`;
   // zuerst alle Fangbereiche (etwas grösser, für Finger), darüber die sichtbaren Punkte: ein Punkt selbst hat immer Vorrang
   for (const q of P) o += `<circle class="thPt" data-i="${q.i}" cx="${q.x}" cy="${q.y}" r="11" fill="transparent" style="cursor:pointer"/>`;
-  for (const q of P) o += `<circle class="thPt" data-i="${q.i}" cx="${q.x}" cy="${q.y}" r="5.5" fill="${col[q.p.kind]}" stroke="var(--bg)" stroke-width="1.5" style="cursor:pointer"/>`;
+  // Talstationen mit Föhn oder Föhnmischluft rot umrandet
+  const mitF = p => p.kind !== 'berg' && p.alt < 700 && p.fi != null && p.fi >= 1;
+  for (const q of P) o += `<circle class="thPt" data-i="${q.i}" cx="${q.x}" cy="${q.y}" r="5.5" fill="${col[q.p.kind]}" stroke="${mitF(q.p) ? '#d9372b' : 'var(--bg)'}" stroke-width="${mitF(q.p) ? 2.5 : 1.5}" style="cursor:pointer"/>`;
   svg.innerHTML = o;
   // Hinweisfeld beim Darüberfahren oder Antippen
   const box = svg.parentElement; if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
@@ -2277,7 +2281,7 @@ function renderThProfile() {
   if (!tip) { tip = document.createElement('div'); tip.className = 'thTip'; tip.hidden = true; box.appendChild(tip); }
   const show = (g, fest) => {
     const q = P[+g.dataset.i], r = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), sx = r.width / W, sy = r.height / H;
-    tip.innerHTML = `<b>${esc(q.p.name)}</b> <span>${net(q.p.kind)}</span><br>θ ${f1(q.p.th)} °C · ${q.p.alt} m`;
+    tip.innerHTML = `<b>${esc(q.p.name)}</b> <span>${net(q.p.kind)}</span><br>θ ${f1(q.p.th)} °C · ${q.p.alt} m${q.p.fi != null && q.p.kind !== 'berg' ? ` · ${FI[q.p.fi]}` : ''}`;
     tip.hidden = false; tip.dataset.fest = fest ? g.dataset.i : '';
     const left = r.left - b.left + q.x * sx, top = r.top - b.top + q.y * sy;
     tip.style.left = Math.max(4, Math.min(left - tip.offsetWidth / 2, box.clientWidth - tip.offsetWidth - 4)) + 'px';
@@ -2291,14 +2295,27 @@ function renderThProfile() {
   if (!svg.dataset.tipInit) { svg.dataset.tipInit = 1; document.addEventListener('click', () => { const t = box.querySelector('.thTip'); if (t) { t.hidden = true; t.dataset.fest = ''; } }); }
   tip.hidden = true; tip.dataset.fest = '';
   const tal = pts.filter(p => p.kind !== 'berg' && p.alt < 700), berg = pts.filter(p => p.kind === 'berg');
-  const mT = tal.length ? tal.reduce((a, p) => a + p.th, 0) / tal.length : null, mB = berg.length ? berg.reduce((a, p) => a + p.th, 0) / berg.length : null;
+  const mean = a => a.length ? a.reduce((s, p) => s + p.th, 0) / a.length : null;
+  const mB = mean(berg);
   // Hangstationen des Wetterrings direkt über dem Tal (ab 900 m): Vergleich auch ohne Bergstationen möglich
-  const hang = pts.filter(p => p.kind === 'wr' && p.alt >= 900), mH = hang.length ? hang.reduce((a, p) => a + p.th, 0) / hang.length : null;
-  const dB = mT != null && mB != null ? mT - mB : null, dH = mT != null && mH != null ? mT - mH : null, d = dB ?? dH;
-  const hangTxt = dH != null ? `<br>Mittleres θ am Hang (${hang.map(p => esc(p.name)).join(', ')}): <b>${f1(mH)} °C</b>, Differenz Tal – Hang: <b>${f1(dH)} K</b>` : '';
-  $('#thTxt').innerHTML = `<p><span class="nw"><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal</span> &nbsp;<span class="nw"><span style="color:${col.wr}">●</span> Wetterring</span> &nbsp;<span class="nw"><span style="color:${col.berg}">●</span> MeteoSchweiz, Berg</span>${P.some(q => !q.lab) ? `<br><span class="note">Punkte ohne Namen: antippen oder mit der Maus darauf zeigen.</span>` : ''}</p>` +
-    (d != null ? `<p>Mittleres θ im Tal (unter 700 m): <b>${f1(mT)} °C</b>${dB != null ? `<br>Mittleres θ auf den Bergstationen: <b>${f1(mB)} °C</b><br>Differenz Tal – Berg: <b>${f1(dB)} K</b>` : ''}${hangTxt}</p><p>${dB == null ? 'Vergleich mit dem Hang, weil Bergwerte fehlen: ' : ''}${d >= CFG.theta.mixed ? `Die Talluft ist so warm wie die Luft ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: gut durchmischte Föhnluft oder starke Durchmischung.` : d < CFG.theta.pool ? `Die Talluft ist deutlich kälter als ${dB == null ? 'am Hang' : 'auf den Bergen'}: Kaltluftsee im Tal.` : `Die Talluft ist etwas kälter als ${dB == null ? 'am Hang' : 'auf Kammhöhe'}: Föhnluft mit Kaltluftanteil oder schwache Schichtung.`}</p>` : '<p class="note">Für den Vergleich fehlen Tal- oder Bergwerte.</p>') +
-    `<p class="note">Richtwerte: ab ${CFG.theta.mixed} K gut durchmischt, unter ${CFG.theta.pool} K Kaltluftsee. Die Bergstationen stehen an verschiedenen Orten (Säntis, Piz Martegnas, Gütsch); die Hangstationen des Wetterrings liegen direkt über dem Rheintal.</p>`;
+  const hang = pts.filter(p => p.kind === 'wr' && p.alt >= 900), mH = mean(hang);
+  const ref = mB ?? mH, refTxt = mB != null ? 'auf den Bergen' : 'am Hang';
+  // Talstationen getrennt nach Föhn (Föhn oder Föhnmischluft) und ohne Föhn: sonst ergibt ein Kaltluftsee im Unterland
+  // zusammen mit Föhn im Oberland ein Mittel, das zu keiner der beiden Lagen passt
+  const gF = tal.filter(p => p.fi != null && p.fi >= 1), gK = tal.filter(p => p.fi === 0), gN = tal.filter(p => p.fi == null);
+  const urteil = (d, mitFoehn) => d >= CFG.theta.mixed ? (mitFoehn ? 'gut durchmischte Föhnluft' : 'so warm wie ' + refTxt + ', gut durchmischt')
+    : d < CFG.theta.pool ? (mitFoehn ? 'noch deutlich kältere Luft am Talboden' : 'Kaltluftsee') : (mitFoehn ? 'Föhnluft mit Kaltluftanteil' : 'etwas kälter, schwach geschichtet');
+  const zeile = (lab, g, mitFoehn) => { const m = mean(g); if (m == null) return ''; const d = ref != null ? m - ref : null;
+    return `<br>${lab} (${g.map(p => esc(p.name)).join(', ')}): <b>${f1(m)} °C</b>${d != null ? `, Differenz ${f1(d)} K: <b>${urteil(d, mitFoehn)}</b>` : ''}`; };
+  const getrennt = gF.length || gK.length;
+  const talTxt = getrennt
+    ? zeile('Tal mit Föhn oder Föhnmischluft', gF, true) + zeile('Tal ohne Föhn', gK, false) + (gN.length ? zeile('Tal ohne Föhneinstufung', gN, false) : '')
+    : zeile('Mittleres θ im Tal (unter 700 m)', tal, false);
+  const refZeile = mB != null ? `Mittleres θ auf den Bergstationen: <b>${f1(mB)} °C</b>` : mH != null ? `Mittleres θ am Hang (${hang.map(p => esc(p.name)).join(', ')}), weil Bergwerte fehlen: <b>${f1(mH)} °C</b>` : '';
+  const hangZ = mB != null && mH != null ? `<br>Hang (${hang.map(p => esc(p.name)).join(', ')}): <b>${f1(mH)} °C</b>` : '';
+  $('#thTxt').innerHTML = `<p><span class="nw"><span style="color:${col.tal}">●</span> MeteoSchweiz, Tal</span> &nbsp;<span class="nw"><span style="color:${col.wr}">●</span> Wetterring</span> &nbsp;<span class="nw"><span style="color:${col.berg}">●</span> MeteoSchweiz, Berg</span> &nbsp;<span class="nw"><span style="color:#d9372b">◯</span> Föhn oder Föhnmischluft</span>${P.some(q => !q.lab) ? `<br><span class="note">Punkte ohne Namen: antippen oder mit der Maus darauf zeigen.</span>` : ''}</p>` +
+    (ref != null && tal.length ? `<p>${refZeile}${hangZ}${talTxt}</p>` : '<p class="note">Für den Vergleich fehlen Tal- oder Bergwerte.</p>') +
+    `<p class="note">Richtwerte: ab ${CFG.theta.mixed} K gut durchmischt, unter ${CFG.theta.pool} K Kaltluftsee. Die Bergstationen stehen an verschiedenen Orten (Säntis, Piz Martegnas, Gütsch); die Hangstationen des Wetterrings liegen direkt über dem Rheintal. Die Talstationen (unter 700 m) werden nach ihrer aktuellen Föhnkategorie getrennt gemittelt.</p>`;
 }
 
 /* ===================== Föhntyp ===================== */
