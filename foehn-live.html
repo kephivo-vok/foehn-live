@@ -279,7 +279,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1, danach bis 5 Tage aus ICON-CH2. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Der gemessene Kammwind ist das Stundenmittel der letzten sechs Zehnminutenwerte (Piz Martegnas, sonst Gütsch), damit ein einzelner schwacher Wert den Föhntyp nicht kippt. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p></div></details>
  </div>
 </section>
 
@@ -2199,8 +2199,16 @@ function ftObserved() {
   // der letzten 20 Minuten (keine Summen, keine Mittel).
   const rowAt = (abbr, t, ok) => { const I = idx[abbr]; if (!I) return null; for (let k = 0; k <= 2; k++) { const r = I.rows.get(t - k * TEN); if (r && ok(r)) return r; } return null; };
   const rate = (abbr, t) => { const r = rowAt(abbr, t, q => q.R != null); return r ? r.R * 6 : null; };
+  // Kammwind als Stundenmittel (die 6 Zehnminutenwerte bis t, mindestens 3): ein einzelner schwacher Zehnminutenwert auf dem
+  // Grat soll einen kräftigen Föhn nicht zum «seichten Föhn» machen. Richtung als Vektormittel, Stärke als Mittel der Werte.
   const upper = t => {
-    for (const a of CFG.ft.upper) { const r = rowAt(a, t, q => q.FF != null && q.DD != null); if (r) return { dir: r.DD, sp: r.FF, src: a }; }
+    for (const a of CFG.ft.upper) {
+      const I = idx[a]; if (!I) continue;
+      const rs = []; for (let k = 0; k < 6; k++) { const r = I.rows.get(t - k * TEN); if (r && r.FF != null && r.DD != null) rs.push(r); }
+      if (rs.length < 3) { const r = rowAt(a, t, q => q.FF != null && q.DD != null); if (r) return { dir: r.DD, sp: r.FF, src: a }; continue; }
+      const u = rs.reduce((x, r) => x + Math.sin(r.DD * Math.PI / 180), 0), v = rs.reduce((x, r) => x + Math.cos(r.DD * Math.PI / 180), 0);
+      return { dir: (Math.atan2(u, v) * 180 / Math.PI + 360) % 360, sp: rs.reduce((x, r) => x + r.FF, 0) / rs.length, src: a, hm: true };
+    }
     return null;
   };
   const foehn = t => {
@@ -2221,7 +2229,7 @@ function ftObserved() {
   for (const a of CFG.ft.foehnAt) { const s = smn.get(a); if (s && s.rows.length) tLast = Math.max(tLast ?? 0, s.rows[s.rows.length - 1].t); }
   const t1 = Math.min(Math.floor(NOW() / TEN) * TEN, tLast ?? Infinity), out = [];
   for (let t = t1 - 864e5 + TEN; t <= t1; t += TEN) {
-    const up = upper(t), x = { foehn: foehn(t), dir: up && up.dir, sp: up && up.sp, src: up && up.src,
+    const up = upper(t), x = { foehn: foehn(t), dir: up && up.dir, sp: up && up.sp, src: up && up.src, hm: up && up.hm,
       south: maxOf(CFG.ft.south.map(a => rate(a, t))), crestN: maxOf(CFG.ft.crestN.map(a => rate(a, t))),
       valley: maxOf(CFG.ft.valley.map(a => rate(a, t))), nw: maxOf(CFG.ft.nw.map(a => rate(a, t))), dp: (dps.get(t) ?? dps.get(t - TEN) ?? dps.get(t - 2 * TEN) ?? null) };
     const vr = rowAt('VAD', t, q => q.T != null && q.P != null), g = gueH ? gueAt(gueH, vr ? vr.t : t) : {};
@@ -2257,7 +2265,7 @@ function ftCard(title, sub, cur, series, t0, span, cell, mark) {
   const pr = v => v == null ? '–' : `${f1(v)}&nbsp;mm/h`;
   const rows = [
     ['Föhn im Tal', x.foehn == null ? '–' : x.foehn ? 'ja' : 'nein'],
-    [`Kammwind (${x.src === 'PMA' ? 'Piz Martegnas' : x.src === 'GUE' ? 'Gütsch' : x.src || '–'})`, x.dir == null ? '–' : `<span class="nw">${Math.round(x.dir)}° ${dirTxt(x.dir)},</span> <span class="nw">${r0(x.sp * 3.6)} km/h</span>`],
+    [`Kammwind (${x.src === 'PMA' ? 'Piz Martegnas' : x.src === 'GUE' ? 'Gütsch' : x.src || '–'}${x.hm ? ', Stundenmittel' : ''})`, x.dir == null ? '–' : `<span class="nw">${Math.round(x.dir)}° ${dirTxt(x.dir)},</span> <span class="nw">${r0(x.sp * 3.6)} km/h</span>`],
     ['Niederschlag Alpensüdseite (jetzt)', pr(x.south)], [x.top != null ? 'Niederschlag Nordseite Kamm, Vals/Ilanz (jetzt)' : 'Niederschlag Nordseite Kamm, Vals/Ilanz/Disentis/Andeer (jetzt)', pr(x.crestN)],
     ['Niederschlag Rheintal (jetzt)', pr(x.valley)], ['Niederschlag unteres Rheintal / Nordwesten (jetzt)', pr(x.nw)]
   ];
