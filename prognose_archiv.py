@@ -7,7 +7,8 @@ und bestimmt für jede Station und jede Vorhersagestunde dieselbe Kategorie wie 
   4 = föhnähnlicher Bergwind (Südwind bis zum Boden, aber ohne Südantrieb; zählt nicht als Föhn),
   - = keine Modellsäule in der Nähe bzw. keine Daten.
 Föhn (1–3) nur mit Antrieb: Südüberdruck Lugano – Zürich über 0 hPa (aus foehn-profile.json) und Südwind auf der
-Alpensüdseite (mittlerer Wind der Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus dem Südsektor, mind. 5 m/s).
+Alpensüdseite (mittlerer Wind der Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus dem Südsektor, mind. 2 m/s;
+bis 30.12.2026 mind. 5 m/s – entscheidend ist die Richtung, die Mindestgeschwindigkeit schliesst nur Windstille aus).
 Föhn am Boden laut Modell = Kategorie 2 oder 3.
 
 Ablage: faelle/prognosen/JJJJ-MM.json  {Lauf (UTC): {"t0": erste Stunde, "st": {Station: "0012233…"}}}
@@ -48,6 +49,7 @@ MAX_KM = 7.0             # Modellsäule höchstens so weit von der Station entfe
 DP_MIN = 0.0             # hPa, Südüberdruck Lugano – Zürich, wie CFG.prof.drive.dpMin
 SUED = ('Bellinzona', 'S. Bernardino')   # Säulen der Alpensüdseite, wie CFG.prof.drive.south
 SUED_H = (2000, 3000)    # m ü. M.
+SUED_MIN = 2.0           # m/s, wie CFG.prof.drive.minSpeed
 
 
 def uv_dir(u, v):
@@ -125,7 +127,7 @@ def antrieb(sec, prof=None):
         sued = None
         if n:
             u, v = su / n, sv / n
-            sued = SEKTOR[0] <= uv_dir(u, v) <= SEKTOR[1] and math.hypot(u, v) >= MIN_SPEED
+            sued = SEKTOR[0] <= uv_dir(u, v) <= SEKTOR[1] and math.hypot(u, v) >= SUED_MIN
         d = dp.get(t)
         res.append((None if d is None else d > DP_MIN, sued))
     return res

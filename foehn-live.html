@@ -607,9 +607,11 @@ const CFG = {
     groundLayer: 200,        // Föhn gilt als bis zum Boden durchgebrochen, wenn er in den untersten 200 m über Modellboden weht (unterste Modellschicht)
     deepTop: 3000,           // Föhnschicht reicht mindestens bis hier: hochreichender Föhn, sonst seichter Föhn
     // Föhn im Modell nur mit Antrieb: Südüberdruck (Lugano – Zürich über 0 hPa) UND Südwind auf der Alpensüdseite
-    // (mittlerer Wind der Querschnitt-Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus dem Südsektor, mindestens minSpeed).
+    // (mittlerer Wind der Querschnitt-Säulen Bellinzona – S. Bernardino auf 2000–3000 m aus dem Südsektor). Entscheidend ist
+    // die Richtung; minSpeed (2 m/s, 7 km/h) schliesst nur Windstille aus, in der es keine Richtung gibt. (Bis 30.12.2026
+    // galten 5 m/s: bei Föhn mit gestauter Luft auf der Südseite weht dort oft nur schwacher Südwind.)
     // Fehlt der Antrieb, gilt Südwind bis zum Boden als föhnähnlicher Bergwind (kein Föhn).
-    drive: { dpMin: 0, south: ['Bellinzona', 'S. Bernardino'], hMin: 2000, hMax: 3000 },
+    drive: { dpMin: 0, south: ['Bellinzona', 'S. Bernardino'], hMin: 2000, hMax: 3000, minSpeed: 2 },
     ridge: 2700              // Linie für die mittlere Kammhöhe im Diagramm
   }
 };
@@ -1589,7 +1591,7 @@ function modelDrive() {
         }
         if (!n) return;
         const u = su / n, v = sv / n, dir = uvDir(u, v), sp = Math.hypot(u, v);
-        const x = D.get(t) || {}; x.sDir = dir; x.sSp = sp; x.south = inSecP(dir) && sp >= CFG.prof.minSpeed; D.set(t, x);
+        const x = D.get(t) || {}; x.sDir = dir; x.sSp = sp; x.south = inSecP(dir) && sp >= C.minSpeed; D.set(t, x);
       });
     }
   }
@@ -1602,7 +1604,7 @@ function withDrive(r, t) {
   const noDp = d.dp != null && !(d.dp > C.dpMin), noS = d.south === false;
   if (!noDp && !noS) return r;
   const why = [noDp ? `kein Südüberdruck (Lugano – Zürich ${d.dp > 0 ? '+' : ''}${f1(d.dp)}\u00a0hPa)` : null,
-               noS ? `kein Südwind auf der Alpensüdseite (${r0(d.sDir)}°, ${r0(d.sSp * 3.6)}\u00a0km/h)` : null].filter(Boolean).join(', ');
+               noS ? (inSecP(d.sDir) ? `kaum Wind auf der Alpensüdseite (${r0(d.sSp * 3.6)}\u00a0km/h)` : `Wind auf der Alpensüdseite nicht aus Süd (${r0(d.sDir)}°, ${r0(d.sSp * 3.6)}\u00a0km/h)`) : null].filter(Boolean).join(', ');
   return { ...r, cat: isF(r.cat) ? 4 : 0, top: isF(r.cat) ? r.top : null, ohne: why };
 }
 const uvDir = (u, v) => (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;   // Richtung, aus der der Wind kommt
@@ -1882,7 +1884,7 @@ function renderProfile() {
       ${sA.airmass ? `<div style="margin-bottom:6px">Luftmasse: <b style="color:${sA.airmass.c}">${sA.airmass.t}</b>${sA.dthCrest != null ? ` (Δθ Boden–3000 m ${f1(sA.dthCrest)} K)` : ''}</div>` : ''}
       <table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
       <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
-    $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°, mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.ref2 ? ` Nach der letzten Stunde von ICON-CH1 (1 km, alle 3 Stunden neu, 33 Stunden weit) folgt ICON-CH2 (2,1 km, alle 6 Stunden neu, 5 Tage weit) mit denselben Regeln; Modellboden dort ${PROF2 && PROF2.site ? PROF2.site.ground_m : '–'} m ü. M. Die Mittelfrist ist gröber und unsicherer, vor allem beim genauen Föhnbeginn.` : ''}${PROF.complete === false ? ' Achtung: Ein Lauf ist unvollständig.' : ''}`;
+    $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend ab ${CFG.prof.deepTop} m. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°; entscheidend ist die Richtung, nur Windstille unter ${r0(CFG.prof.drive.minSpeed * 3.6)} km/h zählt nicht). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.ref2 ? ` Nach der letzten Stunde von ICON-CH1 (1 km, alle 3 Stunden neu, 33 Stunden weit) folgt ICON-CH2 (2,1 km, alle 6 Stunden neu, 5 Tage weit) mit denselben Regeln; Modellboden dort ${PROF2 && PROF2.site ? PROF2.site.ground_m : '–'} m ü. M. Die Mittelfrist ist gröber und unsicherer, vor allem beim genauen Föhnbeginn.` : ''}${PROF.complete === false ? ' Achtung: Ein Lauf ist unvollständig.' : ''}`;
   }
   $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + '<span><i style="background:#6b5d4f"></i>Modellgelände</span>';
 }
