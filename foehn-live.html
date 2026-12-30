@@ -1822,6 +1822,7 @@ function profNowIdx() {
 let selK = null;              // gewählte Modellstunde (gleich für Zeitband, Querschnitt und Profil)
 function modelTimes() { return PROF ? PROF.times : SEC ? SEC.times : []; }
 function renderProfile() {
+  try { ensureProfAn(); } catch (e) { if (PROF) PROF.an = null; }
   const T = modelTimes();
   if (!T.length) {
     $('#profNow').textContent = 'Noch keine Modelldaten';
@@ -1832,7 +1833,7 @@ function renderProfile() {
   if (selK == null || selK >= T.length) selK = nowK;
   const r = $('#secRange'); r.max = T.length - 1; r.value = selK; $('#secTime').textContent = dayHm(T[selK]);
   const desc = a => a.cat == null ? 'keine Daten' : (a.top != null ? `${PCAT[a.cat].t} bis ${a.top} m` : PCAT[a.cat].t + (a.pool ? ' über Kaltluftsee' : '')) + (a.ohne ? ` – ${a.ohne}` : '');
-  if (PROF) {
+  if (PROF && Array.isArray(PROF.an) && PROF.an[nowK]) {
     const an = PROF.an[nowK];
     $('#profNow').innerHTML = `Balzers jetzt: <span style="color:${an.cat == null ? 'var(--mut)' : PCAT[an.cat].c}">${desc(an)}</span>`;
     const fut = PROF.an.map((a, k) => ({ a, k })).filter(x => x.k >= nowK);
@@ -1865,7 +1866,7 @@ function renderProfile() {
     svg.setAttribute('viewBox', `0 0 ${W} 58`); svg.innerHTML = HATCH + o;
     svg.onclick = e => { const b = svg.getBoundingClientRect(), k = Math.floor((e.clientX - b.left) / b.width * n); if (k >= 0 && k < n) { selK = k; renderCombined(); } };
     // Profil Balzers zur gewählten Stunde
-    const sA = PROF.an[selK];
+    const sA = PROF.an[selK] || { cat: null };
     $('#profCol').innerHTML = `<h3>Balzers, ${dayHm(T[selK])}${isCh2(PROF, selK) ? ' <small style="font-weight:400;color:var(--mut)">ICON-CH2</small>' : ''}</h3><div style="margin-bottom:6px"><span class="chip" style="background:${sA.cat == null ? 'var(--line)' : PCAT[sA.cat].c};color:${sA.cat === 1 ? '#3a2c00' : '#fff'}">${desc(sA)}</span></div>
       ${sA.airmass ? `<div style="margin-bottom:6px">Luftmasse: <b style="color:${sA.airmass.c}">${sA.airmass.t}</b>${sA.dthCrest != null ? ` (Δθ Boden–3000 m ${f1(sA.dthCrest)} K)` : ''}</div>` : ''}
       <table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
@@ -2980,13 +2981,18 @@ function renderQual() {
 if (INTERN) $('#gwSel').addEventListener('change', () => safe('Datenqualität', renderQual));
 document.addEventListener('click', e => { const a = e.target.closest('.qLink'); if (!a) return; const d = $('#qualitaet'); if (d) d.open = true; });
 
+// Einstufung des Profils je Modellstunde (mit Antrieb aus Querschnitt und Druck). Wird vor jeder Darstellung geprüft,
+// weil neu geladene Modelldaten ein neues Profil ohne Einstufung liefern; zeichnet in diesem Moment etwas den
+// Querschnitt neu (Schieberegler, Abspielen, Drehen des Geräts), fehlte sonst PROF.an.
+function ensureProfAn() {
+  combineModels();
+  if (!PROF || !PROF.times) return;
+  const k = `${PROF.ref_time}|${PROF.ref2 || ''}|${SEC ? SEC.ref_time + (SEC.ref2 || '') : ''}`;
+  if (PROF._dk !== k || !Array.isArray(PROF.an) || PROF.an.length !== PROF.times.length) { PROF.an = PROF.times.map((_, i) => profAnalyse(i)); PROF._dk = k; }
+}
 function renderAll() {
   safe('Föhnorkan', orkBuild);
-  safe('Modellantrieb', () => {                // Einstufung des Profils mit Antrieb aus Querschnitt und Druck
-    combineModels();
-    if (!PROF || !PROF.times) return; const k = `${PROF.ref_time}|${PROF.ref2 || ''}|${SEC ? SEC.ref_time + (SEC.ref2 || '') : ''}`;
-    if (PROF._dk !== k) { PROF.an = PROF.times.map((_, i) => profAnalyse(i)); PROF._dk = k; }
-  });
+  safe('Modellantrieb', ensureProfAn);
   for (const [n, f] of [['Föhntyp', renderFoehnType], ['Übersicht', renderHero], ['Druck', renderDruck], ['Föhnindex', renderIndex], ['Karte', renderMap], ['Föhnverlauf', renderVerlauf],
     ['Querschnitt', renderCombined], ['Balzers', renderMulti], ['Tabelle', renderTable], ['Windrose', renderRose], ['Föhnfälle', renderFaelle], ['Statistik', renderStat], ['Modellkontrolle', renderVer], ['Datenqualität', renderQual]]) safe(n, f);
   showRenderErr();
