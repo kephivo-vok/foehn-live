@@ -68,6 +68,13 @@ jobs:
           WR_TOKENS: ${{ secrets.WR_TOKENS }}
         run: python3 foehn_update.py --out site || echo "Einige Quellen waren nicht erreichbar."
 
+      # ntfy: Sturmböen über 75 km/h und 10-Minuten-Mittel über 80 km/h, danach jeder neue Tageshöchstwert je Station.
+      # Das Thema steht im Geheimnis NTFY_TOPIC (vom Nutzer gesetzt); ohne es wird nur protokolliert.
+      - name: Benachrichtigungen (ntfy)
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 benachrichtigung.py --daten site || echo "Benachrichtigung fehlgeschlagen."
+
       - name: Föhnfälle aufzeichnen
         run: python3 foehn_faelle.py --daten site --liste faelle/foehnfaelle.json --zustand site/wetterring-data/_fall.json --archiv faelle/archiv || echo "Auswertung der Föhnfälle fehlgeschlagen."
 

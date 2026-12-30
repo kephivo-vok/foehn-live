@@ -165,3 +165,9 @@ GitHub startet die Zeitpläne (cron) der Workflows oft 30–60 Minuten zu spät.
 - Altenrhein, Oberriet und Bad Ragaz haben keine Grenzwerte: dort weiterhin Wind aus dem Südsektor. Ebenso Stunden, in denen Temperatur oder Feuchte fehlen.
 - Kontrolllauf je Station: Temperatur (°C), Feuchte (%), Δθ (K) in `w.t`, `w.rh`, `w.dth` (nur in den Daten, die Seite zeigt sie bewusst nicht – sie bleibt schlank: ob, wann und mit welcher Wahrscheinlichkeit Föhn).
 - Die Stunden werden in 3 Prozessen gleichzeitig geladen; das Protokoll vergleicht je Station die Föhnstunden mit dem bisherigen Verfahren (nur Wind und Richtung).
+
+## Benachrichtigungen über ntfy (30.12.2026)
+- `benachrichtigung.py` läuft bei jedem Datenabruf (Workflow «Messdaten und Seite»), je Station einzeln: erste Meldung bei einer Böe über 75 km/h bzw. einem 10-Minuten-Mittel über 80 km/h, danach bei jedem neuen Tageshöchstwert der Station (Zeit und Wert). Tag = Kalendertag in Liechtenstein.
+- Stationen: MeteoSchweiz im Tal (Güttingen bis Chur) und alle Wetterring-Stationen; bei Werten über die Export-Schnittstelle keine Mittelwind-Meldung (kein echtes 10-Minuten-Mittel). Böen über 200 bzw. Mittel über 150 km/h gelten als Messfehler.
+- Das ntfy-Thema steht im GitHub-Geheimnis **NTFY_TOPIC** (vom Nutzer gesetzt, nicht im Repository). Zustand: `site/wetterring-data/_ntfy.json`.
+- Workflow **Benachrichtigung testen** (von Hand): schickt eine Testmeldung.

@@ -1,0 +1,18 @@
+# Von Hand: eine Testmeldung an das ntfy-Thema schicken (prüft, ob das Geheimnis NTFY_TOPIC stimmt und die App abonniert ist).
+name: Benachrichtigung testen
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testmeldung senden
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 benachrichtigung.py --test

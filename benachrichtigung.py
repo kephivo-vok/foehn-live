@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Benachrichtigungen über ntfy bei Sturmböen und starkem Mittelwind, je Station einzeln.
+
+Regeln (Wunsch von Kenny Vogt, 30.12.2026):
+  Böe:        erste Meldung des Tages, sobald an der Station eine Böe über 75 km/h gemessen wird (Zeit und Böenspitze);
+              danach jedes Mal, wenn der bisher höchste Wert des Tages an dieser Station übertroffen wird.
+  Mittelwind: erste Meldung, sobald das 10-Minuten-Mittel über 80 km/h liegt; danach jedes Mal, wenn der bisher
+              höchste 10-Minuten-Mittelwind des Tages übertroffen wird.
+Tag = Kalendertag in Liechtenstein (Europe/Vaduz). Gezählt werden alle Messwerte des Tages, auch die unter der Schwelle.
+Kommen in einem Durchlauf mehrere neue Höchstwerte zusammen (z. B. MeteoSchweiz liefert mehrere 10-Minuten-Werte auf
+einmal), gibt es eine Meldung mit dem höchsten Wert.
+
+Stationen: MeteoSchweiz im Tal (Güttingen bis Chur) und alle Wetterring-Stationen. Bei Werten über die
+Export-Schnittstelle des Wetterrings (nur Stichproben, kein echtes 10-Minuten-Mittel) gibt es keine Mittelwind-Meldung.
+Unplausible Werte (Böe über 200 km/h, Mittelwind über 150 km/h) werden nicht gemeldet.
+
+Kanal: ntfy (https://ntfy.sh). Das Thema steht im GitHub-Geheimnis NTFY_TOPIC (Umgebungsvariable); fehlt es, wird
+nur protokolliert. Zustand (Tageshöchstwerte, schon gemeldet): wetterring-data/_ntfy.json.
+Beim allerersten Lauf werden die Tageswerte nur übernommen, nicht gemeldet (kein Schwall alter Meldungen).
+
+Aufruf: python3 benachrichtigung.py --daten site [--test]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+import urllib.request
+from zoneinfo import ZoneInfo
+
+import foehn_faelle as ff
+
+TZ = ZoneInfo('Europe/Vaduz')
+BOE_KMH = 75.0
+MITTEL_KMH = 80.0
+MAX_BOE, MAX_MITTEL = 200.0, 150.0          # darüber: Messfehler, keine Meldung
+SEITE = 'https://kephivo-vok.github.io/foehn-live/'
+STATIONEN = {**{a: (n, 'MeteoSchweiz') for a, (n, _) in ff.SMN.items()},
+             **{s: (v[0], 'Wetterring') for s, v in ff.WR.items()},
+             'steg': ('Steg', 'Wetterring')}
+
+
+def lokal(t):
+    return dt.datetime.fromtimestamp(t, TZ)
+
+
+def senden(topic, titel, text, prio=3, tags=('dash',)):
+    if not topic:
+        print('  (ohne NTFY_TOPIC, nicht gesendet):', titel, '–', text)
+        return True
+    body = json.dumps({'topic': topic, 'title': titel, 'message': text, 'priority': prio, 'tags': list(tags),
+                       'click': SEITE}).encode('utf-8')
+    req = urllib.request.Request('https://ntfy.sh/', data=body, headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            ok = 200 <= r.status < 300
+    except Exception as e:  # Netzfehler: beim nächsten Lauf erneut
+        print('  ntfy nicht erreichbar:', e)
+        return False
+    print('  gesendet:', titel, '–', text)
+    return ok
+
+
+def tagesmax(rows, tag, feld, grenze):
+    """Höchster Wert (km/h) des Tages und seine Zeit aus {t: Zeile}."""
+    best = None
+    for t, r in rows.items():
+        v = r.get(feld)
+        if v is None or lokal(t).date().isoformat() != tag:
+            continue
+        kmh = v * 3.6
+        if kmh > grenze:
+            continue
+        if best is None or kmh > best[0]:
+            best = (kmh, t)
+    return best
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--daten', default='site')
+    ap.add_argument('--test', action='store_true', help='nur eine Testmeldung senden')
+    a = ap.parse_args()
+    topic = os.environ.get('NTFY_TOPIC', '').strip()
+    if a.test:
+        ok = senden(topic, 'Föhn live: Test', 'Die Benachrichtigungen kommen an. Gemeldet werden Böen über 75 km/h '
+                    'und ein 10-Minuten-Mittel über 80 km/h, danach jeder neue Tageshöchstwert der Station.', 3, ('white_check_mark',))
+        return 0 if ok and topic else 1
+
+    pfad = os.path.join(a.daten, 'wetterring-data', '_ntfy.json')
+    zustand = ff.load_json(pfad, None)
+    erstlauf = zustand is None
+    zustand = zustand or {}
+    abruf = ff.load_json(os.path.join(a.daten, 'wetterring-data', '_abruf.json'), {})
+    heute = dt.datetime.now(TZ).date().isoformat()
+
+    for sid, (name, quelle) in STATIONEN.items():
+        rows = ff.parse_csv(ff.smn_path(a.daten, sid) if quelle == 'MeteoSchweiz'
+                            else os.path.join(a.daten, 'wetterring-data', sid + '.csv'))
+        z = zustand.get(sid)
+        neu_station = z is None
+        if z is None or z.get('tag') != heute:
+            z = {'tag': heute, 'boe': 0.0, 'mittel': 0.0}
+        export = (abruf.get(sid) or {}).get('quelle') == 'export'
+        arten = [('boe', 'FX', BOE_KMH, MAX_BOE)] + ([] if export else [('mittel', 'FF', MITTEL_KMH, MAX_MITTEL)])
+        for art, feld, schwelle, grenze in arten:
+            m = tagesmax(rows, heute, feld, grenze)
+            if m is None:
+                continue
+            wert, t = m
+            alt = z.get(art, 0.0)
+            if round(wert) <= round(alt):
+                continue
+            if erstlauf or neu_station or wert <= schwelle:
+                z[art] = wert                     # nur übernehmen
+                continue
+            zeit = lokal(t).strftime('%H:%M')
+            erst = alt <= schwelle
+            if art == 'boe':
+                titel = f'Sturmböe in {name}: {round(wert)} km/h' if erst else f'{name}: neue Tagesspitze {round(wert)} km/h'
+                text = (f'Böenspitze {round(wert)} km/h um {zeit} Uhr ({quelle})' +
+                        ('' if erst else f', bisher {round(alt)} km/h'))
+            else:
+                titel = (f'Mittelwind über 80 km/h in {name}: {round(wert)} km/h' if erst
+                         else f'{name}: neuer Höchstwert Mittelwind {round(wert)} km/h')
+                text = (f'10-Minuten-Mittel {round(wert)} km/h um {zeit} Uhr ({quelle})' +
+                        ('' if erst else f', bisher {round(alt)} km/h'))
+            if senden(topic, titel, text, 4 if erst else 3):
+                z[art] = wert                     # nur bei Erfolg, sonst beim nächsten Lauf erneut
+        zustand[sid] = z
+
+    ff.save_json(pfad, zustand)
+    if erstlauf:
+        print('Erster Lauf: Tageshöchstwerte übernommen, keine Meldungen.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
