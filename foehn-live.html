@@ -2146,17 +2146,17 @@ function flowSpawn(p) {
 }
 /* Jedes Bild wird ganz neu gezeichnet: jedes Teilchen trägt seine letzte kurze Spur selbst mit (TRAIL Punkte),
    die nach hinten ausläuft. So bleibt auf dem Bild nichts stehen. */
-const TRAIL = 16;
+const TRAIL = 44;
 function flowStep(dt) {
   const F = FLOW.F, cv = $('#secFlow'), c = cv.getContext('2d'), s = FLOW.dpr;
-  const n = Math.max(60, Math.min(420, Math.round(F.pw * F.ph / 850)));
+  const n = Math.max(50, Math.min(320, Math.round(F.pw * F.ph / 1100)));
   while (FLOW.P.length < n) { const p = {}; flowSpawn(p); p.age = Math.random() * p.life; FLOW.P.push(p); }
   FLOW.P.length = n;
   const kpx = Math.max(1.6, F.pw / 320), kmPx = (F.d1 - F.d0) / F.pw, mPx = F.top / F.ph;
   const X = d => (F.pl + (d - F.d0) / (F.d1 - F.d0) * F.pw) * s, Y = h => (F.pt + (F.top - h) / F.top * F.ph) * s;
   const kill = p => { p.dying = true; };
   for (const p of FLOW.P) {
-    if (p.dying || p.d == null) { p.tr.shift(); p.tr.shift(); if (!p.tr.length) flowSpawn(p); continue; }   // Spur läuft aus, dann neu
+    if (p.dying || p.d == null) { p.tr.splice(0, 4); if (!p.tr.length) flowSpawn(p); continue; }   // Spur läuft aus, dann neu
     p.age += dt;
     if (p.age > p.life) { kill(p); continue; }
     const a = F.alongAt(p.d, p.h); if (a == null) { kill(p); continue; }
@@ -2186,17 +2186,20 @@ function flowStep(dt) {
   // zeichnen: Spursegmente nach Alter gebündelt (neu = hell, alt = durchsichtig), erst dunkler Rand, dann weiss
   c.clearRect(0, 0, cv.width, cv.height);
   c.save(); c.beginPath(); c.rect(F.pl * s, F.pt * s, F.pw * s, F.ph * s); c.clip(); c.lineCap = 'round'; c.lineJoin = 'round';
+  // je 4 Segmente gleicher Helligkeit als ein Linienzug (schneller als einzelne Segmente)
+  const G = 4;
   for (const pass of [0, 1]) {
-    for (let j = 0; j < TRAIL - 1; j++) {
+    for (let j = 0; j < TRAIL - 1; j += G) {
+      if (pass === 0 && j > TRAIL / 2) break;                 // dunkler Rand nur am vorderen Teil
       c.beginPath(); let any = false;
       for (const p of FLOW.P) {
-        const L = p.tr.length; if (L < j + 2) continue;
-        const A = p.tr[L - 2 - j], B = p.tr[L - 1 - j]; c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); any = true;
+        const L = p.tr.length, i1 = L - 1 - j, i0 = Math.max(0, i1 - G); if (i1 < 1) continue;
+        c.moveTo(p.tr[i1][0], p.tr[i1][1]); for (let i = i1 - 1; i >= i0; i--) c.lineTo(p.tr[i][0], p.tr[i][1]); any = true;
       }
       if (!any) continue;
-      const f = 1 - j / (TRAIL - 1);
-      if (pass === 0) { c.strokeStyle = `rgba(15,29,43,${(0.28 * f).toFixed(3)})`; c.lineWidth = 3.4 * s; }
-      else { c.strokeStyle = `rgba(255,255,255,${(0.92 * f).toFixed(3)})`; c.lineWidth = (0.8 + 1.2 * f) * s; }
+      const f = 1 - (j + G / 2) / (TRAIL - 1);
+      if (pass === 0) { c.strokeStyle = `rgba(15,29,43,${(0.35 * f).toFixed(3)})`; c.lineWidth = (2.6 + 2 * f) * s; }
+      else { c.strokeStyle = `rgba(255,255,255,${Math.min(1, 0.15 + 0.9 * f).toFixed(3)})`; c.lineWidth = (1.2 + 1.6 * f) * s; }
       c.stroke();
     }
   }
