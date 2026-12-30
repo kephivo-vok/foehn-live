@@ -494,7 +494,12 @@ def ogd_rows(text):
         if not m:
             continue
         t = calendar.timegm((int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), 0))
-        rows[t] = {h: (c[i] if i < len(c) else '') for i, h in enumerate(head)}
+        z = {h: (c[i] if i < len(c) else '') for i, h in enumerate(head)}
+        # MeteoSchweiz liefert seit Ende Dezember 2026 am Ende oft schon eine leere Zeile für den nächsten
+        # Zehnminutentermin: weglassen, sonst gilt sie als neuester Messwert ohne Temperatur, Druck usw.
+        if not any(v.strip() for h, v in z.items() if h not in ('station_abbr', 'reference_timestamp')):
+            continue
+        rows[t] = z
     return head, rows
 
 

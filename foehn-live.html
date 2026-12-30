@@ -828,7 +828,9 @@ function parseSMN(text) {
   return lines.slice(1).map(l => {
     const c = l.split(';'), m = /(\d+)\.(\d+)\.(\d+) (\d+):(\d+)/.exec(c[1] || '');
     if (!m) return null;
-    return { t: Date.UTC(+m[3], m[2] - 1, +m[1], +m[4], +m[5]), T: num(c, 'T'), U: num(c, 'U'), P: num(c, 'P'), FF: num(c, 'FF'), FX: num(c, 'FX'), DD: num(c, 'DD'), FI: num(c, 'FI'), R: num(c, 'R'), Q: num(c, 'Q'), E: num(c, 'E') === 1 };
+    const r = { t: Date.UTC(+m[3], m[2] - 1, +m[1], +m[4], +m[5]), T: num(c, 'T'), U: num(c, 'U'), P: num(c, 'P'), FF: num(c, 'FF'), FX: num(c, 'FX'), DD: num(c, 'DD'), FI: num(c, 'FI'), R: num(c, 'R'), Q: num(c, 'Q'), E: num(c, 'E') === 1 };
+    // leere Zeile für den nächsten Termin (liefert MeteoSchweiz seit Ende Dezember 2026): nicht als neuesten Wert nehmen
+    return ['T', 'U', 'P', 'FF', 'FX', 'DD', 'FI', 'R', 'Q'].every(k => r[k] == null) ? null : r;
   }).filter(Boolean).sort((a, b) => a.t - b.t);
 }
 // Lücken bis 30 Minuten mit dem letzten vorhandenen Wert füllen
