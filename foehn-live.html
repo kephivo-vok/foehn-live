@@ -58,26 +58,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
 #perSt div>span{min-width:0}#perSt .nw{white-space:normal;display:inline-block;max-width:100%}#perSt .chip{flex-shrink:0}#perSt .fc{display:block}   /* Ausblick (orange/rot) immer auf eigener Zeile unter der grauen Zeile */#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
-/* Verspielte Animation des Punkts je nach Föhnstärke (Wunsch vom 31.12.2026): ruhiges Atmen ohne Föhn, durchziehende
-   Windstriche und Wackeln mit Föhn, immer schneller und kräftiger bis zum Föhnorkan. Bei «Bewegung reduzieren» ruhig. */
-#lvlDot{position:relative;overflow:hidden;--d:2s}
-#lvlDot i{position:absolute;left:-75%;height:3px;width:55%;border-radius:2px;background:rgba(255,255,255,.8);opacity:0;display:none;animation:lvlWind var(--d) linear infinite}
-#lvlDot i:nth-child(1){top:27%}#lvlDot i:nth-child(2){top:49%;width:70%;animation-delay:calc(var(--d) * -.45)}
-#lvlDot i:nth-child(3){top:69%;width:42%;animation-delay:calc(var(--d) * -.75)}#lvlDot i:nth-child(4){top:38%;width:32%;animation-delay:calc(var(--d) * -.2)}
-@keyframes lvlWind{0%{left:-75%;opacity:0}15%{opacity:1}80%{opacity:1}100%{left:110%;opacity:0}}
-@keyframes lvlBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@keyframes lvlSway{0%,100%{transform:rotate(-4deg) scale(1.02)}50%{transform:rotate(4deg) scale(.98)}}
-@keyframes lvlShake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(var(--a) * -1),calc(var(--a) * .5)) rotate(calc(var(--r) * -1))}50%{transform:translate(var(--a),0) rotate(0)}75%{transform:translate(calc(var(--a) * -.5),calc(var(--a) * -.5)) rotate(var(--r))}}
-@keyframes lvlGlow{0%,100%{box-shadow:0 0 0 6px rgba(0,0,0,.06)}50%{box-shadow:0 0 0 10px var(--g)}}
-#lvlDot[data-k="0"]{animation:lvlBreathe 4.5s ease-in-out infinite}
-#lvlDot[data-k="1"]{--d:3s;animation:lvlSway 3.2s ease-in-out infinite}#lvlDot[data-k="1"] i:nth-child(1){display:block;opacity:.6}
-#lvlDot[data-k="2"]{--d:1.8s;animation:lvlSway 2.2s ease-in-out infinite}#lvlDot[data-k="2"] i:nth-child(-n+2){display:block}
-#lvlDot[data-k="3"]{--r:3deg;--d:1.1s;--a:1.5px;animation:lvlShake .7s linear infinite}#lvlDot[data-k="3"] i:nth-child(-n+3){display:block}
-#lvlDot[data-k="4"]{--r:5deg;--d:.75s;--a:2.5px;animation:lvlShake .45s linear infinite}#lvlDot[data-k="4"] i{display:block}
-#lvlDot[data-k="5"]{--r:6deg;--d:.5s;--a:3px;--g:rgba(31,79,201,.35);animation:lvlShake .32s linear infinite,lvlGlow 1.2s ease-in-out infinite}#lvlDot[data-k="5"] i{display:block}
-#lvlDot[data-k="6"]{--r:8deg;--d:.35s;--a:3.5px;--g:rgba(255,210,63,.55);animation:lvlShake .25s linear infinite,lvlGlow .9s ease-in-out infinite}#lvlDot[data-k="6"] i{display:block;background:rgba(255,210,63,.9)}
-@media(prefers-reduced-motion:reduce){#lvlDot,#lvlDot i{animation:none!important}#lvlDot i{display:none!important}}
-@media(max-width:600px){#lvlDot i{height:2px}#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
+@media(max-width:600px){#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px;line-height:1.45}#perSt .fc[title]{cursor:pointer}#perSt .fcx{display:block;font-size:13px;color:#5a6b7c;margin-top:2px}
 #perSt b.tmx{font-weight:600;border-radius:4px;padding:0 4px}
@@ -118,7 +99,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <div class="fig wide"><div class="v" id="fPeak">–</div><div class="l" id="fPeakL">Spitzenböe letzte 24 h</div></div>
    </div>
    <div id="status">
-    <div id="lvl"><div id="lvlDot" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
+    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
     <div id="qHero" hidden></div>
     <details class="stNote"><summary>ⓘ Erklärung der Werte</summary>Böe: höchste Böe der letzten 10 Minuten. Föhnsturm bzw. orkanartiger Föhn, solange diese Böe bei Föhn über 75 bzw. 100 km/h liegt; Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 140 km/h. Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich). Ausblick je Station: Beginn laut Modell und Spanne der Spitzenböen im Ensemble; antippen oder mit der Maus darauf zeigen gibt Modell und Ensemble-Zeitraum.</details>
@@ -1199,7 +1180,6 @@ function renderHero() {
   $('#lvlTxt').textContent = head ? head.t.replace(/^./, c => c.toUpperCase()) : 'Keine Daten';
   $('#lvlTxt').style.color = head ? (head.t === 'Föhnmischluft' ? '#b8860b' : head.c) : '#9aa6b1';
   $('#lvlDot').style.background = head ? head.c : '#e3e8ed';
-  $('#lvlDot').dataset.k = head ? Math.max(0, rank(head)) : '';   // verspielte Animation je nach Stärke (CSS)
   // Zählung genau nach den Etiketten der Liste darunter
   const nList = rows.filter(x => x.L).length, nF = rows.filter(x => rank(x.L) >= 2).length, nM = rows.filter(x => rank(x.L) === 1).length;
   $('#lvlSub').textContent = !nList ? 'Föhnindex an den Stationen von MeteoSchweiz und Wetterring'
