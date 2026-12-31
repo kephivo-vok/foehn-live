@@ -1,0 +1,24 @@
+# Tagesbericht der täglichen Kontrolle als ntfy-Meldung (wird von der täglichen Kontrolle gestartet).
+name: Tagesbericht senden
+on:
+  workflow_dispatch:
+    inputs:
+      titel: { description: 'Titel der Meldung', default: 'Föhn live: Tagesbericht' }
+      text: { description: 'Text des Berichts', required: true }
+permissions:
+  contents: read
+jobs:
+  senden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bericht senden
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          BERICHT_TITEL: ${{ inputs.titel }}
+          BERICHT_TEXT: ${{ inputs.text }}
+        run: python3 benachrichtigung.py --bericht

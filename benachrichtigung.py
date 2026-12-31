@@ -128,8 +128,15 @@ def main():
     ap.add_argument('--daten', default='site')
     ap.add_argument('--test', action='store_true', help='nur eine Testmeldung senden')
     ap.add_argument('--faelle', help='Liste der Föhnfälle (für die Meldung «Föhnfall beendet»)')
+    ap.add_argument('--bericht', action='store_true', help='Tagesbericht senden (Titel und Text aus BERICHT_TITEL, BERICHT_TEXT)')
     a = ap.parse_args()
     topic = os.environ.get('NTFY_TOPIC', '').strip()
+    if a.bericht:                                  # Tagesbericht der täglichen Kontrolle
+        titel = (os.environ.get('BERICHT_TITEL') or 'Föhn live: Tagesbericht').strip()[:120]
+        text = (os.environ.get('BERICHT_TEXT') or '').strip()[:3500]
+        if not text:
+            print('Kein Text für den Tagesbericht.'); return 1
+        return 0 if senden(topic, titel, text, 2, ('clipboard',)) and topic else 1
     if a.test:
         ok = senden(topic, 'Föhn live: Test', 'Die Benachrichtigungen kommen an. Gemeldet werden Böen über 75 km/h '
                     'und ein 10-Minuten-Mittel über 80 km/h, danach jeder neue Tageshöchstwert der Station.', 3, ('white_check_mark',))
