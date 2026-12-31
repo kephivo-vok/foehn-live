@@ -26,7 +26,7 @@ je Föhnphase die Beurteilung je Vorlauftag (Feld "tage"): für Tag d der letzte
 
 Stärke (Feld "staerke", ab Läufen mit archiviertem Wind): je abgeschlossener Föhnphase die gemessene Spitzenböe,
 der mittlere Mittelwind und die Föhnstufe (Föhn, Föhnsturm > 75, orkanartig > 100, Föhnorkan mehrmals > 120,
-extremer Föhnorkan mehrmals > 135 km/h) gegen den letzten Lauf mind. 3 h vor Föhnbeginn (Mittelwind in den
+extremer Föhnorkan mehrmals > 140 km/h) gegen den letzten Lauf mind. 3 h vor Föhnbeginn (Mittelwind in den
 gemessenen Föhnstunden, Spitzenböe auch ±2 h daneben); bei ICON-CH2 zusätzlich je Vorlauftag.
 
 Nur Python-Standardbibliothek. Aufruf:
@@ -143,11 +143,11 @@ def wind_laeufe(prog_dir):
 
 def stufe(boeen):
     """Föhnstufe aus Böen (km/h) wie auf der Seite: 0 Föhn, 1 Föhnsturm (> 75), 2 orkanartig (> 100),
-    3 Föhnorkan (mehrmals > 120), 4 extremer Föhnorkan (mehrmals > 135)"""
+    3 Föhnorkan (mehrmals > 120), 4 extremer Föhnorkan (mehrmals > 140)"""
     b = [x for x in boeen if x is not None]
     if not b:
         return None
-    if sum(x > 135 for x in b) >= 2:
+    if sum(x > 140 for x in b) >= 2:
         return 4
     if sum(x > 120 for x in b) >= 2:
         return 3

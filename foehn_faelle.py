@@ -252,7 +252,7 @@ def mx(a, b):
 # Böen in km/h (wie STORM in foehn-live.html): Föhnsturm, orkanartiger Föhn, Föhnorkan, extremer Föhnorkan.
 # Föhnorkan und extremer Föhnorkan nur bei mehrfach auftretenden Böen: mindestens ein weiterer 10-Minuten-Wert über
 # derselben Schwelle innerhalb von 60 Minuten (an derselben oder einer anderen Station).
-STURM_KMH = (75, 100, 120, 135)
+STURM_KMH = (75, 100, 120, 140)
 ORKAN_FENSTER = 3600
 ORK = []          # [(t, sid, böe km/h)] aller 10-Minuten-Werte über 120 km/h, gesetzt von orkan_ereignisse()
 
