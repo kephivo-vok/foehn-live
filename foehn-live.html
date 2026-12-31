@@ -711,8 +711,10 @@ const STORM = { sturm: 75, orkan: 100, foehnorkan: 120, extrem: 135 };
 const ORK_FENSTER = 3600e3;     // «mehrfach»: mindestens ein weiterer 10-Minuten-Wert über derselben Schwelle innerhalb von 60 Minuten
 const KAT = [
   { t: FI[0], c: '#2e9e5b', fg: '#fff' }, { t: FI[1], c: '#f2c14e', fg: '#3a2c00' }, { t: FI[2], c: '#d9372b', fg: '#fff' },
-  { t: 'Föhnsturm', c: '#a1122a', fg: '#fff' }, { t: 'orkanartiger Föhn', c: '#4a0d3a', fg: '#fff' },
-  { t: 'Föhnorkan', c: '#22062e', fg: '#fff' }, { t: 'extremer Föhnorkan', c: '#000000', fg: '#ffd23f' }];
+  // Sturmstufen mit klar verschiedenen Farbtönen (rot → magenta → violett → blau → schwarz), damit sie auf der Karte
+  // auch als kleine Punkte gut zu unterscheiden sind
+  { t: 'Föhnsturm', c: '#c2187a', fg: '#fff' }, { t: 'orkanartiger Föhn', c: '#6a1fb0', fg: '#fff' },
+  { t: 'Föhnorkan', c: '#1f4fc9', fg: '#fff' }, { t: 'extremer Föhnorkan', c: '#000000', fg: '#ffd23f' }];
 // alle 10-Minuten-Werte über der Föhnorkan-Schwelle: [Zeit, Station, Böe km/h] (wird vor jeder Darstellung neu gebildet)
 let ORK_EV = [];
 function orkBuild() {
@@ -1537,7 +1539,7 @@ function renderMap() {
       .bindPopup(pop).bindTooltip(esc(short(s.name)), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
   }
   const sw = (shape, fill, dashed, mode) => `<svg viewBox="-10 -10 20 20">${shapeSvg(shape, fill, dashed, mode).replace(/r="7.5"/, 'r="7"')}</svg>`;
-  $('#legend').innerHTML = CATN.map((t, i) => `<span>${sw('ci', CATC[i])}${t}</span>`).join('') + `<span>${sw('ci', '#a1122a')}Föhnsturm (Böen über ${STORM.sturm} km/h)</span><span>${sw('ci', '#4a0d3a')}orkanartiger Föhn (über ${STORM.orkan} km/h)</span><span>${sw('ci', '#22062e')}Föhnorkan (wiederholt über ${STORM.foehnorkan} km/h)</span><span>${sw('ci', '#000000')}extremer Föhnorkan (wiederholt über ${STORM.extrem} km/h)</span>` + `<span>${sw('ci', '#ffffff', false, 'nocat')}Messwerte, aber ohne Föhneinstufung</span><span>${sw('ci', '#eef1f4', false, 'stale')}keine aktuellen Daten</span>` +
+  $('#legend').innerHTML = CATN.map((t, i) => `<span>${sw('ci', CATC[i])}${t}</span>`).join('') + `<span>${sw('ci', KAT[3].c)}Föhnsturm (Böen über ${STORM.sturm} km/h)</span><span>${sw('ci', KAT[4].c)}orkanartiger Föhn (über ${STORM.orkan} km/h)</span><span>${sw('ci', KAT[5].c)}Föhnorkan (wiederholt über ${STORM.foehnorkan} km/h)</span><span>${sw('ci', '#000000')}extremer Föhnorkan (wiederholt über ${STORM.extrem} km/h)</span>` + `<span>${sw('ci', '#ffffff', false, 'nocat')}Messwerte, aber ohne Föhneinstufung</span><span>${sw('ci', '#eef1f4', false, 'stale')}keine aktuellen Daten</span>` +
     `<span>${sw('sq', '#5a6b7c')}MeteoSchweiz</span><span>${sw('di', '#5a6b7c')}Wetterring</span><span>${sw('ci', '#fff', true)}Windbird / Pioupiou (geschätzt)</span>`;
 }
 
@@ -3030,7 +3032,7 @@ try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (
 const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, f: VLV.f, sel: VLV.custom && VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
 // Kategorie einer 10-Minuten-Zeile: 0 kein Föhn … 6 extremer Föhnorkan (wie stufe()); null ohne Einstufung
 const vlCat = (i, fx, t, id) => stufe(i, fx, t, id);
-const VL_CATC = ['#dfe9e2', '#f2c14e', '#d9372b', '#a1122a', '#4a0d3a', '#22062e', '#000000'], VL_CATN = KAT.map(k => k.t);
+const VL_CATC = ['#dfe9e2', '#f2c14e', '#d9372b', '#c2187a', '#6a1fb0', '#1f4fc9', '#000000'], VL_CATN = KAT.map(k => k.t);
 const VL_SCALE = { fx: [[0, '#eef3f7'], [20, '#bcd7ea'], [30, '#f2c14e'], [50, '#f08a24'], [75, '#d9372b'], [100, '#7b2a8c'], [120, '#1a0420']],   // 100–120 deutlich violett, ab 120 fast schwarz: gut unterscheidbar
                    ff: [[0, '#eef3f7'], [10, '#bcd7ea'], [20, '#f2c14e'], [30, '#f08a24'], [40, '#d9372b'], [60, '#7b2a8c'], [80, '#1a0420']] };
 // Böenfaktor = Böe / Mittelwind (nur ab 20 km/h Mittelwind, darunter wird das Verhältnis künstlich gross); eigene Farbreihe
@@ -3167,7 +3169,7 @@ function renderVerlauf() {
     const top = Math.max(40, Math.ceil(Math.max(...S.flatMap(x => [...x.d.values()].map(e => e[k] ?? 0))) / 20) * 20);
     const Y = v => H - ax - Math.min(v, top) / top * (H - ax - pt - 4);
     for (let v = 0; v <= top; v += top > 100 ? 40 : 20) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
-    for (const [v, c] of [[STORM.sturm, '#a1122a'], [STORM.orkan, '#4a0d3a'], [STORM.foehnorkan, '#22062e'], [STORM.extrem, '#000000']]) if (k === 'fx' && v < top) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="4 3" opacity=".7"/>`;
+    for (const [v, c] of [[STORM.sturm, KAT[3].c], [STORM.orkan, KAT[4].c], [STORM.foehnorkan, KAT[5].c], [STORM.extrem, '#000000']]) if (k === 'fx' && v < top) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="4 3" opacity=".7"/>`;
     const PAL = ['#1f6fb2', '#d9372b', '#2a9d8f', '#e0b400', '#8e1b4f', '#f08a24', '#5a6b7c', '#3fa34d', '#b5179e', '#0f4c81', '#9b5b00', '#e85d75'];
     S.forEach((x, j) => { x.col = PAL[j % PAL.length]; x.dash = j >= PAL.length ? '5 3' : ''; });
     const vis = S.filter(x => !VLV.off.has(x.id));
