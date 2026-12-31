@@ -172,7 +172,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehnverlauf">
  <div class="wrap">
   <h2>Föhnverlauf der Stationen</h2>
-  <p class="lead">Mittelwind und Böen aller Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Das <b>Zeitband</b> zeigt, wie sich der Föhn im Tal ausbreitet; <b>untereinander</b> zeigt jede Station einzeln, rechts mit der Vorhersage.</p>
+  <p class="lead">Mittelwind und Böen aller Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Das <b>Zeitband</b> zeigt, wie sich der Föhn im Tal ausbreitet; <b>untereinander</b> zeigt jede Station einzeln mit Vorhersage, <b>überlagert</b> alle in einer Grafik.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
    <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button><button type="button" data-v="gf" aria-pressed="false">Böenfaktor</button></div>
@@ -231,6 +231,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 #profCol{background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px}
 #profCol h3{font-size:19px;margin-bottom:6px}
 #profCol table{width:100%;border-collapse:collapse}
+#profCol .profTab summary{cursor:pointer;color:#1f6fb2;min-height:36px;display:flex;align-items:center}
 #profCol td{padding:3px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
 #profCol thead td{color:var(--mut);font-size:13px;border-top:0}
 #profCol td:nth-child(n+2){text-align:right}
@@ -1948,7 +1949,7 @@ function profNowIdx() {
   PROF.times.forEach((t, k) => { const d = Math.abs(Date.parse(t) - now); if (d < dmin) { dmin = d; best = k; } });
   return best;
 }
-let selK = null;              // gewählte Modellstunde (gleich für Zeitband, Querschnitt und Profil)
+let selK = null, PROF_TAB = false;   // PROF_TAB: Höhentabelle aufgeklappt (bleibt beim Neuzeichnen erhalten)              // gewählte Modellstunde (gleich für Zeitband, Querschnitt und Profil)
 function modelTimes() { return PROF ? PROF.times : SEC ? SEC.times : []; }
 function renderProfile() {
   try { ensureProfAn(); } catch (e) { if (PROF) PROF.an = null; }
@@ -1998,8 +1999,9 @@ function renderProfile() {
     const sA = PROF.an[selK] || { cat: null };
     $('#profCol').innerHTML = `<h3>Balzers, ${dayHm(T[selK])}${isCh2(PROF, selK) ? ' <small style="font-weight:400;color:var(--mut)">ICON-CH2</small>' : ''}</h3><div style="margin-bottom:6px"><span class="chip" style="white-space:normal;border-radius:12px;padding:3px 12px;background:${sA.cat == null ? 'var(--line)' : PCAT[sA.cat].c};color:${sA.cat === 1 ? '#3a2c00' : '#fff'}">${desc(sA)}</span></div>
       ${sA.airmass ? `<div style="margin-bottom:6px">Luftmasse: <b style="color:${sA.airmass.c}">${sA.airmass.t}</b>${sA.dthCrest != null ? ` (Δθ Boden–3000 m ${f1(sA.dthCrest)} K)` : ''}</div>` : ''}
-      <table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
-      <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p>`;
+      <details class="profTab"${PROF_TAB ? ' open' : ''}><summary>Höhentabelle (Wind und θ je 500 m)</summary><table><thead><tr><td>Höhe</td><td>aus</td><td>km/h</td><td>θ</td></tr></thead><tbody>${sA.lv.slice().reverse().filter(l => l.h % 500 === 0).map(l => `<tr><td>${l.h} m</td><td title="${Math.round(l.d)}°">${dirTxt(l.d)}</td><td style="color:${l.south ? '#d9372b' : 'inherit'};font-weight:${l.south ? 600 : 400}">${r0(l.sp * 3.6)}</td><td>${l.th != null ? f1(l.th - 273.15) + '°' : ''}</td></tr>`).join('')}</tbody></table>
+      <p class="note" style="margin:6px 0 0">Wind aus Richtung, Windgeschwindigkeit und potenzielle Temperatur θ. Rot: Föhnschicht.</p></details>`;
+    { const d = $('#profCol .profTab'); if (d) d.addEventListener('toggle', () => { PROF_TAB = d.open; }); }
     $('#profNote').textContent = `Föhnschicht über Balzers: Wind aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}° mit mindestens ${r0(CFG.prof.minSpeed * 3.6)} km/h, zusammenhängend ab Boden; hochreichend, wenn sie über ${CFG.prof.deepTop} m reicht. Als Föhn gilt das nur mit Südantrieb: Südüberdruck (Lugano – Zürich über ${CFG.prof.drive.dpMin} hPa) und Südwind auf der Alpensüdseite (mittlerer Wind ${CFG.prof.drive.south[0]} – ${CFG.prof.drive.south[1]} auf ${CFG.prof.drive.hMin}–${CFG.prof.drive.hMax} m aus ${CFG.prof.sector[0]}–${CFG.prof.sector[1]}°; entscheidend ist die Richtung, nur Windstille unter ${r0(CFG.prof.drive.minSpeed * 3.6)} km/h zählt nicht). Fehlt eines davon, heisst Südwind bis zum Boden «föhnähnlicher Bergwind» (z. B. nächtlicher Talauswind) und zählt nicht als Föhn. Gitterzelle ${PROF.site.cell_dist_km ?? '–'} km vom Ort, Modellboden ${PROF.site.ground_m} m ü. M.${PROF.ref2 ? ` Nach der letzten Stunde von ICON-CH1 (1 km, alle 3 Stunden neu, 33 Stunden weit) folgt ICON-CH2 (2,1 km, alle 6 Stunden neu, 5 Tage weit) mit denselben Regeln; Modellboden dort ${PROF2 && PROF2.site ? PROF2.site.ground_m : '–'} m ü. M. Die Mittelfrist ist gröber und unsicherer, vor allem beim genauen Föhnbeginn.` : ''}${PROF.complete === false ? ' Achtung: Ein Lauf ist unvollständig.' : ''}`;
   }
   $('#profLeg').innerHTML = PCAT.map(c => `<span><i style="background:${c.c}"></i>${c.t}</span>`).join('') + `<span><i style="background:#6b5d4f"></i>${GEL ? 'Gelände (swisstopo)' : 'Modellgelände'}</span>`;
@@ -3084,7 +3086,6 @@ let vlAb = null;   // ab hier ist der gespeicherte Verlauf angefordert
 const VLV = { mode: 'band', v: 'cat', h: 24, f: 24, sel: null, off: new Set() };
 let VLZ = null;   // Zoom-Ausschnitt {a, b} (ms) oder null = ganzer Zeitraum
 try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: [12, 24, 48].includes(z.h) ? z.h : 24, f: [12, 24, 48].includes(z.f) ? z.f : 24 }); if (z.sel) { VLV.sel = new Set(z.sel); VLV.custom = true; } } } catch (e) {}
-if (!INTERN) { if (VLV.mode === 'over') VLV.mode = 'band'; if (VLV.v === 'gf') VLV.v = 'cat'; }   // Analyseansichten nur mit ?intern
 const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, f: VLV.f, sel: VLV.custom && VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
 // Kategorie einer 10-Minuten-Zeile: 0 kein Föhn … 6 extremer Föhnorkan (wie stufe()); null ohne Einstufung
 const vlCat = (i, fx, t, id) => stufe(i, fx, t, id);
@@ -3347,7 +3348,6 @@ function vlZoomInit(svg) {
 }
 function initVerlauf() {
   if (!INTERN) { const mk = $('#modellkontrolle'); if (mk) mk.style.display = 'none'; }   // «Wie gut lag das Modell?» erst mit mehr Fällen öffentlich
-  if (!INTERN) $$('#vlMode [data-m="over"], #vlVar [data-v="gf"]').forEach(b => b.remove());   // «Überlagert» und «Böenfaktor» nur intern
   { const b = $('#vlZoomReset'); if (b) b.addEventListener('click', () => { VLZ = null; safe('Föhnverlauf', renderVerlauf); }); }
   const go = () => { VLZ = null; vlSave(); safe('Föhnverlauf', renderVerlauf); };
   $$('#vlMode button').forEach(b => b.addEventListener('click', () => { VLV.mode = b.dataset.m; if (VLV.mode === 'over' && (VLV.v === 'cat' || VLV.v === 'gf')) VLV.v = 'fx'; go(); }));
