@@ -1753,7 +1753,7 @@ function combineModels() {
   DRIVE = null; stOutCache.clear();
 }
 // Quelle eines zusammengesetzten Modells (Profil oder Querschnitt) für Texte
-const runTxt = r => `Lauf ${whenShort(Date.parse(r)).replace(/^morgen /, '')}`;
+const runTxt = r => `Lauf ${whenShort(Date.parse(r)).replace(/^(heute|morgen) /, '')}`;
 function modelSrc(M) {
   if (!M) return 'Modell ICON-CH1';
   if (M.ref2 && M.n1) return `Modell ICON-CH1 (${runTxt(M.ref1)}) bis ${whenShort(Date.parse(M.times[M.n1 - 1]))}, danach ICON-CH2 (${runTxt(M.ref2)})`;
@@ -1849,11 +1849,11 @@ function measuredSmn(abbr) {
   return measuredSince((s.fi || []).map(q => ({ t: q.t, on: q.idx == null ? null : q.idx >= 1 })));
 }
 const measuredWb = s => measuredSince((s.hist || []).map(p => ({ t: +p.t, on: p.avg == null ? null : level(p.avg, p.max, p.dir, s, p.t) >= 2 })));
-// kurze Zeitangabe für Modellstunden: «17 Uhr», «morgen 2 Uhr», «Sa 8 Uhr»
+// kurze Zeitangabe für Modellstunden: «heute 17 Uhr», «morgen 2 Uhr», «Sa 8 Uhr» (immer mit Tag, damit nichts verwechselt wird)
 function whenShort(t) {
   const day = x => new Date(x).toLocaleDateString('en-CA', tz), d = Math.round((Date.parse(day(t)) - Date.parse(day(NOW()))) / 864e5);
   const h = new Date(t).toLocaleTimeString('de-CH', { ...tz, hour: 'numeric', minute: '2-digit' }).replace(/:00$/, '') + ' Uhr';
-  return d === 0 ? h : d === 1 ? 'morgen ' + h : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) + ' ' + h;
+  return d === 0 ? 'heute ' + h : d === 1 ? 'morgen ' + h : new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) + ' ' + h;
 }
 // Ausblick-Text: Messung schlägt Modell; aus dem Modell kommt dann nur noch das Föhnende
 function outlookShort(o, since) {
