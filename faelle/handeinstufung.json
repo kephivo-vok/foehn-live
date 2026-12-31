@@ -1,1 +1,78 @@
-{}
+{
+ "2026-12-30T14:50Z": {
+  "geprueft": "2026-12-31T06:05Z",
+  "stationen": {
+   "VAD": {
+    "beginn": "2026-12-30T17:20Z",
+    "ende": "2026-12-30T21:50Z",
+    "automatik": true
+   },
+   "triesenberg": {
+    "beginn": "2026-12-30T18:20Z",
+    "ende": "2026-12-30T23:00Z",
+    "automatik": true
+   },
+   "triesen-langgasse": {
+    "beginn": "2026-12-30T17:00Z",
+    "ende": "2026-12-30T22:00Z",
+    "automatik": true
+   },
+   "balzers-oksaboda": {
+    "beginn": "2026-12-30T14:00Z",
+    "ende": "2026-12-30T22:20Z",
+    "automatik": true
+   },
+   "balzers-maels": {
+    "beginn": "2026-12-30T14:50Z",
+    "ende": "2026-12-30T22:40Z",
+    "automatik": true
+   },
+   "RAG": {
+    "beginn": "2026-12-30T13:00Z",
+    "ende": "2026-12-31T01:20Z",
+    "automatik": true
+   },
+   "CHU": {
+    "beginn": "2026-12-30T11:40Z",
+    "ende": "2026-12-31T01:30Z",
+    "automatik": true
+   },
+   "vaduz-landes-gymn": {
+    "beginn": "2026-12-30T17:20Z",
+    "ende": "2026-12-30T21:30Z"
+   },
+   "mauren": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "gamprin": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "schellenberg": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "ruggell": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "OBR": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "STG": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "ARH": {
+    "kein_foehn": true,
+    "automatik": true
+   },
+   "GUT": {
+    "kein_foehn": true,
+    "automatik": true
+   }
+  }
+ }
+}
