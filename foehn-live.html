@@ -378,7 +378,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 #faelle .fall .body{padding:0 16px 14px}
 #faelle .fall.live{border-color:#d9372b;box-shadow:0 0 0 2px rgba(217,55,43,.15)}
 #faelle .kz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin:4px 0 12px}
-#faelle .kz div{font-size:14px;color:var(--mut)}#faelle .kz b{display:block;font-size:18px;color:var(--ink)}
+#faelle .kz div{font-size:14px;color:var(--mut)}#faelle .kz .bz{border-left:3px solid var(--sky);padding-left:9px}#faelle tr.bz td{font-weight:600}#faelle li.bz{border-left:3px solid var(--sky);padding-left:9px}#faelle .kz b{display:block;font-size:18px;color:var(--ink)}
 #faelle .fallList{display:none}
 #faelle .fallList ul{list-style:none;margin:0;padding:0}
 #faelle .fallList li{border-top:1px solid var(--line);padding:8px 0;font-size:14px;line-height:1.45;color:var(--mut)}
@@ -390,7 +390,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <section id="faelle">
  <div class="wrap">
  <details class="secFold" data-k="faelle"><summary><h2>Aufgezeichnete Föhnfälle</h2><span class="secHint" id="hint-faelle"></span></summary>
-  <p class="lead">Seit dem 18. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
+  <p class="lead">Seit dem 18. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Im Mittelpunkt steht <b>Balzers</b>: Einstufung, Spitzenböe und Kennzahlen gelten für Balzers Oksaboda, die übrigen Stationen stehen zum Vergleich darunter.</p>
   <div id="faelleBox"><p class="note">Lade …</p></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p><p class="note">Höchste Stufe: die stärkste Einstufung, die eine Station im Fall erreicht hat. Föhnsturm bzw. orkanartiger Föhn gilt für jeden 10-Minuten-Wert mit Föhn oder Föhnmischluft und einer Böe über 75 bzw. 100 km/h. Föhnorkan bzw. extremer Föhnorkan gilt bei Böen über 120 bzw. 140 km/h, wenn innerhalb von 60 Minuten mindestens ein weiterer 10-Minuten-Wert über derselben Schwelle auftritt (an derselben oder einer anderen Station); eine einzelne Böe bleibt «orkanartiger Föhn». Die Stundenzahl zählt diese Werte zusammen.</p></div></details>
  </details>
@@ -2713,25 +2713,33 @@ const dShort = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, wee
 // Dauer der höchsten erreichten Stufe einer Station (Föhnsturm, orkanartig, Föhnorkan, extrem; jeweils «oder stärker»)
 const stufeDauer = x => x.stufe_max >= 3 ? [null, null, null, x.sturm_h, x.orkan_h, x.foehnorkan_h, x.extrem_h][Math.min(6, x.stufe_max)] : null;
 function fallHtml(c, live, verd) {
+  // Schwerpunkt Balzers (Wunsch vom 31.12.2026): Einstufung und Kennzahlen zuerst für Balzers Oksaboda, alle Stationen danach
+  const BZ = 'balzers-oksaboda', B = (c.stationen || []).find(x => x.id === BZ);
+  c = { ...c, stationen: (c.stationen || []).slice().sort((a, b) => (b.id === BZ) - (a.id === BZ)) };
+  const bL = B && B.stufe_max != null ? stufeLabel(B.stufe_max) : null;
   const g = c.spitzenboe, L = c.stufe_max != null ? stufeLabel(c.stufe_max) : g ? foehnLabel(2, g.kmh) : null;
   const stTop = (c.stationen || []).filter(x => x.stufe_max != null && x.stufe_max >= 3).sort((a, b) => b.stufe_max - a.stufe_max || b.sturm_h - a.sturm_h);
-  const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}${verd ? '<span class="chip" style="background:#e3e8ed;color:#3d4a57">Verdachtsfall</span>' : L && !live ? labelChip(L) : ''}`;
+  const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${B ? ` · Balzers: ${bL ? bL.t : 'ohne Einstufung'}${B.boe_kmh != null ? `, Böe ${r0(B.boe_kmh)} km/h` : ''}` : g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}${verd ? '<span class="chip" style="background:#e3e8ed;color:#3d4a57">Verdachtsfall</span>' : L && !live ? labelChip(L) : ''}`;
   const stTxt = x => `${esc(x.name)} (${x.stufe_max >= 6 && x.extrem_h ? f1(x.extrem_h) + ' h extremer Föhnorkan, ' : ''}${x.stufe_max >= 5 && x.foehnorkan_h ? f1(x.foehnorkan_h) + ' h Föhnorkan, ' : ''}${x.stufe_max >= 4 && x.orkan_h ? f1(x.orkan_h) + ' h orkanartig, ' : ''}${f1(x.sturm_h)} h Föhnsturm oder stärker)`;
+  const bDur = B ? [B.foehn_h ? `${f1(B.foehn_h)} h Föhn` : '', B.mischluft_h ? `${f1(B.mischluft_h)} h Föhnmischluft` : '', B.stufe_max >= 3 && B.sturm_h ? `${f1(B.sturm_h)} h Föhnsturm oder stärker` : '',
+    B.stufe_max >= 4 && B.orkan_h ? `${f1(B.orkan_h)} h orkanartig` : '', B.stufe_max >= 5 && B.foehnorkan_h ? `${f1(B.foehnorkan_h)} h Föhnorkan` : '', B.stufe_max >= 6 && B.extrem_h ? `${f1(B.extrem_h)} h extremer Föhnorkan` : ''].filter(Boolean).join(', ') : '';
   const kz = [
-    c.stufe_max != null ? `<div>Höchste Stufe${live ? ' bisher' : ''}<b>${stufeLabel(c.stufe_max).t}</b>${stTop.length ? stTop.map(stTxt).join(', ') : ''}</div>` : '',
-    g ? `<div>Spitzenböe<b>${g.kmh} km/h</b>${esc(g.station)}, ${hm(Date.parse(g.zeit))} Uhr</div>` : '',
+    B ? `<div class="bz">Einstufung Balzers Oksaboda${live ? ', bisher' : ''}<b>${bL ? bL.t : 'ohne Einstufung'}</b>${bDur}</div>` : '',
+    B && B.boe_kmh != null ? `<div class="bz">Spitzenböe Balzers Oksaboda<b>${r0(B.boe_kmh)} km/h</b>${B.boe_zeit ? hm(Date.parse(B.boe_zeit)) + ' Uhr' : ''}${B.mittel_kmh != null ? ` · Mittelwind max. ${r0(B.mittel_kmh)} km/h` : ''}</div>` : '',
+    c.balzers_oksaboda && c.balzers_oksaboda.tmax != null ? `<div class="bz">Balzers Oksaboda, höchste Temperatur<b>${f1(c.balzers_oksaboda.tmax)} °C</b></div>` : '',
+    c.balzers_oksaboda && c.balzers_oksaboda.umin != null ? `<div class="bz">Balzers Oksaboda, tiefste Feuchte<b>${r0(c.balzers_oksaboda.umin)} %</b></div>` : '',
+    c.balzers_oksaboda_regen_mm != null ? `<div class="bz">Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '',
+    c.stufe_max != null ? `<div>Höchste Stufe aller Stationen${live ? ', bisher' : ''}<b>${stufeLabel(c.stufe_max).t}</b>${stTop.length ? stTop.map(stTxt).join(', ') : ''}</div>` : '',
+    g ? `<div>Spitzenböe aller Stationen<b>${g.kmh} km/h</b>${esc(g.station)}, ${hm(Date.parse(g.zeit))} Uhr</div>` : '',
     c.dp_max_hpa != null ? `<div>Druckdifferenz Lugano–Zürich, höchstens<b>${c.dp_max_hpa > 0 ? '+' : ''}${f1(c.dp_max_hpa)} hPa</b>${c.dp_min_hpa != null ? `tiefstens ${c.dp_min_hpa > 0 ? '+' : ''}${f1(c.dp_min_hpa)} hPa` : ''}</div>` : '',
     c.ohne_suedueberdruck_h ? `<div>Föhn ohne Südüberdruck<b>${f1(c.ohne_suedueberdruck_h)} h</b>Lugano – Zürich höchstens 0 hPa${verd ? ' – deshalb Verdachtsfall' : ''}</div>` : '',
     c.vaduz && c.vaduz.tmax != null ? `<div>Vaduz, höchste Temperatur<b>${f1(c.vaduz.tmax)} °C</b></div>` : '',
     c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
-    c.balzers_oksaboda && c.balzers_oksaboda.tmax != null ? `<div>Balzers Oksaboda, höchste Temperatur<b>${f1(c.balzers_oksaboda.tmax)} °C</b></div>` : '',
-    c.balzers_oksaboda && c.balzers_oksaboda.umin != null ? `<div>Balzers Oksaboda, tiefste Feuchte<b>${r0(c.balzers_oksaboda.umin)} %</b></div>` : '',
-    c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
-    c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '', verFall(c)].join('');
-  const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td><td>${x.stufe_max != null ? labelChip(stufeLabel(x.stufe_max)) + (stufeDauer(x) != null ? ` <small>${f1(stufeDauer(x))} h</small>` : '') : '–'}</td></tr>`).join('');
+    c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '', verFall(c)].join('');
+  const rows = (c.stationen || []).map(x => `<tr${x.id === BZ ? ' class="bz"' : ''}><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td><td>${x.stufe_max != null ? labelChip(stufeLabel(x.stufe_max)) + (stufeDauer(x) != null ? ` <small>${f1(stufeDauer(x))} h</small>` : '') : '–'}</td></tr>`).join('');
   // Handy: je Station eine kompakte Zeile mit Messgrössen; Stationen ohne Föhn eingeklappt
   const hh = v => v ? `${f1(v)} h` : '–';
-  const item = x => `<li><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span>${x.stufe_max >= 3 ? ` · <span>Höchste Stufe <b>${stufeLabel(x.stufe_max).t}</b>${stufeDauer(x) != null ? ` (${f1(stufeDauer(x))} h)` : ''}</span>` : ''}</li>`;
+  const item = x => `<li${x.id === BZ ? ' class="bz"' : ''}><b>${esc(x.name)}</b> <small>${esc(x.netz)}</small><br><span>Föhn ${hh(x.foehn_h)}</span> · <span>Föhnmischluft ${hh(x.mischluft_h)}</span> · <span>Mittelwind max. ${r0(x.mittel_kmh)} km/h</span> · <span>Böe max. <b style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)} km/h</b>${x.boe_zeit ? ` um ${hm(Date.parse(x.boe_zeit))}` : ''}</span>${x.stufe_max >= 3 ? ` · <span>Höchste Stufe <b>${stufeLabel(x.stufe_max).t}</b>${stufeDauer(x) != null ? ` (${f1(stufeDauer(x))} h)` : ''}</span>` : ''}</li>`;
   const stA = (c.stationen || []).filter(x => x.foehn_h || x.mischluft_h), stB = (c.stationen || []).filter(x => !(x.foehn_h || x.mischluft_h));
   const list = (c.stationen || []).length ? `<div class="fallList"><ul>${stA.map(item).join('') || '<li class="note">Keine Station mit Föhn.</li>'}</ul>${stB.length ? `<details><summary>${stB.length} weitere Station${stB.length === 1 ? '' : 'en'} ohne Föhn</summary><ul>${stB.map(item).join('')}</ul></details>` : ''}</div>` : '';
   const play = `<button type="button" class="fallPlay" data-von="${esc(c.beginn)}" data-bis="${live ? '' : esc(c.ende || '')}">▶ Auf der Karte abspielen</button>`;
