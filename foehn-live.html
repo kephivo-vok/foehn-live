@@ -569,10 +569,14 @@ footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom
  </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script>
 // Unerwartete Fehler sichtbar machen statt die Seite stumm auf «Lade Livedaten …» stehen zu lassen
-addEventListener('error', e => { const m = document.getElementById('msg'); if (m) { m.style.display = 'block'; m.textContent = 'Fehler beim Aufbau der Seite: ' + (e.message || e) + (e.lineno ? ' (Zeile ' + e.lineno + ')' : ''); } });
+// «Script error.» ohne Zeile stammt aus fremden Skripten (Browser-Erweiterung, Übersetzung, Inhaltsblocker im Handy-Browser)
+// und sagt nichts über die Seite: nicht anzeigen, nur in der Konsole vermerken. Fehler der Seite selbst bleiben sichtbar.
+addEventListener('error', e => { if (e.target && e.target !== window) return;   // nicht geladene Bilder oder Kacheln
+  if (!e.lineno && /^Script error\.?$/i.test(e.message || '')) { console.warn('Fremdes Skript meldet einen Fehler (ignoriert)'); return; }
+  const m = document.getElementById('msg'); if (m) { m.style.display = 'block'; m.textContent = 'Fehler beim Aufbau der Seite: ' + (e.message || e) + (e.lineno ? ' (Zeile ' + e.lineno + ')' : ''); } });
 addEventListener('unhandledrejection', e => { const m = document.getElementById('msg'); if (m) { m.style.display = 'block'; m.textContent = 'Fehler beim Laden: ' + ((e.reason && e.reason.message) || e.reason); } });
 {
 /* ===================== Einstellungen ===================== */
