@@ -164,7 +164,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehnverlauf">
  <div class="wrap">
   <h2>Föhnverlauf der Stationen</h2>
-  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte.</p>
+  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden, die graue Fläche zeigt, wo die Böen in den meisten Ensembleläufen liegen; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
    <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button><button type="button" data-v="gf" aria-pressed="false">Böenfaktor</button></div>
@@ -2859,9 +2859,12 @@ function modelWind(sid) {
   if (MW.has(sid)) return MW.get(sid);
   const m = new Map(); let last = -Infinity;
   for (const [E, src] of [[ENS, 1], [ENS2, 2]]) {
-    const w = E && E.stationen && E.stationen[sid] && E.stationen[sid].w; if (!w) continue;
-    const T = E.times.map(t => Date.parse(t)), lim = last;
-    T.forEach((t, i) => { if (t <= lim || (w.ff[i] == null && w.fx[i] == null)) return; m.set(t, { ff: w.ff[i], fx: i === 0 ? null : w.fx[i], src }); last = Math.max(last, t); });
+    const St = E && E.stationen && E.stationen[sid], w = St && St.w; if (!w) continue;
+    const T = E.times.map(t => Date.parse(t)), lim = last, MF = St.mfx || null;
+    // Ensemble-Böen je Stunde: 10. und 90. Perzentil der Läufe (ohne Ausreisser), nur mit mindestens 5 Läufen
+    const pq = (A, q) => { const x = (A.length - 1) * q, i = Math.floor(x); return A[i] + (A[Math.min(i + 1, A.length - 1)] - A[i]) * (x - i); };
+    const band = i => { if (!MF || i === 0) return null; const A = MF.map(r => r && r[i]).filter(v => v != null).sort((a, b) => a - b); return A.length >= 5 ? [pq(A, .1), pq(A, .9)] : null; };
+    T.forEach((t, i) => { if (t <= lim || (w.ff[i] == null && w.fx[i] == null)) return; const b = band(i); m.set(t, { ff: w.ff[i], fx: i === 0 ? null : w.fx[i], src, b10: b && b[0], b90: b && b[1] }); last = Math.max(last, t); });
   }
   const r = m.size ? m : null; MW.set(sid, r); return r;
 }
@@ -3113,6 +3116,10 @@ function renderVerlauf() {
       o += vlRuns(x, e => e.c >= 1 ? VL_CATC[e.c] : null, X, y0 + 2, rh - 6, .35);
       { const F = fcPts(x); if (F.length > 1) {                // Vorhersage gestrichelt
         const pf = k => F.filter(([, v]) => v[k] != null).map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v[k]).toFixed(1)}`).join('');
+        // Bandbreite der Ensemble-Böen (10.–90. Perzentil) als graue Fläche mit dünnen Randlinien, wie bei der Druckdifferenz
+        const B = F.filter(([, v]) => v.b10 != null && v.b90 != null);
+        if (B.length > 1) { const up = B.map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v.b90).toFixed(1)}`).join(''), lo = B.map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v.b10).toFixed(1)}`).join('');
+          o += `<path d="${up}${B.slice().reverse().map(([t, v]) => `L${X(t).toFixed(1)} ${Y(v.b10).toFixed(1)}`).join('')}Z" fill="var(--ink)" fill-opacity=".13"/><path d="${up}" fill="none" stroke="var(--ink)" stroke-width=".7" stroke-opacity=".7"/><path d="${lo}" fill="none" stroke="var(--ink)" stroke-width=".7" stroke-opacity=".7"/>`; }
         o += `<path d="${pf('ff')}" fill="none" stroke="var(--fcFf)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="${pf('fx')}" fill="none" stroke="var(--fcFx)" stroke-width="1.3" stroke-dasharray="4 3"/>`; } }
       const pts = [...x.d.entries()].sort((a, b) => a[0] - b[0]);
       const path = (k) => { let p = '', last = null; for (const [t, e] of pts) { if (e[k] == null) { last = null; continue; } p += `${last != null && t - last <= TEN ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(e[k]).toFixed(1)}`; last = t; } return p; };
@@ -3147,7 +3154,7 @@ function renderVerlauf() {
   // Legende
   const leg = $('#vlLeg');
   if (VLV.mode === 'over') leg.innerHTML = `<button type="button" data-all="1">alle</button><button type="button" data-all="0">keine</button>` + S.map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${!VLV.off.has(x.id)}"><i style="background:${x.col}"></i>${esc(x.name)}</button>`).join('');
-  else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:var(--fcFx);height:3px"></i>Böe</span>${fcH ? `<span><i style="background:repeating-linear-gradient(90deg,var(--fcFx) 0 4px,transparent 4px 7px);height:3px"></i>Vorhersage ${fcH} h (Modell, 10 m, ohne Korrektur)</span>` : ''}` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
+  else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:var(--fcFx);height:3px"></i>Böe</span>${fcH ? `<span><i style="background:repeating-linear-gradient(90deg,var(--fcFx) 0 4px,transparent 4px 7px);height:3px"></i>Vorhersage ${fcH} h (Modell, 10 m, ohne Korrektur)</span><span><i style="background:var(--ink);opacity:.18;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)"></i>Böen im Ensemble (meiste Läufe, ohne Ausreisser)</span>` : ''}` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
   else if (VLV.v === 'cat') leg.innerHTML = VL_CATC.map((c, i) => `<span><i style="background:${c}"></i>${VL_CATN[i]}</span>`).join('') + `<span><i style="background:${VL_NOCAT}"></i>Messwerte ohne Föhneinstufung</span><span><i style="background:var(--card);border:1px solid var(--line)"></i>keine Daten</span>`;
   else if (VLV.v === 'gf') { const sc = VL_SCALE.gf, n = v => v.toFixed(1).replace('.', ','); leg.innerHTML = sc.map(([g, c], i) => `<span><i style="background:${c}"></i>${i === 0 ? `unter ${n(sc[1][0])}` : i === sc.length - 1 ? `ab ${n(g)}` : `${n(g)}–${n(sc[i + 1][0])}`}</span>`).slice(0).join('') + `<span><i style="background:var(--card);border:1px solid var(--line)"></i>Mittelwind unter ${GF_MIN} km/h oder keine Daten</span>`; }
   else { const sc = VL_SCALE[VLV.v]; leg.innerHTML = sc.map(([g, c], i) => `<span><i style="background:${c}"></i>${i === sc.length - 1 ? `ab ${g}` : `${g}–${sc[i + 1][0]}`} km/h</span>`).join(''); }
@@ -3165,7 +3172,7 @@ function renderVerlauf() {
       const row = hitRows.find(h => sy >= h.y && sy < h.y + h.h); if (!row) { tip.hidden = true; return; }
       const th = Math.ceil(tr / 36e5) * 36e5, M = modelWind(row.x.id), v = M && M.get(th);
       cur.setAttribute('x1', X(th - 18e5)); cur.setAttribute('x2', X(th - 18e5)); cur.setAttribute('opacity', .35);
-      tip.innerHTML = `<b>${esc(row.x.name)}</b> <small>Vorhersage ${v ? (v.src === 2 ? 'ICON-CH2' : 'ICON-CH1') : ''}</small><br><small>${new Date(th - 36e5).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })}–${hm(th)}</small><br>${v ? `Mittel ${r0(v.ff)} · Böe <b>${r0(v.fx)}</b> km/h` : 'keine Modelldaten'}`;
+      tip.innerHTML = `<b>${esc(row.x.name)}</b> <small>Vorhersage ${v ? (v.src === 2 ? 'ICON-CH2' : 'ICON-CH1') : ''}</small><br><small>${new Date(th - 36e5).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })}–${hm(th)}</small><br>${v ? `Mittel ${r0(v.ff)} · Böe <b>${r0(v.fx)}</b> km/h${v.b10 != null ? `<br><small>Ensemble-Böen meist ${r0(v.b10)}–${r0(v.b90)} km/h</small>` : ''}` : 'keine Modelldaten'}`;
       tip.hidden = false; const b = box.getBoundingClientRect(), lx = ev.clientX - b.left, ly = ev.clientY - b.top;
       tip.style.left = Math.max(4, Math.min(lx + 14, box.clientWidth - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(0, ly - tip.offsetHeight - 10) + 'px'; return;
     }
