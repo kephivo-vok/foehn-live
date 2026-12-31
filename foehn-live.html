@@ -1916,7 +1916,7 @@ function renderProfile() {
     }
     if (PROF.ref2) {                                        // Grenze zwischen ICON-CH1 und ICON-CH2
       const xg = PROF.n1 * cw;
-      if (PROF.n1) o += `<line x1="${xg.toFixed(1)}" x2="${xg.toFixed(1)}" y1="2" y2="${yb + 22}" stroke="#0f1d2b" stroke-width="2"/><text x="${Math.max(2, xg - 4)}" y="11" text-anchor="end" font-size="11" font-weight="600" fill="var(--ink)">${xg > 70 ? 'ICON-CH1' : ''}</text>`;
+      if (PROF.n1) o += `<line x1="${xg.toFixed(1)}" x2="${xg.toFixed(1)}" y1="0" y2="${yb + 22}" stroke="var(--ink)" stroke-width="2"/><text x="${Math.max(2, xg - 4)}" y="11" text-anchor="end" font-size="11" font-weight="600" fill="var(--ink)">${xg > 70 ? 'ICON-CH1' : ''}</text>`;
       o += `<text x="${xg + 4}" y="11" font-size="11" font-weight="600" fill="var(--ink)">ICON-CH2 (Mittelfrist) →</text>`;
     }
     o += `<rect x="${(nowK * cw).toFixed(1)}" y="${yb - 2}" width="${Math.max(2, cw).toFixed(1)}" height="24" fill="none" stroke="#0f1d2b" stroke-width="1.5" stroke-dasharray="3 2"/>`;
