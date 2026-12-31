@@ -1,0 +1,19 @@
+# Einmalig: Arbeitskopie des Verlaufs (Cache) ins Repository kopieren, für die Auswertung der Böigkeit. Wird danach gelöscht.
+name: tmp Verlauf kopieren
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  kopie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/wetterring-data
+          key: wr-${{ github.run_id }}
+          restore-keys: wr-
+      - run: |
+          mkdir -p tmp-verlauf && cp site/wetterring-data/verlauf/*.json tmp-verlauf/ && ls tmp-verlauf
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add tmp-verlauf && git commit -qm "tmp: Verlauf für Böigkeitsauswertung" && for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
