@@ -182,7 +182,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <style>
 #dpBox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:20px;align-items:start}
 @media(max-width:860px){#dpBox{grid-template-columns:minmax(0,1fr)}}
-#dpSvg{width:100%;height:260px;display:block}
+#dpSvg{width:100%;height:360px;display:block}
 #dpNow{font:700 clamp(30px,4vw,44px)/1 "Barlow Semi Condensed",sans-serif}
 .dpLeg{display:grid;gap:6px;font-size:14px;margin-top:10px}
 .dpLeg span{display:flex;gap:8px;align-items:center}.dpLeg i{width:16px;height:12px;border-radius:3px;flex:none}
@@ -1580,7 +1580,7 @@ function renderDruck() {
   $('#dpNowL').textContent = now ? `${DPC[now.c].t} · Stand ${hm(now.t)} Uhr` : 'Keine aktuellen Druckwerte';
   const S = CFG.dp.steps;
   $('#dpLeg').innerHTML = DPC.map((c, i) => `<span><i style="background:${c.c}"></i>${i === 0 ? (S[0] === 0 ? 'negativ' : `unter ${S[0]} hPa`) : i < DPC.length - 1 ? `${S[i - 1]} bis ${S[i]} hPa` : `ab ${S[S.length - 1]} hPa`}: ${c.t}</span>`).join('');
-  const svg = $('#dpSvg'), W = svg.clientWidth || 800, H = 260, pl = 40, pr = 8, pt = 10, pb = 24;
+  const svg = $('#dpSvg'), W = svg.clientWidth || 800, H = 360, pl = 40, pr = 8, pt = 10, pb = 24;
   const all = [...obs, ...mod, ...band.flatMap(p => [{ t: p.t, v: p.a }, { t: p.t, v: p.b }])]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (!all.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mut)" font-size="14">Keine Daten</text>`; return; }
   const t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
@@ -1589,7 +1589,7 @@ function renderDruck() {
   let o = '';
   const bands = [lo, ...S, hi];
   for (let i = 0; i < bands.length - 1; i++) o += `<rect x="${pl}" y="${Y(bands[i + 1])}" width="${W - pl - pr}" height="${Y(bands[i]) - Y(bands[i + 1])}" fill="${DPC[i].c}" opacity=".22"/>`;
-  for (let v = Math.ceil(lo / 4) * 4; v <= hi; v += 4) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v > 0 ? '+' : ''}${v}</text>`;
+  for (let v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${v > 0 ? '+' : ''}${v}</text>`;
   o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".4"/>`;
   for (const a of axisTicks(t0, t1, (W - pl - pr) / Math.max(1, (t1 - t0) / 36e5))) o += `<text x="${Math.min(X(a.t), W - 16)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
   const line = a => a.map((p, i) => (i && p.t - a[i - 1].t > 3 * 36e5 || !i ? 'M' : 'L') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
