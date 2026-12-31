@@ -622,7 +622,7 @@ window.heroScene = (function () {
 
   function spawn(f) {
     const k = S.k, w = S.w, H = mainHouse();
-    if (Math.random() < .15 * f) add({ ty: 'smoke', x: H.x + 22, y: G - 75, vx: w * .5, vy: -.35, size: 3, life: 140 });
+    if (Math.random() < .15 * f) add({ ty: 'smoke', x: H.x + 15.5 * H.s, y: G - 80 * H.s, vx: w * .5, vy: -.35, size: 3, life: 140 });
     const lr = [0, .01, .08, .2, .34, .5, .7][k] * Math.min(2.5, Wl / 500) / Z;
     if (Math.random() < lr * f) {
       const T = trees()[Math.random() * trees().length | 0]; if (T && T.top) {
