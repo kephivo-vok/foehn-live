@@ -150,7 +150,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .vlBar button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}
 #vlBox{position:relative}
 #vlSvg{width:100%;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#vlZoomBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}#vlZoomBar.off{visibility:hidden}#vlZoomBar button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#vlZoomBar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:4px 0;height:38px}#vlZoomTxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vlZoomBar button{flex:none;white-space:nowrap}#vlZoomBar.off{visibility:hidden}#vlZoomBar button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .vlTip{position:absolute;z-index:5;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none;max-width:280px}
 .vlTip small{color:var(--mut)}
 .vlLeg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:8px 0}
@@ -3115,7 +3115,8 @@ function renderVerlauf() {
   // Zoom: sichtbares Zeitfenster [v0, v1] innerhalb des ganzen Zeitraums [t0, t2] (durch Ziehen oder zwei Finger)
   let v0 = t0, v1 = t2;
   if (VLZ) { const w = Math.min(t2 - t0, Math.max(30 * 60e3, VLZ.b - VLZ.a)); v0 = Math.max(t0, Math.min(VLZ.a, t2 - w)); v1 = v0 + w; if (v0 <= t0 && v1 >= t2) VLZ = null; else { VLZ = { a: v0, b: v1 }; } }
-  { const zb = $('#vlZoomBar'); if (zb) { zb.classList.toggle('off', !VLZ); if (VLZ) $('#vlZoomTxt').textContent = `Ausschnitt ${new Date(v0).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })} – ${new Date(v1).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })}`; } }
+  { const zb = $('#vlZoomBar'); if (zb) { zb.classList.toggle('off', !VLZ); if (VLZ) { const wd = t => new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }).replace('.', ''), a = wd(v0), b = wd(v1);
+      $('#vlZoomTxt').textContent = `Ausschnitt ${a} ${hm(new Date(v0))} – ${b === a ? '' : b + ' '}${hm(new Date(v1))}`; } } }
   const X = t => pl + (t - v0) / (v1 - v0) * (W - pl - pr), cw = (W - pl - pr) / n;
   svg._map = { t0, t2, v0, v1, pl, pr, W };
   const nm = x => narrow && x.name.length > 13 ? x.name.slice(0, 12) + '…' : x.name;
