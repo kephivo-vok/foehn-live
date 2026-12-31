@@ -277,11 +277,12 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 </style>
 <section id="foehntyp">
  <div class="wrap">
-  <h2>Welcher Föhn ist es?</h2>
+ <details class="secFold" data-k="foehntyp"><summary><h2>Welcher Föhn ist es?</h2><span class="secHint" id="hint-foehntyp"></span></summary>
   <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1, danach bis 5 Tage aus ICON-CH2. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Der gemessene Kammwind ist das Stundenmittel der letzten sechs Zehnminutenwerte (Piz Martegnas, sonst Gütsch), damit ein einzelner schwacher Wert den Föhntyp nicht kippt. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p></div></details>
+ </details>
  </div>
 </section>
 
@@ -318,6 +319,14 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}.axis span.d{font-weight:600;color:var(--ink)}
 .fiKey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mut);margin-bottom:16px;align-items:center}
 details.how{margin-top:18px;font-size:15px}
+details.secFold>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:4px 40px 4px 0;position:relative;min-height:44px}
+details.secFold>summary::-webkit-details-marker{display:none}
+details.secFold>summary h2{margin:0}
+details.secFold>summary::after{content:'›';position:absolute;right:6px;top:0;font-size:30px;line-height:1.2;color:var(--mut);transition:transform .2s}
+details.secFold[open]>summary::after{transform:rotate(90deg)}
+details.secFold>summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px;border-radius:6px}
+details.secFold[open]>summary{margin-bottom:10px}
+.secHint{color:var(--mut);font-size:15px}.secHint b{color:var(--ink)}.secHint .lauf{display:inline-block;background:#d9372b;color:#fff;border-radius:10px;padding:1px 9px;font-size:13px;font-weight:600}
 details.calc{margin:14px 0 4px;font-size:15px}
 .qWarn{color:#b8860b;font-weight:700;cursor:help;margin-left:4px}
 #qHero{font-size:14px;color:#7a5a00;background:#fff6dc;border:1px solid #f2d58a;border-radius:10px;padding:8px 12px;margin:10px 0 4px}
@@ -366,16 +375,17 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 </style>
 <section id="faelle">
  <div class="wrap">
-  <h2>Aufgezeichnete Föhnfälle</h2>
+ <details class="secFold" data-k="faelle"><summary><h2>Aufgezeichnete Föhnfälle</h2><span class="secHint" id="hint-faelle"></span></summary>
   <p class="lead">Seit dem 18. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Abgeschlossene Fälle erscheinen hier mit ihren Kennzahlen.</p>
   <div id="faelleBox"><p class="note">Lade …</p></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p><p class="note">Höchste Stufe: die stärkste Einstufung, die eine Station im Fall erreicht hat. Föhnsturm bzw. orkanartiger Föhn gilt für jeden 10-Minuten-Wert mit Föhn oder Föhnmischluft und einer Böe über 75 bzw. 100 km/h. Föhnorkan bzw. extremer Föhnorkan gilt bei Böen über 120 bzw. 135 km/h, wenn innerhalb von 60 Minuten mindestens ein weiterer 10-Minuten-Wert über derselben Schwelle auftritt (an derselben oder einer anderen Station); eine einzelne Böe bleibt «orkanartiger Föhn». Die Stundenzahl zählt diese Werte zusammen.</p></div></details>
+ </details>
  </div>
 </section>
 
 <section id="statistik">
  <div class="wrap">
-  <h2>Föhnstatistik</h2>
+ <details class="secFold" data-k="statistik"><summary><h2>Föhnstatistik</h2><span class="secHint" id="hint-statistik"></span></summary>
   <p class="lead">Föhnstunden je Station aus dem Föhnindex von MeteoSchweiz und Wetterring.</p>
   <div class="statCtl"><label for="statSel">Zeitraum</label> <select id="statSel"></select></div>
   <div id="statFaelle" class="statKz"></div>
@@ -384,17 +394,19 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
   <svg id="statSvg" role="img" aria-label="Föhnstunden in Vaduz je Monat im Vergleich zum langjährigen Mittel"></svg>
   <p class="note" id="statNote"></p>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Alle Stationen seit dem Start der Seite am 18. Dezember 2026, 00:00 Uhr (MeteoSchweiz mit offiziellem Föhnindex). «Daten» ist der Anteil gültiger 10-Minuten-Werte im gewählten Zeitraum ab diesem Start bis jetzt. Föhnstunden zählen den Föhn (Index 2), Föhnmischluft (Index 1) steht separat. Ein Föhntag hat mindestens eine Stunde Föhn.</p></div></details>
+ </details>
  </div>
 </section>
 
 <section id="modellkontrolle">
  <div class="wrap">
-  <h2>Wie gut lag das Modell?</h2>
+ <details class="secFold" data-k="modellkontrolle"><summary><h2>Wie gut lag das Modell?</h2><span class="secHint" id="hint-modellkontrolle"></span></summary>
   <p class="lead">Jeder Lauf von ICON-CH1 und ICON-CH2 wird gespeichert und später mit dem gemessenen Föhn verglichen, getrennt nach Modell.</p>
   <div class="verMod" id="verMod" role="group" aria-label="Modell"><button type="button" data-m="1" aria-pressed="true">ICON-CH1 (bis 33 h)</button><button type="button" data-m="2" aria-pressed="false">ICON-CH2 (bis 5 Tage)</button></div>
   <div class="scroll"><table class="list" id="verTab"><thead><tr><th>Station</th><th>Beur&shy;teilung</th><th>Föhn&shy;stunden erkannt</th><th>Fehl&shy;alarme</th><th>Beginn</th><th>Ende</th><th>Stärke<br><small>Modell − Messung</small></th></tr></thead><tbody id="verBody"><tr><td colspan="7" class="note">Lade …</td></tr></tbody></table></div>
   <details class="how" id="verLead"><summary>Nach Vorlaufzeit</summary><div id="verLeadBox"></div></details>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Stärke</b>: Je abgeschlossener Föhnphase die gemessene Spitzenböe und der mittlere Mittelwind (10-Minuten-Werte) gegen die Werte des Modells auf 10 m an der Gitterzelle der Station, ohne Korrektur, aus dem letzten Lauf mindestens 3 Stunden vor dem Föhnbeginn. Mittelwind über die gemessenen Föhnstunden, Spitzenböe auch 2 Stunden davor und danach (damit eine leicht verschobene Phase die Stärke nicht verfälscht). In der Tabelle die mittlere Abweichung (Modell minus Messung; negativ = Modell zu schwach). Bei ICON-CH2 zählt, ob die Föhnstufe stimmt (Föhn, Föhnsturm über 75, orkanartiger Föhn über 100, Föhnorkan mehrmals über 120, extremer Föhnorkan mehrmals über 135 km/h), auch je Vorlauftag. Die Werte gibt es ab dem 27. Dezember 2026, vorher wurden Böen und Mittelwind des Modells nicht gespeichert.</p><p class="note"><b>Beurteilung</b>: Übereinstimmung von gemessener und vorhergesagter Föhnzeit, je Föhnphase aus dem letzten Modelllauf, der mindestens 3 Stunden vor dem gemessenen Föhnbeginn gerechnet wurde; gewertet wird von 12 Stunden vor Beginn bis 12 Stunden nach Ende. Weil das Modell ICON-CH1 nur Stundenwerte liefert, wird stundengenau verglichen: Beginn (erste Föhnmessung) und Ende (letzte Föhnmessung) werden auf die volle Stunde gerundet, Messungen um xx:10, xx:20 und xx:30 zur vorhergehenden Stunde (13:20 → 13 Uhr), um xx:40 und xx:50 zur nächsten (13:40 → 14 Uhr), xx:00 bleibt (14:00 → 14 Uhr). Beurteilung = gemeinsame Föhnstunden ÷ (gemeinsame + nur gemessene + nur vorhergesagte Föhnstunden), gemittelt über die Föhnphasen. 100 % gibt es nur, wenn Beginn und Ende auf die Stunde genau stimmen; jede Stunde Abweichung beim Einsetzen oder Ende und jeder Fehlalarm im Zeitraum senkt den Wert. Eine Föhnphase: mindestens 2 Stunden Föhn (Index 2), Unterbrüche bis 1 Stunde zählen dazu.</p><p class="note"><b>ICON-CH2</b>: dieselben Regeln, Vorlaufzeit aber in Tagen (Tag 1 = 1–24 Stunden, … Tag 5 = 97–120 Stunden). Unter «Nach Vorlaufzeit» steht zusätzlich die Beurteilung je Vorlauftag: Für Tag 2 zählt zum Beispiel der letzte Lauf, der 24 bis 48 Stunden vor dem Föhnbeginn gerechnet wurde. So sieht man, wie viele Tage im Voraus die Mittelfrist den Föhn schon brauchbar trifft.</p><p class="note"><b>Föhnstunden erkannt</b>: Anteil der gemessenen Föhnstunden, die das Modell im Voraus erwartet hatte (ICON-CH1: 1 bis 24 Stunden, ICON-CH2: 1 bis 120 Stunden). <b>Fehlalarme</b>: Anteil der vorhergesagten Föhnstunden ohne gemessenen Föhn. <b>Beginn</b> und <b>Ende</b>: Abweichung des Modells vom gemessenen Föhnbeginn bzw. Föhnende, aus dem letzten Lauf, der mindestens 3 Stunden vorher gerechnet wurde (plus: Modell zu spät, minus: zu früh), mit derselben Rundung der Messzeiten auf die Stunde.</p><p class="note" id="verNote"></p></div></details>
+ </details>
  </div>
 </section>
 <style>.verMod{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.verMod button{font:inherit;font-size:15px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.verMod button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}#verTab td{white-space:normal}#verTab td small{color:var(--mut)}@media (max-width:640px){#verTab{font-size:14px}#verTab th,#verTab td{padding:8px 5px}#verTab th{white-space:normal;font-size:12px}#verTab small{display:block}#verTab td.n{white-space:nowrap}#verTab td:nth-child(3) small{display:none}}</style>
@@ -2456,6 +2468,7 @@ function renderFoehnType() {
   const mark = PROF && PROF.ref2 && PROF.n1 ? Date.parse(PROF.times[PROF.n1 - 1]) + 36e5 : null;
   const cardB = ftCard(PROF && PROF.ref2 ? 'Vorhersage ICON-CH1 und ICON-CH2' : 'Vorhersage ICON-CH1', FTMOD.length ? `Jetzt laut Modell · Balken: ${FTMOD.length > 50 ? `${Math.round(FTMOD.length / 24)} Tage bis ${whenShort(FTMOD[FTMOD.length - 1].t)}` : `${FTMOD.length} Stunden ab ${hm(m0)} Uhr`}${mark ? `, ab ${whenShort(mark - 36e5)} ICON-CH2 (Strich)` : ''}` : 'Noch keine Modelldaten', curMod, FTMOD.map(p => ({ ...p, t: p.t + 36e5 })), m0, mSpan, 1440 * 36e5 / mSpan, mark);
   $('#ftGrid').innerHTML = cardA + cardB;
+  { const h = $('#hint-foehntyp'); if (h) h.innerHTML = lastObs ? `jetzt: <b>${ftName(lastObs.r)}</b>` : ''; }
   $('#ftKey').innerHTML = ['none', 'gueller', 'dimmer', 'hoch', 'seicht', 'na'].map(k => `<div><i style="background:${FT[k].css || FT[k].c}"></i><span><b>${FT[k].l}</b> – ${FT[k].d}</span></div>`).join('');
 }
 
@@ -2616,6 +2629,7 @@ function renderFaelle() {
   const vn = verd.length + (lauf && lauf.verdacht ? 1 : 0);
   if (vn) o += `<details class="verdacht"><summary>${vn} Verdachtsfall${vn === 1 ? '' : 'fälle'}: Föhn gemessen, aber kein Südüberdruck</summary><p class="note">Hier steht gemessener Föhn, bei dem während mehr als der Hälfte der Föhnzeit kein Südüberdruck herrschte (Luftdruck Lugano minus Zürich höchstens 0 hPa). Die Einstufung der Stationen bleibt, der Fall zählt aber nicht als Föhnfall und erscheint nicht in der Statistik. Zum Nachprüfen, ob es Föhn oder z. B. Bergwind war.</p>${lauf && lauf.verdacht ? fallHtml(lauf, true, true) : ''}${verd.map(c => fallHtml(c, false, true)).join('')}</details>`;
   box.innerHTML = o;
+  { const h = $('#hint-faelle'); if (h) h.innerHTML = (lauf && !lauf.verdacht ? '<span class="lauf">Föhnfall läuft</span> ' : '') + (list.length ? `${list.length} abgeschlossene${list.length === 1 ? 'r Fall' : ' Fälle'}` : ''); }
   for (const btn of box.querySelectorAll('.fallPlay')) btn.addEventListener('click', () => playFall(btn.dataset.von, btn.dataset.bis || null));
 }
 
@@ -3223,7 +3237,16 @@ $('#secPlay').addEventListener('click', () => {
   secTimer = setInterval(() => { selK = ((selK ?? 0) + 1) % n; renderCombined(); }, 700);
 });
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.sgrp') && d.open) { if (d.id === 'verlauf') renderMulti(); if (d.id === 'rose-sec') renderRose(); } }, true);
-const openHash = () => { const t = location.hash && document.querySelector(location.hash); const g = t && t.closest('details.sgrp'); if (g && !g.open) { g.open = true; t.scrollIntoView(); } };
+// Einklappbare Abschnitte (Föhntyp, Föhnfälle, Statistik, Modellkontrolle): standardmässig zu, Zustand je Besucher gemerkt
+const FOLD_KEY = k => 'foehnlive-fold-' + k;
+document.querySelectorAll('details.secFold').forEach(d => { try { if (localStorage.getItem(FOLD_KEY(d.dataset.k)) === '1') d.open = true; } catch (e) { /* ohne Speicher */ } });
+document.addEventListener('toggle', e => { const d = e.target; if (!(d.matches && d.matches('details.secFold'))) return;
+  try { localStorage.setItem(FOLD_KEY(d.dataset.k), d.open ? '1' : '0'); } catch (e2) { /* ohne Speicher */ }
+  if (d.open && d.dataset.k === 'statistik') safe('Statistik', renderStat);
+  if (d.open && d.dataset.k === 'modellkontrolle') safe('Modellkontrolle', renderVer); }, true);
+const openHash = () => { const t = location.hash && document.querySelector(location.hash); if (!t) return;
+  const f = t.querySelector('details.secFold') || t.closest('details.secFold'); if (f && !f.open) { f.open = true; t.scrollIntoView(); }
+  const g = t.closest('details.sgrp'); if (g && !g.open) { g.open = true; t.scrollIntoView(); } };
 addEventListener('hashchange', openHash); setTimeout(openHash, 0);
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.fi')) d.open ? openSet.add(d.dataset.a) : openSet.delete(d.dataset.a); }, true);
 $('#openAll').addEventListener('click', () => document.querySelectorAll('details.fi').forEach(d => { d.open = true; }));
