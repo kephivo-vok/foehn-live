@@ -594,6 +594,24 @@ window.heroScene = (function () {
   let u = 1.3, Wl = 900, Hl = 300, G = 280, dpr = 1, Z = 1, things = [], ridge = [];
   const add = p => S.parts.push(Object.assign({ rot: 0, vr: 0, life: 9999, seed: Math.random() * 9 }, p));
   const wetTyp = () => S.typ === 'gueller' || S.typ === 'dimmer';
+  // Tageszeit aus dem Sonnenstand über Vaduz (gilt automatisch für MEZ und MESZ): n = Nacht 0…1, tw = Dämmerung 0…1
+  function sunElev(ms) {
+    const rad = Math.PI / 180, lat = 47.14 * rad, lon = 9.52, d = (ms - Date.UTC(2000, 0, 1, 12)) / 864e5;
+    const g = (357.529 + .98560028 * d) * rad, q = 280.459 + .98564736 * d, L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * rad;
+    const e = (23.439 - 3.6e-7 * d) * rad, ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+    const ha = (((18.697374558 + 24.06570982441908 * d) % 24) * 15 + lon) * rad - ra;
+    return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)) / rad;
+  }
+  const DAY = { n: 0, tw: 0, at: -1e9, moon: 0 };
+  function dayTime() {
+    const now = Date.now(); if (window.DEMO_SUN == null && now - DAY.at < 60e3) return;
+    DAY.at = now;
+    const el = window.DEMO_SUN != null ? window.DEMO_SUN : sunElev(now);
+    DAY.n = Math.max(0, Math.min(1, (6 - el) / 14));                 // ab 6° Sonnenhöhe abwärts dunkler, ab −8° Nacht
+    DAY.tw = Math.max(0, 1 - Math.abs(el + 1) / 7) * (1 - DAY.n * .4); // Abend- und Morgenrot um −1°
+    DAY.moon = (((now - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588) / 29.530588;   // Mondphase 0 Neumond … .5 Vollmond
+  }
+  let stars = [];
 
   // Welt aus der Grösse aufbauen: links (logisch) = Süden = rechts am Bildschirm
   function size() {
@@ -614,7 +632,10 @@ window.heroScene = (function () {
       x += wd; i++;
     }
     // Bergkamm: im Süden (logisch links) höher
+    const ridgeY = x => { const i = Math.max(0, Math.min(ridge.length - 2, Math.floor((x + 20) / 40))), [x0, y0] = ridge[i], [x1, y1] = ridge[i + 1]; return y0 + (y1 - y0) * (x - x0) / 40; };
     ridge = []; for (let xx = -20; xx <= Wl + 40; xx += 40) { const f = Math.max(0, 1 - xx / Math.max(600, Wl)); ridge.push([xx, G - 45 - f * 95 - (Math.sin(xx * .03) + Math.sin(xx * .011 + 1)) * 14]); }
+    stars = []; for (let k2 = 0; k2 < Wl * .12; k2++) { const x = Math.random() * Wl, top = ridgeY(x) - 12; if (top > 10) stars.push([x, 4 + Math.pow(Math.random(), 1.4) * (top - 4), Math.random() * 6.28, .6 + Math.random() * .8]); }
+    things.push({ ty: 'lamp', x: 132 });
   }
   const trees = () => things.filter(t => t.ty === 'tree');
   const roofs = () => things.filter(t => t.rw);
@@ -689,7 +710,7 @@ window.heroScene = (function () {
 
   function blob(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   const snowCap = (pts) => { if (S.wet > .02) { c.fillStyle = `rgba(250,252,255,${S.wet})`; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.fill(); } };
-  const win = (x, y, w, h, col = '#9fd0ee') => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const win = (x, y, w, h, col = '#9fd0ee') => { c.fillStyle = col; c.fillRect(x, y, w, h); S.lit.push([x, y, w, h]); };   // Fenster merken: nachts beleuchtet
   function house(h) {   // Hauptgebäude: das Haus mit dem rauchenden Kamin
     const s = h.s, x = h.x - 30 * s; h.rw = 70 * s; h.ry = G - 78 * s; h.rc = h.roof;
     c.fillStyle = '#f3e6cf'; c.fillRect(x, G - 50 * s, 60 * s, 50 * s);
@@ -742,7 +763,7 @@ window.heroScene = (function () {
     c.fillStyle = '#cfe0ea'; c.fillRect(x - 29, G - 34, 58, 34);
     c.fillStyle = '#8a6d3b'; c.beginPath(); c.moveTo(x - 35, G - 32); c.quadraticCurveTo(x - 10, G - 64, x, G - 60); c.quadraticCurveTo(x + 10, G - 64, x + 35, G - 32); c.fill();
     snowCap([[x - 34, G - 33], [x - 10, G - 58], [x, G - 60], [x + 10, G - 58], [x + 34, G - 33], [x, G - 54]]);
-    c.fillStyle = '#9fd0ee'; c.beginPath(); c.arc(x - 12, G - 20, 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#9fd0ee'; c.beginPath(); c.arc(x - 12, G - 20, 6, 0, 7); c.fill(); S.lit.push([x - 12, G - 20, 6, 0, 'o']); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = '#c0574a'; c.fillRect(x + 6, G - 22, 11, 22);
   }
   function flats(o) {   // Wohnblock mit Flachdach und Balkonen
@@ -775,11 +796,14 @@ window.heroScene = (function () {
   }
 
   function draw() {
-    const k = S.k, w = S.w, t = S.t, cl = S.cl, fo = S.foehn * (1 - cl);
+    dayTime(); S.lit = [];
+    const k = S.k, w = S.w, t = S.t, cl = S.cl, fo = S.foehn * (1 - cl), n = DAY.n, tw = DAY.tw;
     c.setTransform(-u * dpr, 0, 0, u * dpr, cv.width, 0);   // gespiegelt: Wind von rechts nach links
     if (k >= 6 && !RED) c.translate(Math.sin(t * 23) * .8, Math.sin(t * 31) * .6);
     const g = c.createLinearGradient(0, 0, 0, G);
-    g.addColorStop(0, mix(mix('5c9fd6', '1f6fc0', fo), '7d8a97', cl)); g.addColorStop(1, mix(mix('cfe6f5', 'a9d6f2', fo), 'b5bec7', cl));
+    const skyT = mix(mix(mix(mix('5c9fd6', '1f6fc0', fo), '7d8a97', cl), '4a5f9a', tw * (1 - cl * .5)), mix('22335c', '3a424d', cl), n);
+    const skyB = mix(mix(mix(mix('cfe6f5', 'a9d6f2', fo), 'b5bec7', cl), 'f2a463', tw * (1 - cl * .6)), mix('3a4d78', '4a525c', cl), n * (1 - tw * .6));   // Abendrot am Horizont bleibt sichtbar
+    g.addColorStop(0, skyT); g.addColorStop(1, skyB); S.skyT = skyT;
     c.fillStyle = g; c.fillRect(-10, -10, Wl + 20, Hl + 20);
     // Quellwolken (ruhig), Linsenwolken (Föhn)
     const ca = (1 - S.foehn) * (1 - cl);
@@ -813,6 +837,7 @@ window.heroScene = (function () {
       else if (o.ty === 'cottage') cottage(o); else if (o.ty === 'flats') flats(o);
       else if (o.ty === 'fir') fir(o, ti++);
       else if (o.ty === 'tree') tree(o, ti++);
+      else if (o.ty === 'lamp') { c.fillStyle = '#3d4750'; c.fillRect(o.x - 1.2, G - 36, 2.4, 36); c.fillRect(o.x - 4, G - 40, 8, 5); c.fillStyle = '#f6efd0'; c.fillRect(o.x - 3, G - 36, 6, 3); S.lamp = [o.x, G - 35]; }
       else if (o.ty === 'bin') {
         c.save(); c.translate(o.x + 16, G); c.rotate(S.bin + (S.bin > 1.2 ? Math.sin(t * 5) * .025 : 0));
         c.fillStyle = '#2f6b3f'; c.fillRect(-16, -24, 16, 24); c.fillStyle = '#245433'; c.fillRect(-14, -18, 2, 14); c.fillRect(-9, -18, 2, 14);
@@ -850,10 +875,30 @@ window.heroScene = (function () {
       }
       c.restore();
     }
+    // Nacht und Dämmerung: Landschaft abdunkeln bzw. warm tönen, dann Sterne, Mond, Fenster und Laterne
+    if (n > .01) { c.fillStyle = `rgba(6,12,32,${.5 * n})`; c.fillRect(-10, -10, Wl + 20, Hl + 20); }
+    if (tw > .01) { c.fillStyle = `rgba(255,150,80,${.1 * tw})`; c.fillRect(-10, -10, Wl + 20, Hl + 20); }
+    const sa = (n - .45) / .55 * (1 - cl);
+    if (sa > 0) {
+      for (const [x, y, ph, r] of stars) { c.fillStyle = `rgba(255,255,240,${sa * (.55 + .45 * Math.sin(t * 1.3 + ph))})`; c.fillRect(x, y, r, r); }
+      // Mond mit aktueller Phase; zunehmend rechts hell (gespiegelt gezeichnet)
+      const mx = Wl * .62, my = 34, mr = 9, ph = DAY.moon;
+      c.fillStyle = `rgba(246,242,220,${sa})`; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+      const off = (ph < .5 ? 1 - ph * 2 : ph * 2 - 1) * 2 * mr * (ph < .5 ? 1 : -1);
+      if (Math.abs(off) < 2 * mr - .3) { c.save(); c.beginPath(); c.arc(mx, my, mr + .3, 0, 7); c.clip(); c.fillStyle = S.skyT; c.globalAlpha = sa; c.beginPath(); c.arc(mx + off, my, mr + .5, 0, 7); c.fill(); c.restore(); }
+    }
+    const la = Math.max(0, Math.min(1, n * 1.4 - .25));
+    if (la > 0) {
+      c.save(); c.shadowColor = 'rgba(255,190,80,.9)'; c.shadowBlur = 8 * dpr;
+      S.lit.forEach((r, i) => { if (((i * 2654435761) >>> 0) % 10 < 7) { c.fillStyle = `rgba(255,212,112,${la})`; if (r[4] === 'o') { c.beginPath(); c.arc(r[0], r[1], r[2], 0, 7); c.fill(); } else c.fillRect(r[0], r[1], r[2], r[3]); } });
+      c.restore();
+      if (S.lamp) { const [lx, ly] = S.lamp, rg = c.createRadialGradient(lx, ly, 1, lx, ly, 34); rg.addColorStop(0, `rgba(255,220,140,${.55 * la})`); rg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = rg; c.beginPath(); c.arc(lx, ly, 34, 0, 7); c.fill(); }
+    }
+    if (hero && Math.abs((S.hn ?? -1) - n) > .01) { S.hn = n; hero.style.backgroundColor = n > .01 ? mix('2a7fbf', '182a48', n * .85) : ''; }
     // Windstriche
-    const n = Math.round(w * Wl / 120 * (1 - cl * .5));
-    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.6; c.lineCap = 'round';
-    for (let i = 0; i < n; i++) {
+    const nw = Math.round(w * Wl / 120 * (1 - cl * .5));
+    c.strokeStyle = `rgba(255,255,255,${.6 * (1 - n * .5)})`; c.lineWidth = 1.6; c.lineCap = 'round';
+    for (let i = 0; i < nw; i++) {
       const len = 20 + w * 7, sp = 25 + w * 28, y = 20 + ((i * 67) % Math.max(60, G - 40)), x = ((t * sp + i * 131) % (Wl + 80)) - 40;
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + len / 2, y - 3, x + len, y); c.stroke();
     }
