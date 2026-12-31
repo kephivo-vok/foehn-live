@@ -1,5 +1,5 @@
 """
-waechter.py – prüft stündlich, ob die Föhn-Seite frische Daten hat, und greift bei Bedarf ein.
+waechter.py – prüft alle 15 Minuten, ob die Föhn-Seite frische Daten hat, und greift bei Bedarf ein.
 
 1. Prüfungen (Alter in Minuten):
    - Ablauf «Messdaten und Seite» (daten.yml): letzter erfolgreicher Lauf
@@ -9,6 +9,8 @@ waechter.py – prüft stündlich, ob die Föhn-Seite frische Daten hat, und gre
 2. Eingreifen: Ist ein Ablauf überfällig, wird er neu gestartet.
 3. Melden: Bleibt ein Problem länger bestehen, wird auf GitHub eine Meldung («Issue») eröffnet bzw.
    aktualisiert; GitHub schickt dazu eine E-Mail. Ist alles wieder in Ordnung, wird die Meldung geschlossen.
+   Zusätzlich per ntfy (Thema im Geheimnis NTFY_TOPIC, Wunsch vom 31.12.2026): eine Meldung, sobald eine Störung beginnt
+   oder eine neue dazukommt, und eine, wenn wieder alles läuft. Solange sie unverändert anhält, kommt nichts Neues.
 
 4. Föhnfälle: Nach jedem abgeschlossenen Föhnfall eine kurze Zusammenfassung (Grenzwert-Kontrolle aus grenzwerte.json,
    Datenqualität aus plausi.json) als Kommentar in der Meldung «Föhnfälle: Zusammenfassung …». Umgesetzt wird nichts.
@@ -28,22 +30,26 @@ import urllib.request
 REPO = os.environ.get('GITHUB_REPOSITORY', 'kephivo-vok/foehn-live')
 SEITE = os.environ.get('SEITE', 'https://kephivo-vok.github.io/foehn-live/')
 TOKEN = os.environ.get('GITHUB_TOKEN', '')
+NTFY = os.environ.get('NTFY_TOPIC', '').strip()
 API = 'https://api.github.com/repos/' + REPO
 TITEL = 'Wächter: Föhn-Seite braucht Aufmerksamkeit'
 LABEL = 'waechter'
 
 # name: (Workflow-Datei, neu starten ab Minuten, melden ab Minuten, Eingaben beim Neustart)
+# Fehlschläge am Stück, ab denen gemeldet wird (häufige Abläufe vertragen einen einzelnen Ausrutscher)
 ABLAEUFE = {
-    'Messdaten und Seite': ('daten.yml', 30, 120, None),
+    'Messdaten und Seite': ('daten.yml', 25, 35, None),
     'Modell ICON-CH1': ('modell.yml', 270, 420, None),
+    'Modell ICON-CH2': ('modell-ch2.yml', 270, 420, None),
     'Föhnstatistik': ('statistik.yml', 30 * 60, 50 * 60, None),
 }
+FEHL_AB = {'daten.yml': 2, 'modell.yml': 1, 'modell-ch2.yml': 1, 'statistik.yml': 1}
 # Seite: (Pfad, melden ab Minuten, Beschreibung)
 SEITE_MAX = {
-    'smn': 120,        # MeteoSchweiz liefert 10–30 min verzögert
-    'wr': 120,         # alle Wetterring-Stationen gleichzeitig still → vermutlich Abrufproblem
+    'smn': 50,         # MeteoSchweiz liefert 10–30 min verzögert
+    'wr': 30,          # alle Wetterring-Stationen gleichzeitig still → vermutlich Abrufproblem
     'modell': 9 * 60,  # Modell läuft alle 3 h und braucht rund 1 h
-    'verlauf': 60,
+    'verlauf': 40,
 }
 WR = ['balzers-oksaboda', 'balzers-maels', 'triesen-langgasse', 'triesenberg', 'vaduz-landes-gymn',
       'mauren', 'gamprin', 'ruggell', 'schellenberg']
@@ -136,6 +142,26 @@ def seite_pruefen():
     except Exception as e:
         fehler['verlauf'] = str(e)
     return alter, fehler
+
+
+def ntfy(titel, text, prio=3, tags=('warning',), click=None):
+    """Kurzmeldung aufs Handy; ohne NTFY_TOPIC nur protokolliert. Fehler halten den Wächter nie auf."""
+    if not NTFY:
+        print('(ohne NTFY_TOPIC, nicht gesendet):', titel, '–', text)
+        return
+    body = json.dumps({'topic': NTFY, 'title': titel, 'message': text[:1500], 'priority': prio, 'tags': list(tags),
+                       'click': click or SEITE}).encode('utf-8')
+    try:
+        with urllib.request.urlopen(urllib.request.Request('https://ntfy.sh/', data=body, headers={'Content-Type': 'application/json'}), timeout=20):
+            pass
+        print('ntfy gesendet:', titel)
+    except Exception as e:
+        print('ntfy nicht erreichbar:', e)
+
+
+def schluessel(p):
+    """Art eines Problems ohne Zahlen (damit «35 min» und «50 min» als dieselbe Störung gelten)"""
+    return re.sub(r'[\d,.]+', '#', p.split(' (')[0])[:60]
 
 
 def meldung_suchen():
@@ -265,8 +291,9 @@ def main():
                     probleme.append(f'«{name}» konnte nicht neu gestartet werden: {e}')
             if m is None or m >= melden_ab:
                 probleme.append(f'«{name}»: letzter erfolgreicher Lauf vor {m} min' + (f', {fehl} Fehlschläge am Stück' if fehl else ''))
-        elif fehl >= 3:
-            probleme.append(f'«{name}»: {fehl} Fehlschläge am Stück (zuletzt erfolgreich vor {m} min)')
+        elif fehl >= FEHL_AB.get(datei, 3):
+            probleme.append(f'«{name}»: {fehl} Fehlschläge am Stück (zuletzt erfolgreich vor {m} min)' if fehl > 1
+                            else f'«{name}»: letzter Lauf fehlgeschlagen (zuletzt erfolgreich vor {m} min)')
     # 2. Seite
     alter, fehler = seite_pruefen()
     namen = {'smn': 'MeteoSchweiz-Messung Vaduz', 'wr': 'neueste Wetterring-Messung', 'modell': 'Modelllauf auf der Seite',
@@ -294,12 +321,23 @@ def main():
     except Exception as e:
         print('Meldungen nicht abrufbar:', e)
         return 1 if probleme else 0
+    keys = sorted({schluessel(p) for p in probleme})
+    marke = '<!-- probleme: ' + ' | '.join(keys).replace('--', '-') + ' -->'
     if probleme:
+        alt = set()
+        if offen:
+            m = re.search(r'<!-- probleme: (.*?) -->', offen.get('body') or '')
+            alt = set(x.strip() for x in m.group(1).split(' | ')) if m else set()
+        neu = [p for p in probleme if schluessel(p) not in alt]
+        if neu:   # Handy: nur bei Beginn einer Störung oder wenn eine neue dazukommt
+            ntfy('Föhn live: Störung' if not offen else 'Föhn live: weitere Störung',
+                 '\n'.join('• ' + p for p in neu) + (('\nAutomatisch versucht: ' + '; '.join(aktionen)) if aktionen else ''),
+                 prio=4, tags=('warning',), click=offen['html_url'] if offen else None)
         text = ('Der Wächter hat am ' + stand + ' Probleme gefunden, die sich nicht von selbst gelöst haben:\n\n'
                 + '\n'.join('- ' + p for p in probleme)
                 + ('\n\nAutomatisch versucht:\n' + '\n'.join('- ' + a for a in aktionen) if aktionen else '')
                 + '\n\nÜbersicht:\n' + '\n'.join('- ' + i for i in info)
-                + '\n\nDiese Meldung wird automatisch geschlossen, sobald wieder alles läuft.')
+                + '\n\nDiese Meldung wird automatisch geschlossen, sobald wieder alles läuft.\n' + marke)
         if offen:
             anfrage(f"{API}/issues/{offen['number']}", 'PATCH', {'body': text})   # still aktualisieren, keine neue E-Mail
             print('Meldung aktualisiert:', offen['html_url'])
@@ -314,6 +352,8 @@ def main():
         anfrage(f"{API}/issues/{offen['number']}/comments", 'POST', {'body': f'Am {stand} läuft wieder alles. Meldung geschlossen.'})
         anfrage(f"{API}/issues/{offen['number']}", 'PATCH', {'state': 'closed'})
         print('Meldung geschlossen')
+        ntfy('Föhn live: läuft wieder', f'Seit {lokal(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M"), "%H:%M")} Uhr sind alle Daten wieder aktuell.',
+             prio=2, tags=('white_check_mark',))
     return 0
 
 

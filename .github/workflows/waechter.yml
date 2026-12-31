@@ -1,12 +1,12 @@
-# Stündlich: prüfen, ob Messdaten, Modell, Statistik und Seite aktuell sind (waechter.py).
+# Alle 15 Minuten: prüfen, ob Messdaten, Modell, Statistik und Seite aktuell sind (waechter.py).
 # Überfällige Abläufe werden neu gestartet; bleibt ein Problem bestehen, eröffnet der Wächter
 # auf GitHub eine Meldung (Issue), über die GitHub per E-Mail benachrichtigt. Ist alles wieder
-# in Ordnung, schliesst er sie.
+# in Ordnung, schliesst er sie. Beginn und Ende einer Störung meldet er zusätzlich per ntfy (Geheimnis NTFY_TOPIC).
 name: Wächter
 
 on:
   schedule:
-    - cron: '41 * * * *'
+    - cron: '11,26,41,56 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,4 +23,5 @@ jobs:
       - name: Prüfen und eingreifen
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 waechter.py
