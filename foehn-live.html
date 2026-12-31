@@ -1118,10 +1118,12 @@ function dayMaxGust(abbr) {
   for (const r of s.rows) if (r.FX != null && r.FX * 3.6 <= 200 && day(r.t) === heute && (!best || r.FX > best.FX)) best = r;
   return best ? { v: best.FX * 3.6, t: best.t } : null;
 }
+// Zustand bei einer Böe (Wunsch vom 31.12.2026): gemessener Föhnindex der Station zu dieser Zeit (höchstens 40 Minuten davor)
+const foehnBei = (abbr, t) => { const v = refFoehn(abbr, t); return v == null ? '' : v >= 2 ? 'mit Föhn' : v >= 1 ? 'mit Föhnmischluft' : 'ohne Föhn'; };
 function dayMaxTxt(abbr) {
   const m = dayMaxGust(abbr); if (!m) return '';
-  const bg = vlCol(m.v, VL_SCALE.fx), dark = m.v >= 75;
-  return `&nbsp;· <span class="nw">Tagesmax <b class="tmx" style="background:${bg};color:${dark ? '#fff' : '#0f1d2b'}">${r0(m.v)}&nbsp;km/h</b> ${hm(m.t)}</span>`;
+  const bg = vlCol(m.v, VL_SCALE.fx), dark = m.v >= 75, z = foehnBei(abbr, m.t);
+  return `&nbsp;· <span class="nw">Tagesmax <b class="tmx" style="background:${bg};color:${dark ? '#fff' : '#0f1d2b'}">${r0(m.v)}&nbsp;km/h</b> ${hm(m.t)}${z ? ' ' + z : ''}</span>`;
 }
 function renderHero() {
   const rows = []; let best = -1, nOn = 0, nAll = 0, worst = null;
@@ -1207,13 +1209,13 @@ function renderHero() {
     $('#fHrsBL').textContent = `Föhnstunden Balzers Oksaboda, letzte 24 h (Wetterring${cover < .9 ? `, Daten für ${r0(cover * 24)} h` : ''})`;
   }
   let pk = null;
-  for (const m of SMN.filter(m => !m.aux && !m.mountain)) for (const r of (smn.get(m.abbr) || { rows: [] }).rows) if (r.t > t0 && r.FX != null && (!pk || r.FX > pk.v)) pk = { v: r.FX, t: r.t, n: m.name };
+  for (const m of SMN.filter(m => !m.aux && !m.mountain)) for (const r of (smn.get(m.abbr) || { rows: [] }).rows) if (r.t > t0 && r.FX != null && (!pk || r.FX > pk.v)) pk = { v: r.FX, t: r.t, n: m.name, id: m.abbr };
   // Die Böe «jetzt» (Wetterring-Minutenwerte, Windbirds) gehört auch zu den letzten 24 Stunden,
   // sonst kann sie höher sein als die Spitzenböe; ebenso die Windbird-Verläufe
   for (const s of st.values()) for (const q of s.hist || []) if (+q.t > t0 && q.max != null && (!pk || q.max / 3.6 > pk.v)) pk = { v: q.max / 3.6, t: +q.t, n: short(s.name) };
   for (const [sid, m] of VL) if (sid[0] === 'w') for (const [t, e] of m) if (t > t0 && e[2] != null && (!pk || e[2] / 3.6 > pk.v)) pk = { v: e[2] / 3.6, t, n: short((VL_WB.get(sid) || ['Windbird'])[0]) };
   for (const c of cands) if (!pk || c.v / 3.6 > pk.v) pk = { v: c.v / 3.6, t: c.t, n: c.n };
-  if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; $('#fPeakL').textContent = `Spitzenböe 24\u00a0h\u00a0· ${pk.n}, ${hm(pk.t)}\u00a0Uhr`; }
+  if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; const z = pk.id ? foehnBei(pk.id, pk.t) : ''; $('#fPeakL').textContent = `Spitzenböe 24\u00a0h\u00a0· ${pk.n}, ${hm(pk.t)}\u00a0Uhr${z ? ', ' + z : ''}`; }
   const times = [...[...st.values()].filter(fresh).map(s => +s.live.date), ...SMN.map(m => smnNow(m.abbr)).filter(n => n.fresh).map(n => n.L.t)];
   if (times.length) $('#stamp').textContent = 'Letzte Meldung ' + hm(Math.max(...times)) + ' Uhr';
   smnWarn();
