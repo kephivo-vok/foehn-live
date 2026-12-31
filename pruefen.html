@@ -68,7 +68,9 @@ const REPO = 'kephivo-vok/foehn-live';
 // Stationen von Norden nach Süden
 const ORDER = ['GUT', 'ARH', 'STG', 'OBR', 'ruggell', 'schellenberg', 'gamprin', 'mauren', 'vaduz-landes-gymn', 'VAD', 'triesenberg', 'steg',
   'triesen-langgasse', 'balzers-oksaboda', 'balzers-maels', 'RAG', 'CHU'];
-const NAMEN = { GUT: 'Güttingen', ARH: 'Altenrhein', STG: 'St. Gallen', OBR: 'Oberriet / Kriessern', VAD: 'Vaduz', RAG: 'Bad Ragaz', CHU: 'Chur', steg: 'Steg' };
+const NAMEN = { GUT: 'Güttingen', ARH: 'Altenrhein', STG: 'St. Gallen', OBR: 'Oberriet / Kriessern', VAD: 'Vaduz', RAG: 'Bad Ragaz', CHU: 'Chur', steg: 'Steg',
+  'balzers-oksaboda': 'Balzers Oksaboda', 'balzers-maels': 'Balzers Mäls', 'triesen-langgasse': 'Triesen Langgasse', triesenberg: 'Triesenberg',
+  'vaduz-landes-gymn': 'Vaduz Landes-Gymn.', mauren: 'Mauren', gamprin: 'Gamprin', ruggell: 'Ruggell', schellenberg: 'Schellenberg' };
 const ICOL = ['#cfd8df', '#f2c14e', '#d9372b'];                       // Föhnindex 0 / 1 / 2 (automatisch)
 const SEKTOR = [135, 235];                                            // Föhnsektor Süd, nur zur Orientierung
 const hm = t => new Date(t).toLocaleTimeString('de-CH', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
