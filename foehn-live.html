@@ -1194,7 +1194,8 @@ function renderHero() {
   // Windbirds: Zustand aus der Föhnschätzung (mit Bestätigung durch die Referenzstation), Stationen mit Föhnindex: gemessen
   for (const s of st.values()) if (fresh(s) && s.live.max != null) { const l = level(s.live.avg, s.live.max, s.live.dir, s, s.live.date);
     cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date, z: l < 0 ? '' : l >= 2 ? 'Föhn geschätzt' : 'ohne Föhn (geschätzt)' }); }
-  for (const m of SMN.filter(m => !m.aux && !m.mountain)) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t, z: foehnBei(m.abbr, n.L.t) }); }
+  // Güttingen nur als Rückhalt für die Föhnprüfung, nicht für die stärkste Böe (Wunsch vom 31.12.2026)
+  for (const m of SMN.filter(m => !m.aux && !m.mountain && m.abbr !== 'GUT')) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t, z: foehnBei(m.abbr, n.L.t) }); }
   if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt\u00a0· ' + g.n + (g.z ? ', ' + g.z : ''); }
   if (dp) { $('#fDp').innerHTML = `${dp.v > 0 ? '+' : ''}${f1(dp.v)}<small>hPa</small>`; $('#fDpL').textContent = `Lugano–Zürich · ${DPC[dp.c].t}`; }
   const vad = smn.get('VAD'), t0 = NOW() - 864e5;
@@ -1211,7 +1212,7 @@ function renderHero() {
     $('#fHrsBL').textContent = `Föhnstunden Balzers Oksaboda, letzte 24 h (Wetterring${cover < .9 ? `, Daten für ${r0(cover * 24)} h` : ''})`;
   }
   let pk = null;
-  for (const m of SMN.filter(m => !m.aux && !m.mountain)) for (const r of (smn.get(m.abbr) || { rows: [] }).rows) if (r.t > t0 && r.FX != null && (!pk || r.FX > pk.v)) pk = { v: r.FX, t: r.t, n: m.name, id: m.abbr };
+  for (const m of SMN.filter(m => !m.aux && !m.mountain && m.abbr !== 'GUT')) for (const r of (smn.get(m.abbr) || { rows: [] }).rows) if (r.t > t0 && r.FX != null && (!pk || r.FX > pk.v)) pk = { v: r.FX, t: r.t, n: m.name, id: m.abbr };
   // Die Böe «jetzt» (Wetterring-Minutenwerte, Windbirds) gehört auch zu den letzten 24 Stunden,
   // sonst kann sie höher sein als die Spitzenböe; ebenso die Windbird-Verläufe
   for (const s of st.values()) for (const q of s.hist || []) if (+q.t > t0 && q.max != null && (!pk || q.max / 3.6 > pk.v)) pk = { v: q.max / 3.6, t: +q.t, n: short(s.name) };
