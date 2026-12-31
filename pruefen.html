@@ -199,7 +199,7 @@ function ausbreitung() {
     const y = top + j * rh, name = (im.get(id) || {}).name || NAMEN[id] || id, a = auto(id), w = WAHL[id] || {};
     o += `<text x="${pl - 6}" y="${y + 14}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(narrow && name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>`;
     o += `<rect x="${pl}" y="${y + 3}" width="${W - pl - pr}" height="${rh - 6}" fill="var(--card)"/>`;
-    for (const [t, e] of D[id]) if (e[3] >= 1) o += `<rect x="${X(t - TEN).toFixed(1)}" y="${y + 3}" width="${(X(t) - X(t - TEN) + .4).toFixed(1)}" height="${rh - 6}" fill="${ICOL[e[3]]}"/>`;
+    for (const [t, e] of D[id]) if (e[3] >= 1) { const x0 = Math.max(pl, X(t - TEN)); o += `<rect x="${x0.toFixed(1)}" y="${y + 3}" width="${Math.max(0, X(t) - x0 + .4).toFixed(1)}" height="${rh - 6}" fill="${ICOL[e[3]]}"/>`; }
     const Xc = t => Math.min(W - pr, Math.max(pl, X(t)));
     if (w.beginn) o += `<line x1="${Xc(parseIso(w.beginn))}" x2="${Xc(parseIso(w.beginn))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#1f8a4c" stroke-width="2.4"/>`;
     if (w.ende) o += `<line x1="${Xc(parseIso(w.ende))}" x2="${Xc(parseIso(w.ende))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#c0392b" stroke-width="2.4"/>`;
