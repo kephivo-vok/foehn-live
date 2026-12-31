@@ -44,7 +44,7 @@ STATIONEN = {
 }
 SEKTOR = (120, 250)      # Südsektor (Wind aus …), wie CFG.prof.sector
 MIN_SPEED = 5.0          # m/s, wie CFG.prof.minSpeed
-DEEP_TOP = 3000          # m, wie CFG.prof.deepTop
+DEEP_TOP = 3500          # m, wie CFG.prof.deepTop (hochreichend erst darüber)
 MAX_KM = 7.0             # Modellsäule höchstens so weit von der Station entfernt
 DP_MIN = 0.0             # hPa, Südüberdruck Lugano – Zürich, wie CFG.prof.drive.dpMin
 SUED = ('Bellinzona', 'S. Bernardino')   # Säulen der Alpensüdseite, wie CFG.prof.drive.south
@@ -98,7 +98,7 @@ def kategorie(sec, k, i, alt):
             gap += 1
             if gap > 1:
                 break
-    return 2 if top < DEEP_TOP else 3
+    return 3 if top > DEEP_TOP else 2
 
 
 def antrieb(sec, prof=None):
