@@ -26,6 +26,8 @@ Beginn und Ende je Station von Hand. Schon vorhandene Fälle werden beim ersten 
 Föhndurchbruch (Wunsch vom 31.12.2026): Meldung, sobald in Vaduz, Balzers Oksaboda oder Balzers Mäls laut Föhnindex
 (Messung) Föhn weht, nachdem dort mindestens 3 Stunden kein Föhn gemessen wurde. Liegt bei einer Sturmböe (über 75 km/h)
 an der Station Föhn oder Föhnmischluft vor, heisst die Meldung «Föhnsturm» statt «Sturmböe».
+Sturmböen und starker Mittelwind werden immer gemeldet, auch ohne Föhn (Wunsch vom 31.12.2026); jede Meldung nennt
+dann den gemessenen Zustand: «Föhn», «Föhnmischluft» oder «kein Föhn» (Stationen ohne Föhnindex: kein Hinweis).
 
 Aufruf: python3 benachrichtigung.py --daten site [--faelle faelle/foehnfaelle.json] [--test]
 """
@@ -103,6 +105,20 @@ def durchbruch_melden(topic, idx, zustand, erstlauf, jetzt):
         if senden(topic, f'Föhndurchbruch in {name}', f'Föhn gemessen ab {lokal(beginn).strftime("%H:%M")} Uhr '
                   f'(Föhnindex {"MeteoSchweiz" if sid == "VAD" else "Wetterring"}).', 4, ('dash',)):
             z[sid] = beginn
+
+
+def foehn_zustand(I, t):
+    """Föhnindex zum 10-Minuten-Termin (oder bis 30 Minuten davor): 0 kein Föhn, 1 Föhnmischluft, 2 Föhn, None unbekannt"""
+    if not I:
+        return None
+    b = t // 600 * 600
+    for k in (b, b - 600, b - 1200, b - 1800):
+        if I.get(k) is not None:
+            return int(I[k])
+    return None
+
+
+ZUSTAND_TXT = {0: 'kein Föhn', 1: 'Föhnmischluft', 2: 'Föhn'}
 
 
 def windbirds(daten, jetzt):
@@ -216,17 +232,20 @@ def main():
                 continue
             zeit = lokal(t).strftime('%H:%M')
             erst = alt <= schwelle
+            fi = foehn_zustand(idx.get(sid), t)
+            hinweis = ZUSTAND_TXT.get(min(fi, 2)) if fi is not None else None
+            zus = f' · {hinweis}' if hinweis else ''
             if art == 'boe':
-                fi = (idx.get(sid) or {}).get(t // 600 * 600)
                 art_txt = 'Föhnsturm' if fi is not None and fi >= 1 else 'Sturmböe'
-                titel = f'{art_txt} in {name}: {round(wert)} km/h' if erst else f'{name}: neue Tagesspitze {round(wert)} km/h'
+                titel = (f'{art_txt} in {name}: {round(wert)} km/h' if erst else f'{name}: neue Tagesspitze {round(wert)} km/h') + \
+                        (' (kein Föhn)' if fi == 0 else '')
                 text = (f'Böenspitze {round(wert)} km/h um {zeit} Uhr ({quelle})' +
-                        ('' if erst else f', bisher {round(alt)} km/h'))
+                        ('' if erst else f', bisher {round(alt)} km/h') + zus)
             else:
                 titel = (f'Mittelwind über 80 km/h in {name}: {round(wert)} km/h' if erst
-                         else f'{name}: neuer Höchstwert Mittelwind {round(wert)} km/h')
+                         else f'{name}: neuer Höchstwert Mittelwind {round(wert)} km/h') + (' (kein Föhn)' if fi == 0 else '')
                 text = (f'10-Minuten-Mittel {round(wert)} km/h um {zeit} Uhr ({quelle})' +
-                        ('' if erst else f', bisher {round(alt)} km/h'))
+                        ('' if erst else f', bisher {round(alt)} km/h') + zus)
             if senden(topic, titel, text, 4 if erst else 3):
                 z[art] = wert                     # nur bei Erfolg, sonst beim nächsten Lauf erneut
         zustand[sid] = z
