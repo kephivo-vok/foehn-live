@@ -1,0 +1,44 @@
+# Von Hand gesetzter Föhnbeginn und Föhnende (Seite pruefen.html -> GitHub-Issue «Handeinstufung …»).
+# Übernommen werden nur Issues des Repository-Besitzers; der Eintrag landet in faelle/handeinstufung.json,
+# danach wird das Issue mit einer kurzen Bestätigung geschlossen.
+name: Handeinstufung übernehmen
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: handeinstufung
+  cancel-in-progress: false
+jobs:
+  uebernehmen:
+    if: startsWith(github.event.issue.title, 'Handeinstufung') && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Eintrag speichern
+        id: speichern
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 werkzeuge/handeinstufung.py faelle/handeinstufung.json | tee ergebnis.txt
+      - name: Im Repository sichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add faelle/handeinstufung.json
+          git diff --cached --quiet || git commit -q -m "Handeinstufung übernommen (#${{ github.event.issue.number }})"
+          for i in 1 2 3 4 5; do git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
+      - name: Issue bestätigen und schliessen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} -R ${{ github.repository }} --body "Danke! $(cat ergebnis.txt) Die Einstufung ist in faelle/handeinstufung.json gespeichert."
+          gh issue close ${{ github.event.issue.number }} -R ${{ github.repository }}
+      - name: Fehler melden
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment ${{ github.event.issue.number }} -R ${{ github.repository }} --body "Der Eintrag konnte nicht übernommen werden (Format nicht erkannt). Bitte die Einstufung auf der Seite «Föhnfall prüfen» nochmals senden."

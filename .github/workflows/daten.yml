@@ -86,7 +86,7 @@ jobs:
       - name: Benachrichtigungen (ntfy)
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python3 benachrichtigung.py --daten site || echo "Benachrichtigung fehlgeschlagen."
+        run: python3 benachrichtigung.py --daten site --faelle faelle/foehnfaelle.json || echo "Benachrichtigung fehlgeschlagen."
 
       - name: Föhn an Windbird-Stationen mit der Referenzstation bestätigen
         run: python3 windbird_pruefung.py --verlauf faelle/verlauf site/wetterring-data/verlauf --out site/windbird-pruefung.json --verdacht faelle/wb-verdacht.json || echo "Windbird-Prüfung fehlgeschlagen."
@@ -118,6 +118,8 @@ jobs:
         run: |
           cp foehn-live.html site/index.html
           cp foehn-live.html site/foehn-live.html
+          cp pruefen.html site/pruefen.html
+          cp faelle/handeinstufung.json site/handeinstufung.json 2>/dev/null || true
           cp model/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten."
           cp model2/*.json site/ 2>/dev/null || echo "Noch keine Modelldaten ICON-CH2."
           cp faelle/foehnfaelle.json site/foehnfaelle.json

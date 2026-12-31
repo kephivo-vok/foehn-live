@@ -19,7 +19,11 @@ Kanal: ntfy (https://ntfy.sh). Das Thema steht im GitHub-Geheimnis NTFY_TOPIC (U
 nur protokolliert. Zustand (Tageshöchstwerte, schon gemeldet): wetterring-data/_ntfy.json.
 Beim allerersten Lauf werden die Tageswerte nur übernommen, nicht gemeldet (kein Schwall alter Meldungen).
 
-Aufruf: python3 benachrichtigung.py --daten site [--test]
+Föhnfall beendet (Wunsch vom 31.12.2026): Sobald ein Föhnfall abgeschlossen ist (neu in faelle/foehnfaelle.json, kein
+Verdachtsfall), kommt eine Meldung mit Link auf die Seite «Föhnfall prüfen» (pruefen.html?fall=…). Dort setzt der Nutzer
+Beginn und Ende je Station von Hand. Schon vorhandene Fälle werden beim ersten Mal nur vorgemerkt.
+
+Aufruf: python3 benachrichtigung.py --daten site [--faelle faelle/foehnfaelle.json] [--test]
 """
 from __future__ import annotations
 
@@ -47,12 +51,12 @@ def lokal(t):
     return dt.datetime.fromtimestamp(t, TZ)
 
 
-def senden(topic, titel, text, prio=3, tags=('dash',)):
+def senden(topic, titel, text, prio=3, tags=('dash',), click=SEITE):
     if not topic:
         print('  (ohne NTFY_TOPIC, nicht gesendet):', titel, '–', text)
         return True
     body = json.dumps({'topic': topic, 'title': titel, 'message': text, 'priority': prio, 'tags': list(tags),
-                       'click': SEITE}).encode('utf-8')
+                       'click': click}).encode('utf-8')
     req = urllib.request.Request('https://ntfy.sh/', data=body, headers={'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -98,10 +102,32 @@ def tagesmax(rows, tag, feld, grenze):
     return best
 
 
+def faelle_melden(topic, liste, zustand):
+    """Meldung mit Link zur Prüfseite, sobald ein neuer Föhnfall abgeschlossen ist"""
+    faelle = [c for c in (ff.load_json(liste, []) or []) if c.get('id') and not c.get('verdacht')]
+    z = zustand.get('_faelle')
+    if z is None:                                  # erstes Mal: vorhandene Fälle nur vormerken
+        zustand['_faelle'] = sorted(c['id'] for c in faelle)
+        return
+    for c in sorted(faelle, key=lambda c: c['id']):
+        if c['id'] in z:
+            continue
+        b = dt.datetime.strptime(c['beginn'], '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc).astimezone(TZ)
+        e = dt.datetime.strptime(c['ende'], '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc).astimezone(TZ)
+        sb = c.get('spitzenboe') or {}
+        text = (f"{b.strftime('%d.%m.')} {b.strftime('%H:%M')}–{e.strftime('%H:%M')} Uhr, {str(c.get('dauer_h', '')).replace('.', ',')} h"
+                + (f", Spitzenböe {sb.get('kmh')} km/h in {sb.get('station')}" if sb.get('kmh') else '')
+                + '. Bitte Beginn und Ende je Station prüfen (Link antippen).')
+        if senden(topic, 'Föhnfall beendet – bitte prüfen', text, 3, ('memo',), SEITE + 'pruefen.html?fall=' + c['id']):
+            z.append(c['id'])
+    zustand['_faelle'] = z[-200:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--daten', default='site')
     ap.add_argument('--test', action='store_true', help='nur eine Testmeldung senden')
+    ap.add_argument('--faelle', help='Liste der Föhnfälle (für die Meldung «Föhnfall beendet»)')
     a = ap.parse_args()
     topic = os.environ.get('NTFY_TOPIC', '').strip()
     if a.test:
@@ -154,6 +180,8 @@ def main():
                 z[art] = wert                     # nur bei Erfolg, sonst beim nächsten Lauf erneut
         zustand[sid] = z
 
+    if a.faelle:
+        faelle_melden(topic, a.faelle, zustand)
     ff.save_json(pfad, zustand)
     if erstlauf:
         print('Erster Lauf: Tageshöchstwerte übernommen, keine Meldungen.')

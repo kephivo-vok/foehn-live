@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Föhnfall prüfen – Föhn live</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--sky:#2a7fbf;--bg:light-dark(#ffffff,#0c1a28);--card:light-dark(#f5f9fc,#112437);--ink:light-dark(#0f1d2b,#e8f0f7);--mut:light-dark(#5a6b7c,#93a7ba);--line:light-dark(#dbe5ee,#23394f);--ff:light-dark(#2a7fbf,#6cb4ea);--fx:light-dark(#7a1030,#f0849c)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 2px}
+h2{font-size:19px;margin:0}
+.mut{color:var(--mut)}.small{font-size:14px}
+button,select,textarea{font:inherit;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button,select{min-height:44px;padding:0 14px;cursor:pointer}
+button.prim{background:var(--sky);color:#fff;border-color:var(--sky);font-weight:600}
+button[aria-pressed=true]{background:var(--sky);color:#fff;border-color:var(--sky)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.st{border-top:1px solid var(--line);padding:14px 0}
+.st .kopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline}
+.st svg{width:100%;display:block;touch-action:manipulation;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.wahl{font-size:15px}
+.wahl b.b{color:#1f8a4c}.wahl b.e{color:#c0392b}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin:6px 0}
+.leg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.hint{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--sky)}
+textarea{width:100%;min-height:70px;padding:8px}
+.ok{color:#1f8a4c;font-weight:600}
+.tip{position:fixed;pointer-events:none;background:#0f1d2b;color:#fff;font-size:13px;padding:5px 8px;border-radius:6px;display:none;z-index:5;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="small mut" style="margin:0"><a href="./">← Föhn live</a></p>
+  <h1>Föhnfall prüfen</h1>
+  <p class="mut small" style="margin:0 0 8px">Verlauf je Station mit Wind, Windrichtung, Temperatur und Feuchte. Setze Beginn und Ende des Föhns von Hand – damit wird die automatische Einstufung mit der Zeit verbessert.</p>
+  <div class="bar"><label for="fallSel" class="small">Föhnfall</label> <select id="fallSel"></select></div>
+  <div class="hint" id="anl">
+    <b>So geht es:</b> In die Grafik einer Station tippen = <b style="color:#1f8a4c">Beginn</b>, nochmals tippen = <b style="color:#c0392b">Ende</b> (ein dritter Tipp setzt neu an). Die Zeit springt auf volle 10 Minuten.
+    Mit «Automatik stimmt» übernimmst du die automatische Einstufung, mit «kein Föhn» hältst du fest, dass dort kein Föhn wehte.
+    Am Schluss «Einstufung senden»: Es öffnet sich GitHub mit einem fertigen Eintrag – dort nur noch «Create» bzw. «Submit» drücken.
+  </div>
+  <div class="leg" id="leg"></div>
+  <div id="box"><p class="mut">Lade …</p></div>
+  <div id="fuss" hidden>
+    <details><summary>Weitere Stationen ohne Föhn anzeigen</summary><div id="box2"></div></details>
+    <p class="small" style="margin:14px 0 4px"><label for="bem">Bemerkung (freiwillig)</label></p>
+    <textarea id="bem" placeholder="z. B. Föhn in Vaduz nur stossweise, Messausfall in Mäls …"></textarea>
+    <div class="bar">
+      <button class="prim" id="senden">Einstufung senden</button>
+      <button id="kopie">Als Text kopieren</button>
+      <span id="stat" class="small"></span>
+    </div>
+    <p class="small mut">Gesendet wird nur, was du gesetzt hast. Dein Entwurf bleibt in diesem Browser gespeichert, bis du ihn sendest.</p>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const TEN = 6e5, TZ = 'Europe/Vaduz';
+const REPO = 'kephivo-vok/foehn-live';
+// Stationen von Norden nach Süden
+const ORDER = ['GUT', 'ARH', 'STG', 'OBR', 'ruggell', 'schellenberg', 'gamprin', 'mauren', 'vaduz-landes-gymn', 'VAD', 'triesenberg', 'steg',
+  'triesen-langgasse', 'balzers-oksaboda', 'balzers-maels', 'RAG', 'CHU'];
+const NAMEN = { GUT: 'Güttingen', ARH: 'Altenrhein', STG: 'St. Gallen', OBR: 'Oberriet / Kriessern', VAD: 'Vaduz', RAG: 'Bad Ragaz', CHU: 'Chur', steg: 'Steg' };
+const ICOL = ['#cfd8df', '#f2c14e', '#d9372b'];                       // Föhnindex 0 / 1 / 2 (automatisch)
+const SEKTOR = [135, 235];                                            // Föhnsektor Süd, nur zur Orientierung
+const hm = t => new Date(t).toLocaleTimeString('de-CH', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const tagTxt = t => new Date(t).toLocaleDateString('de-CH', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'long' });
+const iso = t => new Date(t).toISOString().slice(0, 16) + 'Z';
+const parseIso = s => Date.parse(s.length === 17 ? s.replace('Z', ':00Z') : s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function getJSON(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+
+// potenzielle Temperatur θ und äquivalent-potenzielle Temperatur θe (Bolton 1980), in °C
+function theta(T, p) { return (T + 273.15) * Math.pow(1000 / p, 0.2857) - 273.15; }
+function thetaE(T, U, p) {
+  const TK = T + 273.15, e = U / 100 * 6.112 * Math.exp(17.67 * T / (T + 243.5)), r = 0.622 * e / (p - e);
+  const TL = 2840 / (3.5 * Math.log(TK) - Math.log(e) - 4.805) + 55;
+  return TK * Math.pow(1000 / p, 0.2854 * (1 - 0.28 * r)) * Math.exp((3.376 / TL - 0.00254) * r * 1000 * (1 + 0.81 * r)) - 273.15;
+}
+
+let FAELLE = [], HAND = {}, FALL = null, D = {}, WAHL = {}, T0 = 0, T1 = 0;
+const KEY = id => 'foehnPruefen:' + id;
+function ladeEntwurf() { try { WAHL = JSON.parse(localStorage.getItem(KEY(FALL.id)) || 'null') || {}; } catch (e) { WAHL = {}; }
+  if (!Object.keys(WAHL).length && HAND[FALL.id]) WAHL = JSON.parse(JSON.stringify(HAND[FALL.id].stationen || {})); }
+function speichere() { try { localStorage.setItem(KEY(FALL.id), JSON.stringify(WAHL)); } catch (e) {} }
+
+async function ladeVerlauf(t0, t1) {
+  D = {};
+  const tage = new Set(); for (let t = t0 - 864e5; t <= t1 + 864e5; t += 864e5) tage.add(new Date(t).toISOString().slice(0, 10));
+  await Promise.all([...tage].map(async d => {
+    try {
+      const j = await getJSON('verlauf/' + d + '.json'), base = j.t0 * 1000;
+      for (const [sid, a] of Object.entries(j.s || {})) a.forEach((e, k) => { if (e) { const t = base + k * TEN; if (t >= t0 && t <= t1) (D[sid] ||= new Map()).set(t, e); } });
+    } catch (e) { /* Tag fehlt */ }
+  }));
+}
+// Automatik: erster und letzter 10-Minuten-Wert mit Föhn (Index 2) im Fenster des Falls
+function auto(sid) {
+  const m = D[sid]; if (!m) return null; let a = null, b = null;
+  for (const [t, e] of [...m.entries()].sort((x, y) => x[0] - y[0])) if (e[3] === 2) { if (a == null) a = t; b = t; }
+  return a == null ? null : { beginn: a, ende: b };
+}
+
+function chart(sid) {
+  const W = Math.max(320, Math.min(1060, $('#box').clientWidth || 700)), pl = 40, pr = 40, X = t => pl + (t - T0) / (T1 - T0) * (W - pl - pr);
+  const rows = [...(D[sid] || new Map()).entries()].sort((a, b) => a[0] - b[0]);
+  const H1 = 92, H2 = 46, H3 = 84, gap = 10, top = 14, yb = top, y1 = yb + 10 + 4, y2 = y1 + H1 + gap, y3 = y2 + H2 + gap, H = y3 + H3 + 22;
+  let o = '';
+  // Zeitachse und Raster (stündlich, Beschriftung je nach Breite)
+  const pxh = (W - pl - pr) / ((T1 - T0) / 36e5), st = [1, 2, 3, 6].find(h => h * pxh >= 42) || 6;
+  for (let t = Math.ceil(T0 / 36e5) * 36e5; t <= T1; t += 36e5) {
+    const h = +new Date(t).toLocaleString('de-CH', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+    o += `<line x1="${X(t)}" x2="${X(t)}" y1="${y1}" y2="${H - 22}" stroke="var(--line)" stroke-width="${h === 0 ? 1.6 : 1}"/>`;
+    if (h % st === 0) o += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${h === 0 ? tagTxt(t).split(',')[0] : hm(t)}</text>`;
+  }
+  // Band oben: automatischer Föhnindex
+  for (const [t, e] of rows) if (e[3] != null && e[3] >= 0) o += `<rect x="${X(t - TEN).toFixed(1)}" y="${yb}" width="${(X(t) - X(t - TEN) + .4).toFixed(1)}" height="10" fill="${ICOL[e[3]]}"/>`;
+  o += `<text x="${pl - 4}" y="${yb + 9}" text-anchor="end" font-size="10" fill="var(--mut)">Index</text>`;
+  // 1) Mittelwind (Fläche) und Böe (Linie), km/h
+  const fmax = Math.max(40, ...rows.map(([, e]) => e[2] ?? e[1] ?? 0)); const top1 = Math.ceil(fmax / 20) * 20;
+  const Y1 = v => y1 + H1 - v / top1 * H1;
+  for (let v = 0; v <= top1; v += top1 > 100 ? 40 : 20) o += `<text x="${pl - 4}" y="${Y1(v) + 4}" text-anchor="end" font-size="10" fill="var(--mut)">${v}</text>`;
+  o += `<text x="${W - pr + 4}" y="${y1 + 10}" font-size="10" fill="var(--mut)">km/h</text>`;
+  const seg = (k, Y) => { let d = '', last = null; for (const [t, e] of rows) { const v = e[k]; if (v == null) { last = null; continue; } d += (last != null && t - last <= 2 * TEN ? 'L' : 'M') + X(t).toFixed(1) + ',' + Y(v).toFixed(1); last = t; } return d; };
+  { let d = '', run = []; const flush = () => { if (run.length > 1) d += `M${X(run[0][0]).toFixed(1)},${Y1(0)}` + run.map(([t, v]) => `L${X(t).toFixed(1)},${Y1(v).toFixed(1)}`).join('') + `L${X(run[run.length - 1][0]).toFixed(1)},${Y1(0)}Z`; run = []; };
+    let last = null; for (const [t, e] of rows) { if (e[1] == null || (last != null && t - last > 2 * TEN)) flush(); if (e[1] != null) run.push([t, e[1]]); last = e[1] == null ? null : t; } flush();
+    o += `<path d="${d}" fill="var(--ff)" opacity=".45"/>`; }
+  o += `<path d="${seg(2, Y1)}" fill="none" stroke="var(--fx)" stroke-width="1.6"/>`;
+  // 2) Windrichtung: Punkte, Föhnsektor hinterlegt
+  const Y2 = d => y2 + H2 - d / 360 * H2;
+  o += `<rect x="${pl}" y="${Y2(SEKTOR[1])}" width="${W - pl - pr}" height="${Y2(SEKTOR[0]) - Y2(SEKTOR[1])}" fill="#d9372b" opacity=".10"/>`;
+  for (const [d, l] of [[0, 'N'], [90, 'O'], [180, 'S'], [270, 'W'], [360, 'N']]) o += `<text x="${pl - 4}" y="${Y2(d) + 4}" text-anchor="end" font-size="10" fill="var(--mut)">${l}</text>`;
+  o += `<line x1="${pl}" x2="${W - pr}" y1="${y2}" y2="${y2}" stroke="var(--line)"/><line x1="${pl}" x2="${W - pr}" y1="${y2 + H2}" y2="${y2 + H2}" stroke="var(--line)"/>`;
+  for (const [t, e] of rows) if (e[0] != null && e[1] != null && e[1] >= 3) o += `<circle cx="${X(t).toFixed(1)}" cy="${Y2(e[0]).toFixed(1)}" r="1.9" fill="var(--ink)" opacity=".75"/>`;
+  // 3) θ, θe (°C, links) und relative Feuchte (%, rechts)
+  const th = rows.map(([t, e]) => [t, e[5] != null && e[6] != null ? theta(e[5] / 10, e[6] / 10) : null, e[5] != null && e[6] != null && e[8] != null ? thetaE(e[5] / 10, e[8], e[6] / 10) : null, e[8] ?? null, e[5] != null ? e[5] / 10 : null]);
+  const useTh = th.some(r => r[1] != null), vals = th.flatMap(r => useTh ? [r[1], r[2]] : [r[4]]).filter(v => v != null);
+  if (vals.length) {
+    const lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1), Y3 = v => y3 + H3 - (v - lo) / (hi - lo) * H3, Yu = u => y3 + H3 - u / 100 * H3;
+    const stp = Math.max(1, Math.round((hi - lo) / 4));
+    for (let v = lo; v <= hi; v += stp) o += `<text x="${pl - 4}" y="${Y3(v) + 4}" text-anchor="end" font-size="10" fill="#c0392b">${v}°</text>`;
+    for (const u of [0, 50, 100]) o += `<text x="${W - pr + 4}" y="${Yu(u) + 4}" font-size="10" fill="#2a7fbf">${u}%</text>`;
+    o += `<line x1="${pl}" x2="${W - pr}" y1="${y3 + H3}" y2="${y3 + H3}" stroke="var(--line)"/>`;
+    const line = (k, Y, attrs) => { let d = '', last = null; for (const r of th) { const v = r[k]; if (v == null) { last = null; continue; } d += (last != null && r[0] - last <= 2 * TEN ? 'L' : 'M') + X(r[0]).toFixed(1) + ',' + Y(v).toFixed(1); last = r[0]; } return d ? `<path d="${d}" fill="none" ${attrs}/>` : ''; };
+    o += line(3, Yu, 'stroke="#2a7fbf" stroke-width="1.4"');
+    o += useTh ? line(1, Y3, 'stroke="#c0392b" stroke-width="1.8"') + line(2, Y3, 'stroke="#e67e22" stroke-width="1.5" stroke-dasharray="5 3"') : line(4, Y3, 'stroke="#c0392b" stroke-width="1.8"');
+  } else o += `<text x="${W / 2}" y="${y3 + H3 / 2}" text-anchor="middle" font-size="12" fill="var(--mut)">keine Temperatur</text>`;
+  // Markierungen: Automatik (grau gestrichelt), von Hand (grün = Beginn, rot = Ende)
+  const a = auto(sid), w = WAHL[sid] || {};
+  const mark = (t, col, dash, lab) => t == null ? '' : `<line x1="${X(t)}" x2="${X(t)}" y1="${yb}" y2="${H - 22}" stroke="${col}" stroke-width="${dash ? 1.5 : 2.4}"${dash ? ' stroke-dasharray="4 3"' : ''}/>` + (lab ? `<text x="${X(t) + 3}" y="${yb + 22}" font-size="11" font-weight="700" fill="${col}">${lab}</text>` : '');
+  if (a) o += mark(a.beginn - TEN, '#5a6b7c', true) + mark(a.ende, '#5a6b7c', true);
+  if (w.beginn) o += mark(parseIso(w.beginn), '#1f8a4c', false, 'Beginn');
+  if (w.ende) o += mark(parseIso(w.ende), '#c0392b', false, 'Ende');
+  if (w.kein_foehn) o += `<rect x="${pl}" y="${y1}" width="${W - pl - pr}" height="${H - 22 - y1}" fill="var(--bg)" opacity=".55"/><text x="${W / 2}" y="${y1 + 40}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--mut)">kein Föhn</text>`;
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" data-sid="${esc(sid)}" data-w="${W}" data-pl="${pl}" data-pr="${pr}">${o}</svg>`, a };
+}
+
+function wahlTxt(sid, a) {
+  const w = WAHL[sid] || {}, at = a ? `Automatik ${hm(a.beginn - TEN)}–${hm(a.ende)}` : 'Automatik: kein Föhn';
+  if (w.kein_foehn) return `<b>kein Föhn</b> <span class="mut">· ${at}</span>`;
+  if (w.beginn || w.ende) return `<b class="b">Beginn ${w.beginn ? hm(parseIso(w.beginn)) : '–'}</b> · <b class="e">Ende ${w.ende ? hm(parseIso(w.ende)) : '–'}</b> <span class="mut">· ${at}</span>`;
+  return `<span class="mut">noch nicht gesetzt · ${at}</span>`;
+}
+function stHtml(s) {
+  const c = chart(s.id);
+  return `<div class="st" data-sid="${esc(s.id)}"><div class="kopf"><h2>${esc(s.name)} <span class="small mut" style="font-weight:400">${esc(s.netz || '')}</span></h2><span class="wahl">${wahlTxt(s.id, c.a)}</span></div>
+    ${c.svg}<div class="bar"><button data-act="auto">Automatik stimmt</button><button data-act="kein">kein Föhn</button><button data-act="weg">löschen</button></div></div>`;
+}
+function stationen() {
+  const im = new Map((FALL.stationen || []).map(s => [s.id, s]));
+  const all = ORDER.filter(id => D[id] && D[id].size).map(id => im.get(id) || { id, name: NAMEN[id] || id, netz: /^[A-Z]{3}$/.test(id) ? 'MeteoSchweiz' : 'Wetterring', foehn_h: 0, mischluft_h: 0 });
+  const mit = all.filter(s => (s.foehn_h || 0) + (s.mischluft_h || 0) > 0 || WAHL[s.id]), ohne = all.filter(s => !mit.includes(s));
+  return { mit, ohne };
+}
+function render() {
+  const { mit, ohne } = stationen();
+  $('#box').innerHTML = mit.length ? mit.map(stHtml).join('') : '<p class="mut">Keine Verlaufsdaten für diesen Fall gefunden.</p>';
+  $('#box2').innerHTML = ohne.map(stHtml).join('');
+  $('#fuss').hidden = false;
+  $('#leg').innerHTML = `<span><i style="background:var(--ff);opacity:.6"></i>Mittelwind</span><span><i style="background:var(--fx);height:3px"></i>Böe</span><span><i style="background:var(--ink);border-radius:50%;width:6px;height:6px"></i>Windrichtung (rot hinterlegt: Süd 135–235°)</span>` +
+    `<span><i style="background:#c0392b;height:3px"></i>θ potenzielle Temperatur</span><span><i style="background:#e67e22;height:3px"></i>θe (mit Feuchte)</span><span><i style="background:#2a7fbf;height:3px"></i>relative Feuchte</span>` +
+    `<span><i style="background:${ICOL[1]}"></i>/<i style="background:${ICOL[2]};margin-left:3px"></i>Föhnmischluft / Föhn (automatisch)</span><span><i style="background:#5a6b7c;height:3px"></i>gestrichelt: automatischer Beginn/Ende</span>`;
+}
+function zeitAus(svg, ev) {
+  const r = svg.getBoundingClientRect(), W = +svg.dataset.w, pl = +svg.dataset.pl, pr = +svg.dataset.pr;
+  const x = (ev.clientX - r.left) * W / r.width, f = Math.min(1, Math.max(0, (x - pl) / (W - pl - pr)));
+  return Math.round((T0 + f * (T1 - T0)) / TEN) * TEN;
+}
+document.addEventListener('click', ev => {
+  const svg = ev.target.closest && ev.target.closest('svg[data-sid]');
+  if (svg) {
+    const sid = svg.dataset.sid, t = zeitAus(svg, ev), w = WAHL[sid] || {};
+    delete w.kein_foehn;
+    if (!w.beginn || (w.beginn && w.ende)) { w.beginn = iso(t); delete w.ende; }
+    else { const b = parseIso(w.beginn); if (t > b) w.ende = iso(t); else { w.ende = w.beginn; w.beginn = iso(t); } }
+    WAHL[sid] = w; speichere(); neu(sid); return;
+  }
+  const b = ev.target.closest && ev.target.closest('button[data-act]');
+  if (b) {
+    const sid = b.closest('.st').dataset.sid, a = auto(sid);
+    if (b.dataset.act === 'auto') WAHL[sid] = a ? { beginn: iso(a.beginn - TEN), ende: iso(a.ende), automatik: true } : { kein_foehn: true, automatik: true };
+    if (b.dataset.act === 'kein') WAHL[sid] = { kein_foehn: true };
+    if (b.dataset.act === 'weg') delete WAHL[sid];
+    speichere(); neu(sid);
+  }
+});
+function neu(sid) { const el = document.querySelector(`.st[data-sid="${CSS.escape(sid)}"]`); if (!el) return render();
+  const s = [...stationen().mit, ...stationen().ohne].find(x => x.id === sid); if (s) el.outerHTML = stHtml(s); }
+// Hinweis beim Darüberfahren: Zeit und Werte
+document.addEventListener('pointermove', ev => {
+  const svg = ev.target.closest && ev.target.closest('svg[data-sid]'), tip = $('#tip');
+  if (!svg || ev.pointerType === 'touch') { tip.style.display = 'none'; return; }
+  const t = zeitAus(svg, ev), e = (D[svg.dataset.sid] || new Map()).get(t);
+  tip.innerHTML = `${hm(t - TEN)}–${hm(t)}` + (e ? ` · ${e[0] ?? '–'}° · Mittel ${e[1] ?? '–'} / Böe ${e[2] ?? '–'} km/h${e[5] != null ? ` · ${(e[5] / 10).toFixed(1)} °C` : ''}${e[8] != null ? ` · ${e[8]} %` : ''}` : '');
+  tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 6, ev.clientX + 12) + 'px'; tip.style.top = (ev.clientY - 34) + 'px';
+});
+function ergebnis() {
+  const st = {}; for (const [sid, w] of Object.entries(WAHL)) if (w && (w.kein_foehn || w.beginn || w.ende)) st[sid] = w;
+  return { fall: FALL.id, geprueft: new Date().toISOString().slice(0, 16) + 'Z', stationen: st, bemerkung: $('#bem').value.trim() || undefined };
+}
+$('#senden').addEventListener('click', () => {
+  const e = ergebnis(); if (!Object.keys(e.stationen).length) { $('#stat').textContent = 'Noch nichts gesetzt.'; return; }
+  const body = 'Von Hand gesetzter Föhnbeginn und Föhnende (Seite «Föhnfall prüfen»).\n\n```json\n' + JSON.stringify(e, null, 1) + '\n```\n';
+  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent('Handeinstufung ' + FALL.id)}&labels=handeinstufung&body=${encodeURIComponent(body)}`;
+  window.open(url, '_blank'); $('#stat').innerHTML = '<span class="ok">GitHub geöffnet – dort den Eintrag absenden.</span>';
+});
+$('#kopie').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(ergebnis())); $('#stat').innerHTML = '<span class="ok">Kopiert.</span>'; } catch (e) { $('#stat').textContent = 'Kopieren nicht möglich.'; }
+});
+async function zeigeFall(id) {
+  FALL = FAELLE.find(c => c.id === id) || FAELLE[0]; if (!FALL) return;
+  history.replaceState(null, '', '?fall=' + encodeURIComponent(FALL.id));
+  T0 = parseIso(FALL.beginn) - 3 * 36e5; T1 = parseIso(FALL.ende) + 3 * 36e5;
+  $('#box').innerHTML = '<p class="mut">Lade Verlauf …</p>'; ladeEntwurf(); $('#bem').value = '';
+  await ladeVerlauf(T0, T1); render();
+}
+(async () => {
+  try { FAELLE = (await getJSON('foehnfaelle.json')).filter(c => !c.verdacht).sort((a, b) => b.beginn.localeCompare(a.beginn)); }
+  catch (e) { $('#box').innerHTML = '<p>Die Föhnfälle konnten nicht geladen werden.</p>'; return; }
+  try { HAND = await getJSON('handeinstufung.json'); } catch (e) { HAND = {}; }
+  $('#fallSel').innerHTML = FAELLE.map(c => `<option value="${esc(c.id)}">${tagTxt(parseIso(c.beginn))}, ${hm(parseIso(c.beginn))}–${hm(parseIso(c.ende))} (${String(c.dauer_h).replace('.', ',')} h)${HAND[c.id] ? ' ✓ geprüft' : ''}</option>`).join('');
+  const q = new URLSearchParams(location.search).get('fall'); if (q) $('#fallSel').value = q;
+  $('#fallSel').addEventListener('change', () => zeigeFall($('#fallSel').value));
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => FALL && render(), 250); });
+  await zeigeFall($('#fallSel').value);
+})();
+</script>
+</body>
+</html>
