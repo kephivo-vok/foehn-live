@@ -189,12 +189,12 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="druck">
  <div class="wrap">
   <h2>Föhnantrieb: Druckdifferenz Lugano–Zürich</h2>
-  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1, gepunktet: Mittelfrist ICON-CH2. Die graue Fläche zwischen den dünnen schwarzen Linien zeigt die Bandbreite des Ensembles: so weit streuen die einzelnen Modellläufe.</p>
+  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1, gepunktet: Mittelfrist ICON-CH2. Die graue Fläche zwischen den dünnen schwarzen Linien zeigt ungefähr die Bandbreite des Ensembles: den Bereich, in dem die meisten Modellläufe liegen (ohne die äussersten Ausreisser).</p>
   <div id="dpBox">
    <svg id="dpSvg" role="img" aria-label="Druckdifferenz Lugano minus Zürich"></svg>
    <div><div id="dpNow">–</div><div id="dpNowL" class="note"></div><div class="dpLeg" id="dpLeg"></div></div>
   </div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Luftdruck auf Meereshöhe (QFF) von MeteoSchweiz, Lugano minus Zürich-Fluntern (ersatzweise Kloten). Die Stufen oberhalb von 4 hPa sind Richtwerte; die Stärke des Föhns im Tal hängt zusätzlich von Temperatur und Schichtung ab.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Bandbreite des Ensembles</b>: je Stunde das 10. bis 90. Perzentil der Druckdifferenz aller Ensemble-Läufe (ICON-CH1-EPS mit 11 Läufen, danach ICON-CH2-EPS mit 21 Läufen). Die äussersten Läufe fallen so weg; die Fläche ist eine Annäherung an den wahrscheinlichen Bereich.</p><p class="note">Luftdruck auf Meereshöhe (QFF) von MeteoSchweiz, Lugano minus Zürich-Fluntern (ersatzweise Kloten). Die Stufen oberhalb von 4 hPa sind Richtwerte; die Stärke des Föhns im Tal hängt zusätzlich von Temperatur und Schichtung ab.</p></div></details>
  </div>
 </section>
 
@@ -1544,12 +1544,12 @@ function dpModel() {
   if (!PROF || !PROF.pmsl || !PROF.pmsl.lugano) return [];
   return PROF.times.map((t, k) => { const a = PROF.pmsl.lugano[k], b = PROF.pmsl.zuerich[k]; return a == null || b == null ? null : { t: Date.parse(t), v: a - b, m2: isCh2(PROF, k) }; }).filter(Boolean);
 }
-// Ensemble-Streuung der Druckdifferenz: tiefster und höchster Wert aller Mitglieder je Stunde,
+// Ensemble-Streuung der Druckdifferenz als Annäherung: 10. bis 90. Perzentil der Mitglieder je Stunde (ohne Ausreisser),
 // ICON-CH1-EPS solange vorhanden, danach ICON-CH2-EPS
 function dpEnsBand() {
   const out = [];
   const add = (E, nach) => { if (!E || !E.dp_streuung || !E.times) return;
-    E.times.forEach((t, k) => { const a = E.dp_streuung.min[k], b = E.dp_streuung.max[k], tt = Date.parse(t);
+    E.times.forEach((t, k) => { const a = E.dp_streuung.p10[k], b = E.dp_streuung.p90[k], tt = Date.parse(t);
       if (a != null && b != null && tt > nach) out.push({ t: tt, a, b }); }); };
   add(ENS, -Infinity);
   add(ENS2, out.length ? out[out.length - 1].t : -Infinity);

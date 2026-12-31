@@ -442,21 +442,22 @@ def main():
                        'mfx': mfx if any(x is not None for r in mfx for x in r) else None}
         if sid not in ZUSATZ_STATIONEN:
             arch_st[sid] = mitglieder
-    # Streuung der Druckdifferenz Lugano – Zürich (PMSL) über alle Mitglieder: tiefster und höchster Wert je Stunde (hPa)
+    # Streuung der Druckdifferenz Lugano – Zürich (PMSL) über alle Mitglieder als Annäherung: 10. bis 90. Perzentil
+    # je Stunde (hPa), damit einzelne Ausreisser-Läufe die Bandbreite nicht aufblähen
     def dp_band(k):
         pl, pz = extra['p_lugano'][k], extra['p_zuerich'][k]
         if pl is None or pz is None:
             return None, None
         xs = [pl[0][0], *pl[0][1]]; ys = [pz[0][0], *pz[0][1]]
         d = [(x - y) / 100 if abs(x) > 2000 else x - y for x, y in zip(xs, ys) if np.isfinite(x) and np.isfinite(y)]
-        return (round(float(min(d)), 1), round(float(max(d)), 1)) if len(d) >= 3 else (None, None)
+        return (round(float(np.percentile(d, 10)), 1), round(float(np.percentile(d, 90)), 1)) if len(d) >= 5 else (None, None)
     dp_rng = [dp_band(k) for k in range(len(leads))]
     res = {'source': f'MeteoSchweiz {ip.MODELL}-EPS, Kontrolllauf und gestörte Läufe, Wind 10 m, Temperatur, Taupunkt und Bodendruck (Open Government Data)',
            'model': ip.MODELL,
            'ref_time': ref_iso, 'times': times, 'complete': n_ok == len(leads),
            'mitglieder': max(len(v['m']) for v in out_st.values()), 'sektor': SEKTOR, 'stationen': out_st,
            'antrieb': {'dp_min_hpa': pa.DP_MIN, 'paesse': list(PAESSE), 'pass_schwelle': pass_schwelle, 'pass_passung': pass_passung},
-           'dp_streuung': {'min': [x[0] for x in dp_rng], 'max': [x[1] for x in dp_rng]} if any(x[0] is not None for x in dp_rng) else None}
+           'dp_streuung': {'p10': [x[0] for x in dp_rng], 'p90': [x[1] for x in dp_rng]} if any(x[0] is not None for x in dp_rng) else None}
     ip.write_json(__import__('pathlib').Path(a.out), res)
     log.info('Ensemble gespeichert: %s (%d von %d Stunden)', a.out, n_ok, len(leads))
 
