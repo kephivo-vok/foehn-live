@@ -157,7 +157,9 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .vlBar .grp>span{font-size:14px;color:var(--mut);margin-right:2px}
 .vlBar button{min-height:38px;font-size:15px;padding:0 12px}
 .vlBar .grp[hidden]{display:none}
-@media(max-width:600px){.vlBar{gap:6px 12px}.vlBar button{min-height:36px;font-size:14px;padding:0 9px}.vlBar .grp>span{width:100%;margin-bottom:-2px}}
+@media(max-width:600px){.vlBar{gap:6px 12px}.vlBar button{min-height:36px;font-size:14px;padding:0 9px}.vlBar .grp>span{width:100%;margin-bottom:-2px}
+  /* Zeitraum und Vorhersage auf dem Handy nebeneinander */
+  #vlRange:not([hidden]),#vlFc:not([hidden]){flex:0 1 calc(50% - 6px);min-width:0;column-gap:5px}#vlRange>span,#vlFc>span{flex:0 0 100%}#vlRange button,#vlFc button{padding:0 8px}}
 .vlBar button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}
 #vlBox{position:relative}
 #vlSvg{width:100%;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
