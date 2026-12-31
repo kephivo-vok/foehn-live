@@ -167,14 +167,14 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
-   <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button></div>
+   <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button><button type="button" data-v="gf" aria-pressed="false">Böenfaktor</button></div>
    <div class="grp" id="vlRange"><span>Zeitraum</span><button type="button" data-h="24" aria-pressed="true">24 h</button><button type="button" data-h="48" aria-pressed="false">48 h</button></div>
    <div class="grp" id="vlFc" hidden><span>Vorhersage</span><button type="button" data-f="24" aria-pressed="true">24 h</button><button type="button" data-f="48" aria-pressed="false">48 h</button></div>
   </div>
   <div id="vlBox"><svg id="vlSvg" role="img" aria-label="Föhnverlauf: Mittelwind und Böen der Stationen"></svg></div>
   <div class="vlLeg" id="vlLeg"></div>
   <details id="vlSt"><summary>Stationen auswählen</summary><div id="vlStList"></div></details>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h, Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 135 km/h (ein weiterer 10-Minuten-Wert über der Schwelle innerhalb von 60 Minuten, an derselben oder einer anderen Station). Neuere Werte kommen direkt von den Stationen, ältere und Lücken aus dem gespeicherten Verlauf der Seite. Dieser enthält die letzten 48 Stunden vollständig (Windbirds aus dem Archiv von OpenWindMap, Wetterring bei Lücken aus den Minutenwerten der Meteobridge nachgetragen); bei älteren Zeiten behält er nur die Stunden bis 12 Stunden vor und nach Föhn. Die Vorhersage rechts (24 oder 48 Stunden) stammt aus ICON-CH1 und, nach dessen 33 Stunden, aus ICON-CH2: Mittelwind und Böe auf 10 m je Stunde, ohne Korrektur.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). <b>Böenfaktor</b> = Böe geteilt durch den Mittelwind desselben 10-Minuten-Werts, gezeigt nur ab 20&nbsp;km/h Mittelwind (bei schwachem Wind wird das Verhältnis künstlich gross). Er nimmt bei stärkerem Wind meist etwas ab. Die Netze messen Böen verschieden: Die Wetterring-Stationen (Davis) zeigen meist höhere Böenfaktoren als die Stationen von MeteoSchweiz, Vergleiche gelingen deshalb am besten an derselben Station. Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h, Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 135 km/h (ein weiterer 10-Minuten-Wert über der Schwelle innerhalb von 60 Minuten, an derselben oder einer anderen Station). Neuere Werte kommen direkt von den Stationen, ältere und Lücken aus dem gespeicherten Verlauf der Seite. Dieser enthält die letzten 48 Stunden vollständig (Windbirds aus dem Archiv von OpenWindMap, Wetterring bei Lücken aus den Minutenwerten der Meteobridge nachgetragen); bei älteren Zeiten behält er nur die Stunden bis 12 Stunden vor und nach Föhn. Die Vorhersage rechts (24 oder 48 Stunden) stammt aus ICON-CH1 und, nach dessen 33 Stunden, aus ICON-CH2: Mittelwind und Böe auf 10 m je Stunde, ohne Korrektur.</p></div></details>
  </div>
 </section>
 
@@ -2964,6 +2964,10 @@ const vlCat = (i, fx, t, id) => stufe(i, fx, t, id);
 const VL_CATC = ['#dfe9e2', '#f2c14e', '#d9372b', '#a1122a', '#4a0d3a', '#22062e', '#000000'], VL_CATN = KAT.map(k => k.t);
 const VL_SCALE = { fx: [[0, '#eef3f7'], [20, '#bcd7ea'], [30, '#f2c14e'], [50, '#f08a24'], [75, '#d9372b'], [100, '#7b2a8c'], [120, '#1a0420']],   // 100–120 deutlich violett, ab 120 fast schwarz: gut unterscheidbar
                    ff: [[0, '#eef3f7'], [10, '#bcd7ea'], [20, '#f2c14e'], [30, '#f08a24'], [40, '#d9372b'], [60, '#7b2a8c'], [80, '#1a0420']] };
+// Böenfaktor = Böe / Mittelwind (nur ab 20 km/h Mittelwind, darunter wird das Verhältnis künstlich gross); eigene Farbreihe
+VL_SCALE.gf = [[0, '#e3f1ee'], [1.4, '#b3dcd3'], [1.7, '#6fbfb3'], [2.0, '#2f8f9d'], [2.5, '#245b8f'], [3.0, '#1d2a5c']];
+const GF_MIN = 20;
+const gfOf = e => e && e.ff != null && e.fx != null && e.ff >= GF_MIN ? e.fx / e.ff : null;
 const VL_NOCAT = '#cdd5dc';
 // zusammenhängende 10-Minuten-Felder gleicher Farbe als ein Rechteck zeichnen (keine Streifen)
 function vlRuns(x, colOf, X, y, h, op) {
@@ -3024,7 +3028,7 @@ function renderVerlauf() {
   const all = vlSeries(t0, t1); vlStations(all);
   let S = all.filter(x => VLV.sel.has(x.id));
   $$('#vlMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === VLV.mode)));
-  $$('#vlVar button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === VLV.v)); b.hidden = VLV.mode === 'multi' || (VLV.mode === 'over' && b.dataset.v === 'cat'); });
+  $$('#vlVar button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === VLV.v)); b.hidden = VLV.mode === 'multi' || (VLV.mode === 'over' && (b.dataset.v === 'cat' || b.dataset.v === 'gf')); });
   $$('#vlRange button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === VLV.h)));
   $('#vlVar').hidden = VLV.mode === 'multi';
   const W = svg.clientWidth || 600, narrow = W < 560, pl = VLV.mode === 'over' ? 40 : narrow ? 92 : 150, pr = 10, pt = 6, ax = 22;
@@ -3049,7 +3053,7 @@ function renderVerlauf() {
       const y = pt + j * rh; hitRows.push({ x, y, h: rh });
       o += `<text x="${pl - 6}" y="${y + rh / 2 + 4}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(nm(x))}</text>`;
       o += `<rect x="${pl}" y="${y + 1}" width="${W - pl - pr}" height="${rh - 2}" fill="var(--card)"/>`;
-      o += vlRuns(x, e => VLV.v === 'cat' ? (e.c == null ? VL_NOCAT : VL_CATC[e.c]) : e[VLV.v] == null ? null : vlCol(e[VLV.v], sc), X, y + 1, rh - 2, 1);
+      o += vlRuns(x, e => VLV.v === 'cat' ? (e.c == null ? VL_NOCAT : VL_CATC[e.c]) : VLV.v === 'gf' ? (gfOf(e) == null ? null : vlCol(gfOf(e), sc)) : e[VLV.v] == null ? null : vlCol(e[VLV.v], sc), X, y + 1, rh - 2, 1);
     });
     o = tick(H) + o;
   } else if (VLV.mode === 'multi') {
@@ -3081,7 +3085,7 @@ function renderVerlauf() {
     });
     o = tick(H) + o;
   } else {
-    const k = VLV.v === 'cat' ? 'fx' : VLV.v; H = narrow ? 300 : 340;
+    const k = VLV.v === 'cat' || VLV.v === 'gf' ? 'fx' : VLV.v; H = narrow ? 300 : 340;
     const top = Math.max(40, Math.ceil(Math.max(...S.flatMap(x => [...x.d.values()].map(e => e[k] ?? 0))) / 20) * 20);
     const Y = v => H - ax - Math.min(v, top) / top * (H - ax - pt - 4);
     for (let v = 0; v <= top; v += top > 100 ? 40 : 20) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
@@ -3101,13 +3105,14 @@ function renderVerlauf() {
   if (VLV.mode === 'over') leg.innerHTML = `<button type="button" data-all="1">alle</button><button type="button" data-all="0">keine</button>` + S.map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${!VLV.off.has(x.id)}"><i style="background:${x.col}"></i>${esc(x.name)}</button>`).join('');
   else if (VLV.mode === 'multi') leg.innerHTML = `<span><i style="background:#2a7fbf;opacity:.55"></i>Mittelwind</span><span><i style="background:var(--fcFx);height:3px"></i>Böe</span>${fcH ? `<span><i style="background:repeating-linear-gradient(90deg,var(--fcFx) 0 4px,transparent 4px 7px);height:3px"></i>Vorhersage ${fcH} h (Modell, 10 m, ohne Korrektur)</span>` : ''}` + [1, 2, 3, 4, 5, 6].map(c => `<span><i style="background:${VL_CATC[c]};opacity:.5"></i>${VL_CATN[c]}</span>`).join('');
   else if (VLV.v === 'cat') leg.innerHTML = VL_CATC.map((c, i) => `<span><i style="background:${c}"></i>${VL_CATN[i]}</span>`).join('') + `<span><i style="background:${VL_NOCAT}"></i>Messwerte ohne Föhneinstufung</span><span><i style="background:var(--card);border:1px solid var(--line)"></i>keine Daten</span>`;
+  else if (VLV.v === 'gf') { const sc = VL_SCALE.gf, n = v => String(v).replace('.', ','); leg.innerHTML = sc.map(([g, c], i) => `<span><i style="background:${c}"></i>${i === 0 ? `unter ${n(sc[1][0])}` : i === sc.length - 1 ? `ab ${n(g)}` : `${n(g)}–${n(sc[i + 1][0])}`}</span>`).slice(0).join('') + `<span><i style="background:var(--card);border:1px solid var(--line)"></i>Mittelwind unter ${GF_MIN} km/h oder keine Daten</span>`; }
   else { const sc = VL_SCALE[VLV.v]; leg.innerHTML = sc.map(([g, c], i) => `<span><i style="background:${c}"></i>${i === sc.length - 1 ? `ab ${g}` : `${g}–${sc[i + 1][0]}`} km/h</span>`).join(''); }
   leg.querySelectorAll('button[data-all]').forEach(b => b.addEventListener('click', () => { VLV.off = b.dataset.all === '1' ? new Set() : new Set(S.map(x => x.id)); safe('Föhnverlauf', renderVerlauf); }));
   leg.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => { VLV.off.has(b.dataset.id) ? VLV.off.delete(b.dataset.id) : VLV.off.add(b.dataset.id); safe('Föhnverlauf', renderVerlauf); }));
   // Werte beim Darüberfahren oder Antippen
   const box = $('#vlBox'); let tip = box.querySelector('.vlTip'); if (!tip) { tip = document.createElement('div'); tip.className = 'vlTip'; box.appendChild(tip); } tip.hidden = true;
   const cur = svg.querySelector('.vlCur');
-  const fmt = e => e ? `Mittel ${r0(e.ff)} · Böe <b>${r0(e.fx)}</b> km/h${e.c != null ? ` · ${VL_CATN[e.c]}` : ''}` : 'keine Daten';
+  const fmt = e => e ? `Mittel ${r0(e.ff)} · Böe <b>${r0(e.fx)}</b> km/h${gfOf(e) != null ? ` · Böenfaktor ${f1(gfOf(e))}` : ''}${e.c != null ? ` · ${VL_CATN[e.c]}` : ''}` : 'keine Daten';
   const move = ev => {
     const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width, sy = (ev.clientY - r.top) * H / r.height;
     if (sx < pl || sx > W - pr || sy > H - ax) { tip.hidden = true; cur.setAttribute('opacity', 0); return; }
@@ -3139,7 +3144,7 @@ function renderVerlauf() {
 }
 function initVerlauf() {
   const go = () => { vlSave(); safe('Föhnverlauf', renderVerlauf); };
-  $$('#vlMode button').forEach(b => b.addEventListener('click', () => { VLV.mode = b.dataset.m; if (VLV.mode === 'over' && VLV.v === 'cat') VLV.v = 'fx'; go(); }));
+  $$('#vlMode button').forEach(b => b.addEventListener('click', () => { VLV.mode = b.dataset.m; if (VLV.mode === 'over' && (VLV.v === 'cat' || VLV.v === 'gf')) VLV.v = 'fx'; go(); }));
   $$('#vlVar button').forEach(b => b.addEventListener('click', () => { VLV.v = b.dataset.v; go(); }));
   $$('#vlRange button').forEach(b => b.addEventListener('click', () => { VLV.h = +b.dataset.h; go(); }));
   $$('#vlFc button').forEach(b => b.addEventListener('click', () => { VLV.f = +b.dataset.f; go(); }));
