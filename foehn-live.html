@@ -122,6 +122,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .mapLeg{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;margin-top:14px;align-items:center}
 .mapLeg span{display:inline-flex;align-items:center;gap:8px}
 .mapLeg svg{width:20px;height:20px;flex:none}
+.legMore{flex-basis:100%;font-size:15px}.legMore summary{cursor:pointer;color:#1f6fb2;min-height:36px;display:flex;align-items:center}.legMore .mapLeg{margin-top:4px}
 .mk{background:none;border:0}
 .mk svg{overflow:visible}
 .leaflet-tooltip.lab{background:rgba(255,255,255,.82);border:0;box-shadow:none;padding:1px 5px;font:600 12px/1.3 Inter,sans-serif;color:#0f1d2b}
@@ -134,7 +135,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="karte">
  <div class="wrap">
   <h2>Föhnlage auf der Karte</h2>
-  <p class="lead">Die Farbe zeigt die Föhnkategorie jeder Station, der Strich zeigt, wohin der Wind weht, und wird mit stärkerem Wind länger. Zoomen mit den Knöpfen, mit zwei Fingern oder mit dem Mausrad, nachdem die Karte angeklickt wurde. Ein Klick auf eine Station zeigt ihre Werte und den Ausblick, ab wann die Modelle ICON-CH1 und ICON-CH2 (bis 5 Tage) dort Föhn erwarten. Mit dem Zeitraffer unter der Karte lassen sich die letzten 24 Stunden abspielen oder mit dem Regler einzeln ansehen.</p>
+  <p class="lead">Die Farbe zeigt die Föhnkategorie, der Strich, wohin und wie stark der Wind weht. Eine Station antippen zeigt ihre Werte und den Ausblick; mit dem Zeitraffer lassen sich die letzten 24 Stunden abspielen.</p>
   <div class="mapBar"><button type="button" id="vAll">Chur bis Bodensee</button><button type="button" id="vFL">Liechtenstein</button></div>
   <div id="map" role="region" aria-label="Zoombare Karte der Föhnlage zwischen Chur und Bodensee"></div>
   <div class="mapTime"><button type="button" id="mapPlay">▶ Zeitraffer 24 h</button><input type="range" id="mapRange" min="-144" max="0" step="1" value="0" aria-label="Zeitpunkt der Karte in den letzten 24 Stunden"><span id="mapTimeTxt">jetzt</span></div>
@@ -157,6 +158,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 #vlZoomBar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:4px 0;height:38px}#vlZoomTxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vlZoomBar button{flex:none;white-space:nowrap}#vlZoomBar.off{visibility:hidden}#vlZoomBar button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .vlTip{position:absolute;z-index:5;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none;max-width:280px}
 .vlTip small{color:var(--mut)}
+.vlHow{margin:2px 0 0;font-size:13px}
 .vlLeg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:8px 0}
 .vlLeg span{display:inline-flex;gap:6px;align-items:center}.vlLeg i{width:16px;height:12px;border-radius:3px;display:inline-block}
 .vlLeg button{min-height:30px;font-size:13px;padding:0 8px;border-radius:14px;display:inline-flex;gap:6px;align-items:center}
@@ -170,7 +172,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehnverlauf">
  <div class="wrap">
   <h2>Föhnverlauf der Stationen</h2>
-  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden, die graue Fläche zeigt, wo die Böen in den meisten Ensembleläufen liegen; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte. Zum Vergrössern mit zwei Fingern zoomen oder mit der Maus waagrecht über einen Zeitabschnitt ziehen; mit einem Finger verschiebst du den vergrösserten Ausschnitt. Doppelklick oder Doppeltipp zeigt wieder den ganzen Zeitraum.</p>
+  <p class="lead">Mittelwind und Böen aller Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Das <b>Zeitband</b> zeigt, wie sich der Föhn im Tal ausbreitet; <b>untereinander</b> zeigt jede Station einzeln, rechts mit der Vorhersage.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
    <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button><button type="button" data-v="gf" aria-pressed="false">Böenfaktor</button></div>
@@ -179,6 +181,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
   </div>
   <div id="vlZoomBar" class="note off"><span id="vlZoomTxt"></span> <button type="button" id="vlZoomReset">Zoom zurücksetzen</button></div>
   <div id="vlBox"><svg id="vlSvg" role="img" aria-label="Föhnverlauf: Mittelwind und Böen der Stationen"></svg></div>
+  <p class="note vlHow">Antippen zeigt die Werte · Vergrössern mit zwei Fingern oder mit der Maus waagrecht ziehen · ein Finger verschiebt den Ausschnitt · Doppeltipp zeigt wieder alles.</p>
   <div class="vlLeg" id="vlLeg"></div>
   <details id="vlSt"><summary>Stationen auswählen</summary><div id="vlStList"></div></details>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">MeteoSchweiz und Wetterring: 10-Minuten-Werte (Böe = höchste Böe der 10 Minuten). <b>Böenfaktor</b> = Böe geteilt durch den Mittelwind desselben 10-Minuten-Werts, gezeigt nur ab 20&nbsp;km/h Mittelwind (bei schwachem Wind wird das Verhältnis künstlich gross). Er nimmt bei stärkerem Wind meist etwas ab. Die Netze messen Böen verschieden: Die Wetterring-Stationen (Davis) zeigen meist höhere Böenfaktoren als die Stationen von MeteoSchweiz, Vergleiche gelingen deshalb am besten an derselben Station. Windbirds senden etwa alle 4 Minuten; ihre Werte sind hier zu 10 Minuten zusammengefasst: Mittelwind als Mittel der Einzelwerte, Böe als Spitze im Zeitraum. Föhnkategorie aus dem Föhnindex (MeteoSchweiz, Wetterring-Methode), bei Windbirds geschätzt; Föhnsturm ab Böen über 75 km/h, orkanartig über 100 km/h, Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 135 km/h (ein weiterer 10-Minuten-Wert über der Schwelle innerhalb von 60 Minuten, an derselben oder einer anderen Station). Neuere Werte kommen direkt von den Stationen, ältere und Lücken aus dem gespeicherten Verlauf der Seite. Dieser enthält die letzten 48 Stunden vollständig (Windbirds aus dem Archiv von OpenWindMap, Wetterring bei Lücken aus den Minutenwerten der Meteobridge nachgetragen); bei älteren Zeiten behält er nur die Stunden bis 12 Stunden vor und nach Föhn. Die Vorhersage rechts (24 oder 48 Stunden) stammt aus ICON-CH1 und, nach dessen 33 Stunden, aus ICON-CH2: Mittelwind und Böe auf 10 m je Stunde, ohne Korrektur.</p></div></details>
@@ -192,11 +195,13 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 #dpNow{font:700 clamp(30px,4vw,44px)/1 "Barlow Semi Condensed",sans-serif}
 .dpLeg{display:grid;gap:6px;font-size:14px;margin-top:10px}
 .dpLeg span{display:flex;gap:8px;align-items:center}.dpLeg i{width:16px;height:12px;border-radius:3px;flex:none}
+.dpScale{display:flex;gap:2px}.dpScale span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.dpScale i{width:100%!important;height:10px!important;border-radius:2px!important}.dpScale .cur{color:var(--ink);font-weight:700}.dpScale .cur i{outline:2px solid var(--ink);outline-offset:1px}
 </style>
 <section id="druck">
  <div class="wrap">
   <h2>Föhnantrieb: Druckdifferenz Lugano–Zürich</h2>
-  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1, gepunktet: Mittelfrist ICON-CH2. Die graue Fläche zwischen den dünnen schwarzen Linien zeigt ungefähr die Bandbreite des Ensembles: den Bereich, in dem die meisten Modellläufe liegen (ohne die äussersten Ausreisser).</p>
+  <p class="lead">Je höher der Druck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen gedrückt; ab etwa +4 hPa kann Föhn durchbrechen. Linie: Messung, gestrichelt und gepunktet: ICON-CH1 und ICON-CH2, graue Fläche: Bandbreite des Ensembles.</p>
   <div id="dpBox">
    <svg id="dpSvg" role="img" aria-label="Druckdifferenz Lugano minus Zürich"></svg>
    <div><div id="dpNow">–</div><div id="dpNowL" class="note"></div><div class="dpLeg" id="dpLeg"></div></div>
@@ -242,7 +247,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="querschnitt">
  <div class="wrap">
   <h2>Föhnmächtigkeit im Querschnitt Lugano&nbsp;– Bodensee</h2>
-  <p class="lead">Modell ICON-CH1 für die nächsten 33 Stunden, danach die Mittelfrist aus ICON-CH2 bis 5 Tage (gröber und unsicherer). Das Farbband oben zeigt für jede Stunde, wie hoch der Föhn über Balzers reicht; ein Klick darauf wählt die Stunde. Darunter der Schnitt über den San Bernardino, Chur und das Rheintal bis zum Bodensee. Die weissen Striche zeigen, wie die Luft laut Modell strömt: Sinkt sie hinter dem Alpenkamm bis auf den Talboden ab, ist der Föhn durchgebrochen; gleitet sie über einer kalten Schicht dahin, bleibt er in der Höhe. Mit den Knöpfen wählst du einen Ausschnitt, mit + und − zoomst du, durch Ziehen verschiebst du ihn.</p>
+  <p class="lead">Das Farbband zeigt je Stunde, wie hoch der Föhn über Balzers reicht (antippen wählt die Stunde), der Schnitt darunter, wie die Luft vom San Bernardino bis zum Bodensee strömt: Sinkt sie bis auf den Talboden, ist der Föhn durchgebrochen. ICON-CH1 für 33 Stunden, danach ICON-CH2 bis 5 Tage (gröber und unsicherer).</p>
   <div id="secHead"><div id="profNow">Lade Modelldaten …</div><div id="profSum"></div></div>
   <svg id="bandSvg" role="img" aria-label="Föhnmächtigkeit über Balzers je Stunde, zum Auswählen der Stunde"></svg>
   <div class="secBar"><button type="button" id="secPlay">Abspielen</button><button type="button" id="secFlowBtn" aria-pressed="true">Luftströmung</button><input type="range" id="secRange" min="0" max="0" value="0" aria-label="Vorhersagestunde"><span id="secTime">–</span></div>
@@ -285,7 +290,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehntyp">
  <div class="wrap">
  <details class="secFold" data-k="foehntyp"><summary><h2>Welcher Föhn ist es?</h2><span class="secHint" id="hint-foehntyp"></span></summary>
-  <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag. Jetzt aus Messungen von MeteoSchweiz und Wetterring, für die nächsten 33 Stunden aus dem Modell ICON-CH1, danach bis 5 Tage aus ICON-CH2. Einzelne Fälle können abweichen.</p>
+  <p class="lead">Versuchsweise Einteilung des Föhns im Rheintal aus Höhenwind und Niederschlag: jetzt aus Messungen, danach aus ICON-CH1 und ICON-CH2. Einzelne Fälle können abweichen.</p>
   <div id="ftGrid"><p class="note">Lade …</p></div>
   <div class="ftKey" id="ftKey"></div>
   <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Vorgehen: Zuerst entscheidet der Wind auf Kammhöhe (gemessen am Piz Martegnas, ersatzweise am Gütsch – beide liegen auf dem Alpenkamm südlich von Balzers; im Modell auf 3000 m über Balzers), dann der Niederschlag südlich des Kamms, knapp nördlich davon (Vals) und im Rheintal inkl. Wetterring-Stationen. Alle Grössen stammen vom selben Zeitpunkt (aktueller 10-Minuten-Wert bzw. aktuelle Modellstunde), es werden keine Tages- oder Stundensummen verwendet. Hochreichend heisst: Südströmung auf Kammhöhe bzw. Föhnschicht über 3000 m. Der gemessene Kammwind ist das Stundenmittel der letzten sechs Zehnminutenwerte (Piz Martegnas, sonst Gütsch), damit ein einzelner schwacher Wert den Föhntyp nicht kippt. Die Grenze für seichten Föhn (Kammwind ≤ 5 m/s) und die Idee, Föhntypen nach Kammwind und Niederschlag zu trennen, stammen aus Jansing, Papritz, Dürr, Gerstgrasser und Sprenger (2022), Weather and Climate Dynamics 3, 1113–1138; die Studie untersucht Altdorf, hier ist sie auf das Rheintal übertragen. Dimmerföhn entspricht der WMO-Definition (Vorschlag AGF 2015): feuchte Luft reicht über den Kamm und bringt Niederschlag ungewöhnlich weit ins Lee. Hier gilt das erst, wenn es nicht nur knapp hinter dem Kamm (gemessen: Vals, Ilanz, Disentis, Andeer; Modell: Vals, Ilanz) regnet, sondern auf der Breite von Chur oder weiter nördlich im Rheintal (gemessen: Chur, Bad Ragaz, Vaduz und Wetterring-Stationen; Modell: Chur und Balzers). Regnet es bei Südföhn nur knapp hinter dem Kamm, heisst es «mit Dimmerföhneffekten nördlich des Alpenhauptkamms». Güllerföhn nach der Beschreibung des Wetterrings.</p></div></details>
@@ -436,9 +441,12 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
   <h2>Einzelstationen</h2>
   <p class="lead">Messwerte, Föhnindex und Windverlauf der einzelnen Stationen. Zum Öffnen auf einen Titel tippen.</p>
 <details class="sgrp" id="index">
- <summary><span class="grpT">Föhnindex nach MeteoSchweiz</span><span class="grpS">Föhnindex und Kriterien je Station</span></summary>
+ <summary><span class="grpT">Alle Stationen</span><span class="grpS">aktuelle Messwerte, Föhnindex und Kriterien je Station</span></summary>
  <div class="grpB">
-  <p class="lead">Berechnet alle 10 Minuten nach dem Verfahren von Dürr (2008) mit den Grenzwerten aus Tabelle 1. Daneben steht der offizielle Föhnindex von MeteoSchweiz zum Vergleich. Referenz ist die Station Gütsch ob Andermatt am Alpenkamm.</p>
+  <h3 style="font-size:19px;margin:4px 0 6px">Aktuelle Messwerte</h3>
+  <div class="scroll"><table class="list stack"><thead><tr><th>Station</th><th>Netz</th><th>Richtung</th><th>Mittel km/h</th><th>Böe km/h</th><th>Föhn</th><th>Meldung</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  <h3 style="font-size:19px;margin:22px 0 6px">Föhnindex je Station</h3>
+  <p class="lead">Föhnindex alle 10 Minuten nach Dürr (2008), Referenz Gütsch am Alpenkamm, daneben der offizielle Wert von MeteoSchweiz.</p>
   <div class="fiKey"><span class="chip c0">kein Föhn</span><span class="chip c1">Föhnmischluft</span><span class="chip c2">Föhn</span><span class="chip cn">ohne Föhneinstufung</span><span class="chip nd">keine Daten</span><span>✓ Kriterium erfüllt · ✗ verletzt</span></div>
   <div id="gueBox" class="note" style="margin-bottom:14px"></div>
   <div class="tools"><button type="button" id="openAll">Alle aufklappen</button><button type="button" id="closeAll">Alle zuklappen</button></div>
@@ -485,9 +493,10 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <details class="sgrp" id="verlauf">
  <summary><span class="grpT">Föhnmessstationen Balzers, letzte 24 Stunden</span><span class="grpS">Mittelwind und Böen der letzten 24 Stunden</span></summary>
  <div class="grpB">
-  <p class="lead">Mittelwind und Böen der Windbird-Stationen in Balzers, darunter Chur&nbsp;80&nbsp;m zum Vergleich. Diese Stationen messen nur Wind, darum zeigt die orange Fläche eine vereinfachte Föhnschätzung aus Richtung und Stärke, keinen Föhnindex. Sie gilt erst, wenn an der Referenzstation (Balzers Oksaboda oder Mäls, für Chur&nbsp;80&nbsp;m Chur) spätestens 2 Stunden nach Beginn Föhn oder Föhnmischluft gemessen wird.</p>
+  <p class="lead">Mittelwind und Böen der Windbird-Stationen in Balzers, darunter Chur&nbsp;80&nbsp;m zum Vergleich. Sie messen nur Wind, die orange Fläche ist deshalb eine Föhnschätzung, die eine Station mit Föhnindex bestätigen muss.</p>
   <div class="key"><span><i style="background:var(--sky)"></i>Mittelwind</span><span><i style="background:var(--hot)"></i>Böe (Maximum)</span><span><i style="background:rgba(240,138,36,.25)"></i>Föhn geschätzt (bestätigt)</span><span><i style="background:repeating-linear-gradient(45deg,rgba(240,138,36,.45) 0 3px,transparent 3px 6px)"></i>unbestätigt (wartet auf Referenz)</span><span><i style="background:repeating-linear-gradient(45deg,rgba(120,80,170,.5) 0 3px,transparent 3px 6px)"></i>Verdachtsfall</span><span>Pfeile: Windrichtung</span></div>
-  <div id="multi"><p class="note">Lade Verlauf …</p></div></div>
+  <div id="multi"><p class="note">Lade Verlauf …</p></div>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Windbird-Schätzung:</b> Wind aus <span id="secTxt"></span>, Mittelwind ab 12 km/h oder Böen ab 30 km/h = Föhn; ab 50 km/h Böen starker Föhn, ab 75 km/h Föhnsturm.<span id="wbRegelTxt"></span></p></div></details></div>
 </details>
 
 <style>
@@ -501,7 +510,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <details class="sgrp" id="rose-sec">
  <summary><span class="grpT">Windrose</span><span class="grpS">Windrichtung der letzten 1 bis 24 Stunden</span></summary>
  <div class="grpB">
-  <p class="lead">Aus welcher Richtung kam der Wind in den letzten Stunden wie oft und wie stark? Für alle Stationen von MeteoSchweiz, Wetterring und Windbird. Der orange Bogen markiert den Föhnsektor der gewählten Station. Die Wetterring-Daten werden aus den Meteobridge-Aufzeichnungen bis 24 Stunden zurück ergänzt.</p>
+  <p class="lead">Aus welcher Richtung kam der Wind wie oft und wie stark, für jede Station. Der orange Bogen markiert ihren Föhnsektor.</p>
   <div id="roseBox">
    <svg id="rose" viewBox="-210 -210 420 420" role="img" aria-label="Windrose"></svg>
    <div>
@@ -540,12 +549,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
  </div>
 </details>
 
-<details class="sgrp" id="tabelle">
- <summary><span class="grpT">Alle Stationen</span><span class="grpS">alle Messwerte in einer Liste</span></summary>
- <div class="grpB">
-  <p class="lead">MeteoSchweiz-Stationen, Wetterring-Stationen, die Kammstationen Piz Martegnas und Gütsch sowie Windbird- bzw. Pioupiou-Stationen aus dem OpenWindMap-Netz zwischen Chur und Bodensee.</p>
-  <div class="scroll"><table class="list stack"><thead><tr><th>Station</th><th>Netz</th><th>Richtung</th><th>Mittel km/h</th><th>Böe km/h</th><th>Föhn</th><th>Meldung</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
-</details>
+
 
 <style>
 footer{background:var(--card);padding:28px 0;font-size:14px;color:var(--mut)}
@@ -560,7 +564,7 @@ footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom
   <p class="credit"><b>Idee und Umsetzung:</b> Kenny Vogt – mithilfe von Claude</p>
   <p><b>Quellen:</b> Messwerte und offizieller Föhnindex: Quelle MeteoSchweiz (Open Government Data, <a href="https://opendatadocs.meteoswiss.ch">opendatadocs.meteoswiss.ch</a>). Windbird-Daten: (c) contributors of the Openwindmap wind network – <a href="https://openwindmap.org">openwindmap.org</a>, Lizenz siehe <a href="https://doc-v1.openwindmap.org/data-licensing">Data Licensing</a>.</p>
   <p><b>Föhnindex:</b> eigene Berechnung nach Dürr B. (2008), Arbeitsbericht MeteoSchweiz 223, Tabelle 1. Die offiziellen MeteoSchweiz-Werte sind laut MeteoSchweiz nur teilweise geprüft und können Lücken haben.</p>
-  <p><b>Windbird-Schätzung:</b> Wind aus <span id="secTxt"></span>, Mittelwind ab 12 km/h oder Böen ab 30 km/h = Föhn; ab 50 km/h Böen starker Föhn, ab 75 km/h Föhnsturm.<span id="wbRegelTxt"></span></p>
+
  </div>
 </footer>
 
@@ -1581,8 +1585,8 @@ function renderMap() {
       .bindPopup(pop).bindTooltip(esc(short(s.name)), { permanent: true, direction: 'right', className: 'lab', offset: [0, 0], pane: 'labels' }).addTo(mLayer);
   }
   const sw = (shape, fill, dashed, mode) => `<svg viewBox="-10 -10 20 20">${shapeSvg(shape, fill, dashed, mode).replace(/r="7.5"/, 'r="7"')}</svg>`;
-  $('#legend').innerHTML = CATN.map((t, i) => `<span>${sw('ci', CATC[i])}${t}</span>`).join('') + `<span>${sw('ci', KAT[3].c)}Föhnsturm (Böen über ${STORM.sturm} km/h)</span><span>${sw('ci', KAT[4].c)}orkanartiger Föhn (über ${STORM.orkan} km/h)</span><span>${sw('ci', KAT[5].c)}Föhnorkan (wiederholt über ${STORM.foehnorkan} km/h)</span><span>${sw('ci', '#000000')}extremer Föhnorkan (wiederholt über ${STORM.extrem} km/h)</span>` + `<span>${sw('ci', '#ffffff', false, 'nocat')}Messwerte, aber ohne Föhneinstufung</span><span>${sw('ci', '#eef1f4', false, 'stale')}keine aktuellen Daten</span>` +
-    `<span>${sw('sq', '#5a6b7c')}MeteoSchweiz</span><span>${sw('di', '#5a6b7c')}Wetterring</span><span>${sw('ci', '#fff', true)}Windbird / Pioupiou (geschätzt)</span>`;
+  $('#legend').innerHTML = CATN.map((t, i) => `<span>${sw('ci', CATC[i])}${t}</span>`).join('') + `<span>${sw('ci', KAT[3].c)}Föhnsturm (Böen über ${STORM.sturm} km/h)</span><span>${sw('ci', KAT[4].c)}orkanartiger Föhn (über ${STORM.orkan} km/h)</span><span>${sw('ci', KAT[5].c)}Föhnorkan (wiederholt über ${STORM.foehnorkan} km/h)</span><span>${sw('ci', '#000000')}extremer Föhnorkan (wiederholt über ${STORM.extrem} km/h)</span>` + `<details class="legMore"><summary>Weitere Zeichen</summary><div class="mapLeg"><span>${sw('sq', '#5a6b7c')}MeteoSchweiz</span><span>${sw('di', '#5a6b7c')}Wetterring</span><span>${sw('ci', '#fff', true)}Windbird / Pioupiou (geschätzt)</span>` +
+    `<span>${sw('ci', '#ffffff', false, 'nocat')}Messwerte, aber ohne Föhneinstufung</span><span>${sw('ci', '#eef1f4', false, 'stale')}keine aktuellen Daten</span></div></details>`;
 }
 
 /* ===================== Druckdifferenz Lugano – Zürich ===================== */
@@ -1621,7 +1625,9 @@ function renderDruck() {
   $('#dpNow').innerHTML = now ? `<span style="color:${now.c >= 3 ? DPC[now.c].c : 'inherit'}">${now.v > 0 ? '+' : ''}${f1(now.v)} hPa</span>` : '–';
   $('#dpNowL').textContent = now ? `${DPC[now.c].t} · Stand ${hm(now.t)} Uhr` : 'Keine aktuellen Druckwerte';
   const S = CFG.dp.steps;
-  $('#dpLeg').innerHTML = DPC.map((c, i) => `<span><i style="background:${c.c}"></i>${i === 0 ? (S[0] === 0 ? 'negativ' : `unter ${S[0]} hPa`) : i < DPC.length - 1 ? `${S[i - 1]} bis ${S[i]} hPa` : `ab ${S[S.length - 1]} hPa`}: ${c.t}</span>`).join('');
+  // Stufen als schmale Farbskala (Titel beim Antippen bzw. Zeigen), die aktuelle Stufe hervorgehoben
+  $('#dpLeg').innerHTML = `<div class="dpScale">${DPC.map((c, i) => { const r = i === 0 ? (S[0] === 0 ? '< 0' : `< ${S[0]}`) : i < DPC.length - 1 ? `${S[i - 1]}–${S[i]}` : `> ${S[S.length - 1]}`;
+    return `<span title="${esc(r + ' hPa: ' + c.t)}"${now && now.c === i ? ' class="cur"' : ''}><i style="background:${c.c}"></i>${r}</span>`; }).join('')}</div><div class="note" style="margin-top:4px">hPa · ab +4 Föhn möglich, ab +8 kräftiger Antrieb</div>`;
   const svg = $('#dpSvg'), W = svg.clientWidth || 800, H = 360, pl = 40, pr = 8, pt = 10, pb = 24;
   const all = [...obs, ...mod, ...band.flatMap(p => [{ t: p.t, v: p.a }, { t: p.t, v: p.b }])]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (!all.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mut)" font-size="14">Keine Daten</text>`; return; }
@@ -3078,6 +3084,7 @@ let vlAb = null;   // ab hier ist der gespeicherte Verlauf angefordert
 const VLV = { mode: 'band', v: 'cat', h: 24, f: 24, sel: null, off: new Set() };
 let VLZ = null;   // Zoom-Ausschnitt {a, b} (ms) oder null = ganzer Zeitraum
 try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: [12, 24, 48].includes(z.h) ? z.h : 24, f: [12, 24, 48].includes(z.f) ? z.f : 24 }); if (z.sel) { VLV.sel = new Set(z.sel); VLV.custom = true; } } } catch (e) {}
+if (!INTERN) { if (VLV.mode === 'over') VLV.mode = 'band'; if (VLV.v === 'gf') VLV.v = 'cat'; }   // Analyseansichten nur mit ?intern
 const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, f: VLV.f, sel: VLV.custom && VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
 // Kategorie einer 10-Minuten-Zeile: 0 kein Föhn … 6 extremer Föhnorkan (wie stufe()); null ohne Einstufung
 const vlCat = (i, fx, t, id) => stufe(i, fx, t, id);
@@ -3339,6 +3346,8 @@ function vlZoomInit(svg) {
   }, { passive: false });
 }
 function initVerlauf() {
+  if (!INTERN) { const mk = $('#modellkontrolle'); if (mk) mk.style.display = 'none'; }   // «Wie gut lag das Modell?» erst mit mehr Fällen öffentlich
+  if (!INTERN) $$('#vlMode [data-m="over"], #vlVar [data-v="gf"]').forEach(b => b.remove());   // «Überlagert» und «Böenfaktor» nur intern
   { const b = $('#vlZoomReset'); if (b) b.addEventListener('click', () => { VLZ = null; safe('Föhnverlauf', renderVerlauf); }); }
   const go = () => { VLZ = null; vlSave(); safe('Föhnverlauf', renderVerlauf); };
   $$('#vlMode button').forEach(b => b.addEventListener('click', () => { VLV.mode = b.dataset.m; if (VLV.mode === 'over' && (VLV.v === 'cat' || VLV.v === 'gf')) VLV.v = 'fx'; go(); }));
