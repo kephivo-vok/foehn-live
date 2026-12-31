@@ -375,6 +375,7 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 #faelle .fall summary::-webkit-details-marker{display:none}
 #faelle .fall summary b{font-size:17px}
 #faelle .fall .k{color:var(--mut);font-size:15px}
+#faelle .statCtl{margin:0 0 12px}
 #faelle .fall .body{padding:0 16px 14px}
 #faelle .fall.live{border-color:#d9372b;box-shadow:0 0 0 2px rgba(217,55,43,.15)}
 #faelle .kz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin:4px 0 12px}
@@ -390,9 +391,10 @@ details.calc[open]>summary .auf,details.calc:not([open])>summary .zu{display:non
 <section id="faelle">
  <div class="wrap">
  <details class="secFold" data-k="faelle"><summary><h2>Aufgezeichnete Föhnfälle</h2><span class="secHint" id="hint-faelle"></span></summary>
-  <p class="lead">Seit dem 18. Dezember 2026 zeichnet die Seite jeden Föhnfall in Liechtenstein automatisch auf. Im Mittelpunkt steht <b>Balzers</b>: Einstufung, Spitzenböe und Kennzahlen gelten für Balzers Oksaboda, die übrigen Stationen stehen zum Vergleich darunter.</p>
+  <p class="lead">Seit dem 18. Dezember 2026 zeichnet die Seite jeden Föhnfall automatisch auf, für jede Station mit eigenem Beginn und Ende. Vorausgewählt ist <b>Balzers Oksaboda</b>; mit der Auswahl lässt sich jede andere Station oder Liechtenstein gesamt zeigen.</p>
+  <div class="statCtl"><label for="fSel">Station</label> <select id="fSel"></select></div>
   <div id="faelleBox"><p class="note">Lade …</p></div>
-  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note">Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p><p class="note">Höchste Stufe: die stärkste Einstufung, die eine Station im Fall erreicht hat. Föhnsturm bzw. orkanartiger Föhn gilt für jeden 10-Minuten-Wert mit Föhn oder Föhnmischluft und einer Böe über 75 bzw. 100 km/h. Föhnorkan bzw. extremer Föhnorkan gilt bei Böen über 120 bzw. 140 km/h, wenn innerhalb von 60 Minuten mindestens ein weiterer 10-Minuten-Wert über derselben Schwelle auftritt (an derselben oder einer anderen Station); eine einzelne Böe bleibt «orkanartiger Föhn». Die Stundenzahl zählt diese Werte zusammen.</p></div></details>
+  <details class="calc"><summary><i><span class="auf">Details zur Berechnung anzeigen</span><span class="zu">Details zur Berechnung ausblenden</span></i></summary><div class="calcB"><p class="note"><b>Fälle je Station:</b> Ein Fall beginnt, sobald an der Station mindestens 30 Minuten am Stück Föhn gemessen wird (Föhnindex), und endet, wenn dort 2 Stunden lang kein Föhn mehr gemessen wird. Berechnet aus dem gespeicherten 10-Minuten-Verlauf, deshalb rückwirkend bis zum Start der Seite; geänderte Regeln gelten sofort auch für frühere Fälle. Feuchte wird erst seit dem 31.&nbsp;Dezember&nbsp;2026 gespeichert. «Gleichzeitig Föhn» nennt die Stationen, deren Fälle sich mit diesem überschneiden oder höchstens 2 Stunden auseinanderliegen.</p><p class="note"><b>Liechtenstein gesamt:</b> Ein Fall beginnt, sobald in Vaduz (MeteoSchweiz) oder Balzers Oksaboda (Wetterring) mindestens 30 Minuten am Stück Föhn herrscht, und endet, wenn an beiden Stationen 2 Stunden lang kein Föhn mehr gemessen wird.</p><p class="note">Höchste Stufe: die stärkste Einstufung, die eine Station im Fall erreicht hat. Föhnsturm bzw. orkanartiger Föhn gilt für jeden 10-Minuten-Wert mit Föhn oder Föhnmischluft und einer Böe über 75 bzw. 100 km/h. Föhnorkan bzw. extremer Föhnorkan gilt bei Böen über 120 bzw. 140 km/h, wenn innerhalb von 60 Minuten mindestens ein weiterer 10-Minuten-Wert über derselben Schwelle auftritt (an derselben oder einer anderen Station); eine einzelne Böe bleibt «orkanartiger Föhn». Die Stundenzahl zählt diese Werte zusammen.</p></div></details>
  </details>
  </div>
 </section>
@@ -617,6 +619,7 @@ const CFG = {
   profile2Url: 'foehn-profile-ch2.json',     // Mittelfrist ICON-CH2 (bis 120 h), schliesst nahtlos an ICON-CH1 an
   section2Url: 'foehn-section-ch2.json',
   faelleUrl: 'foehnfaelle.json',
+  stFaelleUrl: 'stationsfaelle.json',   // Föhnfälle je Station (stationsfaelle.py)
   // Föhntyp im Rheintal (Wetterring, angelehnt an Jansing et al. 2022)
   ft: {
     shallowSpeed: 5,         // Kammwind höchstens so stark → seichter Föhn, m/s
@@ -2703,9 +2706,11 @@ function renderTable() {
 }
 
 /* ===================== Aufgezeichnete Föhnfälle (foehn_faelle.py) ===================== */
-let FAELLE = null, FALL_LAUF = null, faelleErr = null;
+let FAELLE = null, FALL_LAUF = null, faelleErr = null, STF = null;
+let FSEL = (() => { try { return localStorage.getItem('foehnFallStation') || 'balzers-oksaboda'; } catch (e) { return 'balzers-oksaboda'; } })();
 async function loadFaelle() {
   try { FAELLE = await getJSON(CFG.faelleUrl); faelleErr = null; } catch (e) { FAELLE = FAELLE || []; faelleErr = e; }
+  try { STF = await getJSON(CFG.stFaelleUrl); } catch (e) { STF = STF || null; }
   try { const z = await getJSON(CFG.wrBase + '_fall.json'); FALL_LAUF = z && z.laufend ? z : null; } catch (e) { FALL_LAUF = null; }
 }
 const dLong = t => new Date(Date.parse(t)).toLocaleString('de-CH', { ...tz, weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -2747,8 +2752,54 @@ function fallHtml(c, live, verd) {
     ${rows ? `<div class="scroll fallTab"><table class="list"><thead><tr><th>Station</th><th>Netz</th><th>Föhn h</th><th>Föhnmischluft h</th><th>Mittel max km/h</th><th>Böe max km/h</th><th>Zeit der Böe</th><th>Höchste Stufe</th></tr></thead><tbody>${rows}</tbody></table></div>${list}` : ''}
     ${c.beginn_unsicher ? '<p class="note">Der Föhn wehte schon beim Start der Aufzeichnung; der tatsächliche Beginn liegt früher.</p>' : ''}</div></details>`;
 }
+/* Föhnfälle je Station (Wunsch vom 31.12.2026): eigene Fälle mit eigenem Beginn und Ende, Balzers Oksaboda vorausgewählt.
+   «Liechtenstein gesamt» zeigt die bisherigen Fälle (Beginn und Ende aus Vaduz und Balzers Oksaboda). */
+const stLat = id => { const m = [...SMN, ...WR].find(q => q.abbr === id); return m ? m.lat : 0; };
+function fSelFill() {
+  const sel = $('#fSel'); if (!sel) return;
+  const ids = STF ? Object.keys(STF.stationen).sort((a, b) => stLat(b) - stLat(a)) : [];
+  const n = id => { const d = STF.stationen[id]; return d.faelle.filter(c => !c.verdacht).length + (d.laufend ? 1 : 0); };
+  const opts = ids.map(id => [id, `${STF.stationen[id].name} (${n(id)})`]).concat([['LIE', `Liechtenstein gesamt (${(FAELLE || []).filter(c => !c.verdacht).length})`]]);
+  if (!opts.some(o => o[0] === FSEL)) FSEL = opts.length ? opts[0][0] : 'LIE';
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}"${v === FSEL ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  if (!sel.dataset.on) { sel.dataset.on = 1; sel.addEventListener('change', () => { FSEL = sel.value; try { localStorage.setItem('foehnFallStation', FSEL); } catch (e) {} safe('Föhnfälle', renderFaelle); }); }
+}
+function stFallHtml(c, live) {
+  const L = c.stufe_max != null ? stufeLabel(c.stufe_max) : null;
+  const dur = [c.foehn_h ? `${f1(c.foehn_h)} h Föhn` : '', c.mischluft_h ? `${f1(c.mischluft_h)} h Föhnmischluft` : '', c.stufe_max >= 3 && c.sturm_h ? `${f1(c.sturm_h)} h Föhnsturm oder stärker` : '',
+    c.stufe_max >= 4 && c.orkan_h ? `${f1(c.orkan_h)} h orkanartig` : '', c.stufe_max >= 5 && c.foehnorkan_h ? `${f1(c.foehnorkan_h)} h Föhnorkan` : '', c.stufe_max >= 6 && c.extrem_h ? `${f1(c.extrem_h)} h extremer Föhnorkan` : ''].filter(Boolean).join(', ');
+  // gleichzeitig Föhn an anderen Stationen (aus dem Ereignis, zu dem der Fall gehört)
+  const ev = STF && (STF.ereignisse || []).find(e => e.stationen.some(x => x.faelle.includes(c.id) && x.id === c.station));
+  const andere = ev ? ev.stationen.filter(x => x.id !== c.station && x.foehn_h + x.mischluft_h > 0) : [];
+  const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${c.boe_kmh != null ? ` · Böe ${c.boe_kmh} km/h` : ''}</span>${live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}${L ? labelChip(L) : ''}`;
+  const kz = [
+    `<div class="bz">Einstufung${live ? ', bisher' : ''}<b>${L ? L.t : 'ohne Einstufung'}</b>${dur}</div>`,
+    c.boe_kmh != null ? `<div class="bz">Spitzenböe<b>${c.boe_kmh} km/h</b>${c.boe_zeit ? hm(Date.parse(c.boe_zeit)) + ' Uhr' : ''}${c.mittel_kmh != null ? ` · Mittelwind max. ${c.mittel_kmh} km/h` : ''}</div>` : '',
+    c.tmax != null ? `<div>Höchste Temperatur<b>${f1(c.tmax)} °C</b></div>` : '',
+    c.umin != null ? `<div>Tiefste Feuchte<b>${r0(c.umin)} %</b></div>` : '',
+    c.regen_mm != null ? `<div>Niederschlag<b>${f1(c.regen_mm)} mm</b></div>` : '',
+    c.dp_max_hpa != null ? `<div>Druckdifferenz Lugano–Zürich, höchstens<b>${c.dp_max_hpa > 0 ? '+' : ''}${f1(c.dp_max_hpa)} hPa</b>${c.dp_min_hpa != null ? `tiefstens ${c.dp_min_hpa > 0 ? '+' : ''}${f1(c.dp_min_hpa)} hPa` : ''}</div>` : '',
+    c.ohne_suedueberdruck_h ? `<div>Föhn ohne Südüberdruck<b>${f1(c.ohne_suedueberdruck_h)} h</b>Lugano – Zürich höchstens 0 hPa${c.verdacht ? ' – deshalb Verdachtsfall' : ''}</div>` : ''].join('');
+  const gl = andere.length ? `<p class="note">Gleichzeitig Föhn an ${andere.length} weiteren Station${andere.length === 1 ? '' : 'en'}: ${andere.map(x => `${esc(x.name)} ${f1(x.foehn_h + x.mischluft_h)} h${x.stufe_max >= 3 ? ' (' + stufeLabel(x.stufe_max).t + ')' : ''}`).join(', ')}.</p>` : (ev ? '<p class="note">Nur an dieser Station Föhn.</p>' : '');
+  const play = `<button type="button" class="fallPlay" data-von="${esc(c.beginn)}" data-bis="${live ? '' : esc(c.ende || '')}">▶ Auf der Karte abspielen</button>`;
+  return `<details class="fall${live ? ' live' : ''}"${live ? ' open' : ''}><summary>${head}</summary><div class="body">${play}<div class="kz">${kz}</div>${gl}
+    ${c.beginn_unsicher ? '<p class="note">Der Föhn wehte schon zu Beginn der gespeicherten Daten; der tatsächliche Beginn liegt früher.</p>' : ''}</div></details>`;
+}
+function renderStFaelle(box) {
+  const d = STF.stationen[FSEL]; if (!d) { box.innerHTML = '<p class="note">Für diese Station liegen keine Föhnfälle vor.</p>'; return; }
+  const list = d.faelle.filter(c => !c.verdacht), verd = d.faelle.filter(c => c.verdacht);
+  let o = d.laufend && !d.laufend.verdacht ? stFallHtml(d.laufend, true) : '';
+  o += list.map(c => stFallHtml(c, false)).join('');
+  if (!o) o = `<p class="note">An ${esc(d.name)} gab es seit Beginn der Aufzeichnung noch keinen Föhnfall.</p>`;
+  if (verd.length) o += `<details class="verdacht"><summary>${verd.length} Verdachtsfall${verd.length === 1 ? '' : 'fälle'}: Föhn gemessen, aber kein Südüberdruck</summary>${verd.map(c => stFallHtml(c, false)).join('')}</details>`;
+  box.innerHTML = o;
+  { const h = $('#hint-faelle'); if (h) h.innerHTML = (d.laufend && !d.laufend.verdacht ? '<span class="lauf">Föhnfall läuft</span> ' : '') + `${esc(d.name)}: ${list.length} ${list.length === 1 ? 'Fall' : 'Fälle'}`; }
+  for (const btn of box.querySelectorAll('.fallPlay')) btn.addEventListener('click', () => playFall(btn.dataset.von, btn.dataset.bis || null));
+}
 function renderFaelle() {
   const box = $('#faelleBox'); if (!box) return;
+  fSelFill();
+  if (STF && FSEL !== 'LIE') { renderStFaelle(box); return; }
   const all = FAELLE || [], list = all.filter(c => !c.verdacht), verd = all.filter(c => c.verdacht);
   const lauf = FALL_LAUF && FALL_LAUF.laufend;
   let o = lauf && !lauf.verdacht ? fallHtml(lauf, true) : '';

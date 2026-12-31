@@ -22,6 +22,8 @@ Beim allerersten Lauf werden die Tageswerte nur übernommen, nicht gemeldet (kei
 Föhnfall beendet (Wunsch vom 31.12.2026): Sobald ein Föhnfall abgeschlossen ist (neu in faelle/foehnfaelle.json, kein
 Verdachtsfall), kommt eine Meldung mit Link auf die Seite «Föhnfall prüfen» (pruefen.html?fall=…). Dort setzt der Nutzer
 Beginn und Ende je Station von Hand. Schon vorhandene Fälle werden beim ersten Mal nur vorgemerkt.
+Seit den Föhnfällen je Station (stationsfaelle.py, Wunsch vom 31.12.2026) kommt die Meldung je abgeschlossenem Ereignis
+(überlappende Fälle aller Stationen), also auch, wenn der Föhn nur im Churer Rheintal oder weiter unten im Tal wehte.
 
 Föhndurchbruch (Wunsch vom 31.12.2026): Meldung, sobald in Vaduz, Balzers Oksaboda oder Balzers Mäls laut Föhnindex
 (Messung) Föhn weht, nachdem dort mindestens 3 Stunden kein Föhn gemessen wurde. Liegt bei einer Sturmböe (über 75 km/h)
@@ -176,11 +178,47 @@ def faelle_melden(topic, liste, zustand):
     zustand['_faelle'] = z[-200:]
 
 
+STUFE_TXT = {3: 'Föhnsturm', 4: 'orkanartig', 5: 'Föhnorkan', 6: 'extremer Föhnorkan'}
+
+
+def ereignisse_melden(topic, pfad, zustand):
+    """Meldung mit Link zur Prüfseite je abgeschlossenem Föhnereignis (Föhnfälle je Station, auch ausserhalb Liechtensteins)"""
+    j = ff.load_json(pfad, None)
+    if not j:
+        return
+    ev = [e for e in j.get('ereignisse', []) if e.get('abgeschlossen')]
+    z = zustand.get('_ereignisse')
+    if z is None:                                  # erstes Mal: vorhandene Ereignisse nur vormerken
+        zustand['_ereignisse'] = sorted(e['id'] for e in ev)
+        return
+    for e in sorted(ev, key=lambda e: e['id']):
+        if e['id'] in z:
+            continue
+        b = dt.datetime.strptime(e['beginn'], '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc).astimezone(TZ)
+        en = dt.datetime.strptime(e['ende'], '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc).astimezone(TZ)
+        st = e.get('stationen', [])
+        def kurz(x):
+            h = str(round(x['foehn_h'] + x['mischluft_h'], 1)).replace('.', ',')
+            zus = [STUFE_TXT[x['stufe_max']]] if x.get('stufe_max') in STUFE_TXT else []
+            if x.get('boe_kmh'):
+                zus.append(f"{x['boe_kmh']} km/h")
+            return f"{x['name']} {h} h" + (f" ({', '.join(zus)})" if zus else '')
+        text = (f"{b.strftime('%d.%m.')} {b.strftime('%H:%M')}–{en.strftime('%d.%m. ' if en.date() != b.date() else '')}{en.strftime('%H:%M')} Uhr, "
+                f"{len(st)} Station{'' if len(st) == 1 else 'en'}: " + '; '.join(kurz(x) for x in st[:6])
+                + (f" und {len(st) - 6} weitere" if len(st) > 6 else '')
+                + ('. Verdachtsfall: Föhn ohne Südüberdruck' if e.get('verdacht') else '')
+                + '. Bitte Beginn und Ende je Station prüfen (Link antippen).')
+        if senden(topic, 'Föhnfall beendet – bitte prüfen', text, 3, ('memo',), SEITE + 'pruefen.html?fall=' + e['id']):
+            z.append(e['id'])
+    zustand['_ereignisse'] = z[-300:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--daten', default='site')
     ap.add_argument('--test', action='store_true', help='nur eine Testmeldung senden')
-    ap.add_argument('--faelle', help='Liste der Föhnfälle (für die Meldung «Föhnfall beendet»)')
+    ap.add_argument('--faelle', help='Liste der Föhnfälle Liechtensteins (nur noch, wenn --stationsfaelle fehlt)')
+    ap.add_argument('--stationsfaelle', help='Föhnfälle je Station mit Ereignissen (für die Meldung «Föhnfall beendet»)')
     ap.add_argument('--bericht', action='store_true', help='Tagesbericht senden (Titel und Text aus BERICHT_TITEL, BERICHT_TEXT)')
     a = ap.parse_args()
     topic = os.environ.get('NTFY_TOPIC', '').strip()
@@ -252,7 +290,9 @@ def main():
 
     if idx:
         durchbruch_melden(topic, idx, zustand, erstlauf, jetzt_s)
-    if a.faelle:
+    if a.stationsfaelle and os.path.exists(a.stationsfaelle):
+        ereignisse_melden(topic, a.stationsfaelle, zustand)
+    elif a.faelle:
         faelle_melden(topic, a.faelle, zustand)
     ff.save_json(pfad, zustand)
     if erstlauf:

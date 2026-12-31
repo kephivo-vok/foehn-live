@@ -89,7 +89,9 @@ function thetaE(T, U, p) {
 let FAELLE = [], HAND = {}, FALL = null, D = {}, WAHL = {}, T0 = 0, T1 = 0;
 const KEY = id => 'foehnPruefen:' + id;
 function ladeEntwurf() { try { WAHL = JSON.parse(localStorage.getItem(KEY(FALL.id)) || 'null') || {}; } catch (e) { WAHL = {}; }
-  if (!Object.keys(WAHL).length && HAND[FALL.id]) WAHL = JSON.parse(JSON.stringify(HAND[FALL.id].stationen || {})); }
+  const h = handZu(FALL); if (!Object.keys(WAHL).length && h) WAHL = JSON.parse(JSON.stringify(h.stationen || {})); }
+// Handeinstufung eines Falls; ältere Einstufungen sind unter der ID des Föhnfalls Liechtensteins gespeichert
+const handZu = c => HAND[c.id] || (c.liechtenstein || []).map(id => HAND[id]).find(Boolean) || null;
 function speichere() { try { localStorage.setItem(KEY(FALL.id), JSON.stringify(WAHL)); } catch (e) {} }
 
 async function ladeVerlauf(t0, t1) {
@@ -276,10 +278,18 @@ async function zeigeFall(id) {
   await ladeVerlauf(T0, T1); render();
 }
 (async () => {
-  try { FAELLE = (await getJSON('foehnfaelle.json')).filter(c => !c.verdacht).sort((a, b) => b.beginn.localeCompare(a.beginn)); }
-  catch (e) { $('#box').innerHTML = '<p>Die Föhnfälle konnten nicht geladen werden.</p>'; return; }
+  // Föhnereignisse aus den Föhnfällen je Station (auch Föhn nur im Churer Rheintal oder am Bodensee); sonst die Fälle Liechtensteins
+  try { FAELLE = ((await getJSON('stationsfaelle.json')).ereignisse || []).filter(e => e.abgeschlossen).sort((a, b) => b.beginn.localeCompare(a.beginn)); }
+  catch (e) { FAELLE = []; }
+  if (!FAELLE.length) {
+    try { FAELLE = (await getJSON('foehnfaelle.json')).filter(c => !c.verdacht).sort((a, b) => b.beginn.localeCompare(a.beginn)); }
+    catch (e) { $('#box').innerHTML = '<p>Die Föhnfälle konnten nicht geladen werden.</p>'; return; }
+  }
   try { HAND = await getJSON('handeinstufung.json'); } catch (e) { HAND = {}; }
-  $('#fallSel').innerHTML = FAELLE.map(c => `<option value="${esc(c.id)}">${tagTxt(parseIso(c.beginn))}, ${hm(parseIso(c.beginn))}–${hm(parseIso(c.ende))} (${String(c.dauer_h).replace('.', ',')} h)${HAND[c.id] ? ' ✓ geprüft' : ''}</option>`).join('');
+  $('#fallSel').innerHTML = FAELLE.map(c => `<option value="${esc(c.id)}">${tagTxt(parseIso(c.beginn))}, ${hm(parseIso(c.beginn))}–${hm(parseIso(c.ende))} (${String(c.dauer_h).replace('.', ',')} h${c.stationen ? ', ' + c.stationen.length + ' Station' + (c.stationen.length === 1 ? '' : 'en') : ''})${c.verdacht ? ' Verdachtsfall' : ''}${handZu(c) ? ' ✓ geprüft' : ''}</option>`).join('');
+  // Link aus einer früheren Meldung mit der ID eines Falls Liechtensteins: das Ereignis wählen, das ihn enthält
+  { const q0 = new URLSearchParams(location.search).get('fall'); const ev = q0 && !FAELLE.some(c => c.id === q0) && FAELLE.find(c => (c.liechtenstein || []).includes(q0));
+    if (ev) history.replaceState(null, '', '?fall=' + encodeURIComponent(ev.id)); }
   const q = new URLSearchParams(location.search).get('fall'); if (q) $('#fallSel').value = q;
   $('#fallSel').addEventListener('change', () => zeigeFall($('#fallSel').value));
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => FALL && render(), 250); });

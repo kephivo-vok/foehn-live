@@ -80,13 +80,18 @@ jobs:
       - name: Verlauf für den Zeitraffer speichern und ausdünnen
         run: python3 verlauf.py --daten site --arbeit site/wetterring-data/verlauf --ablage faelle/verlauf --seite site/verlauf || echo "Verlauf fehlgeschlagen."
 
+      # Föhnfälle je Station (eigener Beginn und eigenes Ende) aus dem 10-Minuten-Verlauf, auch rückwirkend;
+      # daraus die Ereignisse für die Meldung «Föhnfall beendet – bitte prüfen»
+      - name: Föhnfälle je Station
+        run: python3 stationsfaelle.py --verlauf faelle/verlauf site/wetterring-data/verlauf --ablage faelle/stationsfaelle.json --seite site/stationsfaelle.json --liechtenstein faelle/foehnfaelle.json || echo "Föhnfälle je Station fehlgeschlagen."
+
       # ntfy: Sturmböen über 75 km/h und 10-Minuten-Mittel über 80 km/h, danach jeder neue Tageshöchstwert je Station (auch Windbirds,
       # deshalb nach dem Verlauf).
       # Das Thema steht im Geheimnis NTFY_TOPIC (vom Nutzer gesetzt); ohne es wird nur protokolliert.
       - name: Benachrichtigungen (ntfy)
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python3 benachrichtigung.py --daten site --faelle faelle/foehnfaelle.json || echo "Benachrichtigung fehlgeschlagen."
+        run: python3 benachrichtigung.py --daten site --faelle faelle/foehnfaelle.json --stationsfaelle site/stationsfaelle.json || echo "Benachrichtigung fehlgeschlagen."
 
       - name: Föhn an Windbird-Stationen mit der Referenzstation bestätigen
         run: python3 windbird_pruefung.py --verlauf faelle/verlauf site/wetterring-data/verlauf --out site/windbird-pruefung.json --verdacht faelle/wb-verdacht.json || echo "Windbird-Prüfung fehlgeschlagen."
@@ -97,6 +102,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           msg=""
           if [ -n "$(git status --porcelain faelle/foehnfaelle.json)" ]; then git add faelle/foehnfaelle.json; msg="Föhnfall aufgezeichnet"; fi
+          if [ -n "$(git status --porcelain faelle/stationsfaelle.json)" ]; then git add faelle/stationsfaelle.json; msg="${msg:-Föhnfälle je Station}"; fi
           # Stundenarchiv höchstens einmal pro Stunde (sonst alle 5 Minuten ein Eintrag); neue Jahresdatei sofort
           if [ -n "$(git status --porcelain faelle/archiv)" ]; then
             if [ "$(date -u +%M)" -lt 6 ] || [ -n "$(git status --porcelain faelle/archiv | grep '^??')" ] || [ -n "$msg" ]; then
