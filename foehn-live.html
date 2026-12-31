@@ -1564,13 +1564,17 @@ function renderOutlookHead(sids) {
   const nameOf = sid => { const m = [...SMN, ...WR].find(q => q.abbr === sid); return m ? m.name : sid === 'balzers-oksaboda' ? 'Balzers Oksaboda' : sid; };
   const maj = ensPeriods('balzers-oksaboda', .5), pE = maj.length ? Math.round(100 * Math.max(...maj.map(q => q.pmax))) : null;
   const depth = fc && fc.on ? fc.s.split(' · ')[0] : null;
-  // Güller- oder Dimmerföhn im Modell: im Ausblick ergänzen, wenn mindestens ein Drittel der Föhnstunden so eingeteilt ist
+  // Güller- oder Dimmerföhn laut Modell («Welcher Föhn ist es?», Vorhersage) im Ausblick ergänzen: «zeitweise», wenn nur ein
+  // Teil der Föhnstunden so eingeteilt ist, ohne «zeitweise», wenn alle; beide genannt, wenn beide vorkommen
   let ftFc = null;
   if (a != null && FTMOD.length) {
     const z = { seicht: 0, hoch: 0, gueller: 0, dimmer: 0 }, e = b ?? (fc ? fc.last : NOW());
     for (const p of FTMOD) if (p.t >= a && p.t <= e && p.r.t in z) z[p.r.t]++;
     const all = z.seicht + z.hoch + z.gueller + z.dimmer, nass = z.gueller + z.dimmer;
-    if (all && nass * 3 >= all) ftFc = FT[z.dimmer > z.gueller ? 'dimmer' : 'gueller'].l;
+    if (all && nass * 3 >= all) {
+      const n = z.gueller && z.dimmer ? 'Güller- und Dimmerföhn' : z.dimmer ? 'Dimmerföhn' : 'Güllerföhn';
+      ftFc = (nass < all ? 'zeitweise ' : '') + n;
+    }
   }
   // Details: Modellquelle, Ensemble-Zeitraum und Föhn je Tag (bisher sichtbar, jetzt eingeklappt)
   const ept = ensPeriodTxt('balzers-oksaboda', false), e2 = ens2Txt('balzers-oksaboda');
