@@ -2648,6 +2648,8 @@ function fallHtml(c, live, verd) {
     c.ohne_suedueberdruck_h ? `<div>Föhn ohne Südüberdruck<b>${f1(c.ohne_suedueberdruck_h)} h</b>Lugano – Zürich höchstens 0 hPa${verd ? ' – deshalb Verdachtsfall' : ''}</div>` : '',
     c.vaduz && c.vaduz.tmax != null ? `<div>Vaduz, höchste Temperatur<b>${f1(c.vaduz.tmax)} °C</b></div>` : '',
     c.vaduz && c.vaduz.umin != null ? `<div>Vaduz, tiefste Feuchte<b>${r0(c.vaduz.umin)} %</b></div>` : '',
+    c.balzers_oksaboda && c.balzers_oksaboda.tmax != null ? `<div>Balzers Oksaboda, höchste Temperatur<b>${f1(c.balzers_oksaboda.tmax)} °C</b></div>` : '',
+    c.balzers_oksaboda && c.balzers_oksaboda.umin != null ? `<div>Balzers Oksaboda, tiefste Feuchte<b>${r0(c.balzers_oksaboda.umin)} %</b></div>` : '',
     c.vaduz ? `<div>Niederschlag Vaduz<b>${f1(c.vaduz.regen_mm)} mm</b></div>` : '',
     c.balzers_oksaboda_regen_mm != null ? `<div>Niederschlag Balzers Oksaboda<b>${f1(c.balzers_oksaboda_regen_mm)} mm</b></div>` : '', verFall(c)].join('');
   const rows = (c.stationen || []).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.netz)}</td><td class="n">${x.foehn_h ? f1(x.foehn_h) : '–'}</td><td class="n">${x.mischluft_h ? f1(x.mischluft_h) : '–'}</td><td class="n">${r0(x.mittel_kmh)}</td><td class="n" style="color:${gustCol(x.boe_kmh)}">${r0(x.boe_kmh)}</td><td>${x.boe_zeit ? dShort(x.boe_zeit) : ''}</td><td>${x.stufe_max != null ? labelChip(stufeLabel(x.stufe_max)) + (stufeDauer(x) != null ? ` <small>${f1(stufeDauer(x))} h</small>` : '') : '–'}</td></tr>`).join('');

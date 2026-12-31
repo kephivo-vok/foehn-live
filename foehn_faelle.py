@@ -242,7 +242,7 @@ def foehn_index_wr_detail(rows, gue, w, h):
 # ---- Kennzahlen eines Falles ----
 def new_stats():
     return {'st': {}, 'gust': None, 'dp': None, 'dp_min': None, 'odp': 0, 'vad': {'tmax': None, 'umin': None, 'rr': 0.0},
-            'bal_rr': 0.0, 'n': 0}
+            'bal_rr': 0.0, 'bal': {'tmax': None, 'umin': None}, 'n': 0}
 
 
 def mx(a, b):
@@ -344,6 +344,9 @@ def add_slot(S, t, data, idx):
     b = data.get('balzers-oksaboda', {}).get(t)
     if b:
         S['bal_rr'] += b.get('R') or 0
+        B = S.setdefault('bal', {'tmax': None, 'umin': None})
+        B['tmax'] = mx(B['tmax'], b.get('T'))
+        B['umin'] = mn(B['umin'], b.get('U'))
 
 
 def merge(A, B):
@@ -369,6 +372,9 @@ def merge(A, B):
     A['vad']['umin'] = mn(A['vad']['umin'], B['vad']['umin'])
     A['vad']['rr'] += B['vad']['rr']
     A['bal_rr'] += B['bal_rr']
+    a_b, b_b = A.setdefault('bal', {'tmax': None, 'umin': None}), B.get('bal') or {}
+    a_b['tmax'] = mx(a_b['tmax'], b_b.get('tmax'))
+    a_b['umin'] = mn(a_b['umin'], b_b.get('umin'))
 
 
 def iso(t):
@@ -413,6 +419,7 @@ def summary(case, end=None):
         'verdacht': bool(S.get('fdp')) and S.get('odp', 0) > S.get('fdp', 0) / 2,
         'vaduz': {'tmax': S['vad']['tmax'], 'umin': S['vad']['umin'], 'regen_mm': round(S['vad']['rr'], 1)},
         'balzers_oksaboda_regen_mm': round(S['bal_rr'], 1),
+        'balzers_oksaboda': {'tmax': (S.get('bal') or {}).get('tmax'), 'umin': (S.get('bal') or {}).get('umin')},
         'stationen': st,
     }
 
@@ -538,7 +545,7 @@ def main():
     neu_liste = False
     # Ändern sich die Ersatzregeln (DD_DEFEKT), die Kennzahlen des laufenden Falls und der abgeschlossenen Fälle, deren
     # Messdaten noch vorhanden sind, rückwirkend neu berechnen
-    sig = json.dumps([DD_DEFEKT, STURM_KMH, 'v3'], sort_keys=True)   # v3: Hinweis Föhn ohne Südüberdruck
+    sig = json.dumps([DD_DEFEKT, STURM_KMH, 'v4'], sort_keys=True)   # v3: Hinweis Föhn ohne Südüberdruck, v4: Tmax/Umin Balzers Oksaboda
     if Z.get('defekt') != sig and 'last' in Z:
         if case:
             neu_rechnen(case)

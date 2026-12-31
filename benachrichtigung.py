@@ -23,6 +23,10 @@ Föhnfall beendet (Wunsch vom 31.12.2026): Sobald ein Föhnfall abgeschlossen is
 Verdachtsfall), kommt eine Meldung mit Link auf die Seite «Föhnfall prüfen» (pruefen.html?fall=…). Dort setzt der Nutzer
 Beginn und Ende je Station von Hand. Schon vorhandene Fälle werden beim ersten Mal nur vorgemerkt.
 
+Föhndurchbruch (Wunsch vom 31.12.2026): Meldung, sobald in Vaduz, Balzers Oksaboda oder Balzers Mäls laut Föhnindex
+(Messung) Föhn weht, nachdem dort mindestens 3 Stunden kein Föhn gemessen wurde. Liegt bei einer Sturmböe (über 75 km/h)
+an der Station Föhn oder Föhnmischluft vor, heisst die Meldung «Föhnsturm» statt «Sturmböe».
+
 Aufruf: python3 benachrichtigung.py --daten site [--faelle faelle/foehnfaelle.json] [--test]
 """
 from __future__ import annotations
@@ -66,6 +70,39 @@ def senden(topic, titel, text, prio=3, tags=('dash',), click=SEITE):
         return False
     print('  gesendet:', titel, '–', text)
     return ok
+
+
+DURCH = ['VAD', 'balzers-oksaboda', 'balzers-maels']   # Stationen für die Meldung «Föhndurchbruch»
+RUHE = 3 * 3600                                          # so lange vorher kein Föhn, damit es ein neuer Durchbruch ist
+
+
+def durchbruch_melden(topic, idx, zustand, erstlauf, jetzt):
+    """Föhndurchbruch je Station: jüngster Föhnindex (höchstens 60 Minuten alt) = Föhn (2), davor 3 Stunden kein Föhn."""
+    z = zustand.setdefault('_durch', {})
+    for sid in DURCH:
+        I = idx.get(sid) or {}
+        ts = sorted(t for t, v in I.items() if v is not None)
+        if not ts or jetzt - ts[-1] > 3600:
+            continue
+        t_last = ts[-1]
+        if I[t_last] != 2:
+            continue
+        # Beginn der laufenden Föhnphase (zusammenhängende Termine mit Föhn, Lücken bis 20 Minuten überbrückt)
+        k = len(ts) - 1
+        while k > 0 and I[ts[k - 1]] == 2 and ts[k] - ts[k - 1] <= 1200:
+            k -= 1
+        beginn = ts[k]
+        if z.get(sid) == beginn:
+            continue                                   # schon gemeldet
+        vorher = [t for t in ts if beginn - RUHE <= t < beginn]
+        neu = not any(I[t] == 2 for t in vorher) and len(vorher) >= 6   # 3 h ohne Föhn (mind. 6 Werte vorhanden)
+        if erstlauf or not neu:
+            z[sid] = beginn                            # nur vormerken
+            continue
+        name = STATIONEN.get(sid, (sid,))[0]
+        if senden(topic, f'Föhndurchbruch in {name}', f'Föhn gemessen ab {lokal(beginn).strftime("%H:%M")} Uhr '
+                  f'(Föhnindex {"MeteoSchweiz" if sid == "VAD" else "Wetterring"}).', 4, ('dash',)):
+            z[sid] = beginn
 
 
 def windbirds(daten, jetzt):
@@ -149,7 +186,12 @@ def main():
     abruf = ff.load_json(os.path.join(a.daten, 'wetterring-data', '_abruf.json'), {})
     heute = dt.datetime.now(TZ).date().isoformat()
 
-    wb = windbirds(a.daten, int(dt.datetime.now(dt.timezone.utc).timestamp()))
+    try:                                           # gemessener Föhnindex (wie bei den Föhnfällen)
+        _, idx = ff.laden(a.daten)
+    except Exception as e:
+        print('Föhnindex nicht verfügbar:', e); idx = {}
+    jetzt_s = int(dt.datetime.now(dt.timezone.utc).timestamp())
+    wb = windbirds(a.daten, jetzt_s)
     alle = {**{sid: (n, q, None) for sid, (n, q) in STATIONEN.items()}, **{sid: (n, 'Windbird', r) for sid, (n, r) in wb.items()}}
     for sid, (name, quelle, rows) in alle.items():
         if rows is None:
@@ -175,7 +217,9 @@ def main():
             zeit = lokal(t).strftime('%H:%M')
             erst = alt <= schwelle
             if art == 'boe':
-                titel = f'Sturmböe in {name}: {round(wert)} km/h' if erst else f'{name}: neue Tagesspitze {round(wert)} km/h'
+                fi = (idx.get(sid) or {}).get(t // 600 * 600)
+                art_txt = 'Föhnsturm' if fi is not None and fi >= 1 else 'Sturmböe'
+                titel = f'{art_txt} in {name}: {round(wert)} km/h' if erst else f'{name}: neue Tagesspitze {round(wert)} km/h'
                 text = (f'Böenspitze {round(wert)} km/h um {zeit} Uhr ({quelle})' +
                         ('' if erst else f', bisher {round(alt)} km/h'))
             else:
@@ -187,6 +231,8 @@ def main():
                 z[art] = wert                     # nur bei Erfolg, sonst beim nächsten Lauf erneut
         zustand[sid] = z
 
+    if idx:
+        durchbruch_melden(topic, idx, zustand, erstlauf, jetzt_s)
     if a.faelle:
         faelle_melden(topic, a.faelle, zustand)
     ff.save_json(pfad, zustand)

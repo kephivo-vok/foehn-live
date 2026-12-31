@@ -29,6 +29,7 @@ button[aria-pressed=true]{background:var(--sky);color:#fff;border-color:var(--sk
 details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--sky)}
 textarea{width:100%;min-height:70px;padding:8px}
 .ok{color:#1f8a4c;font-weight:600}
+.ausb{margin:14px 0 6px}.ausb h2{margin-bottom:2px}.ausb svg{width:100%;display:block}
 .tip{position:fixed;pointer-events:none;background:#0f1d2b;color:#fff;font-size:13px;padding:5px 8px;border-radius:6px;display:none;z-index:5;white-space:nowrap}
 </style>
 </head>
@@ -43,6 +44,7 @@ textarea{width:100%;min-height:70px;padding:8px}
     Mit «Automatik stimmt» übernimmst du die automatische Einstufung, mit «kein Föhn» hältst du fest, dass dort kein Föhn wehte.
     Am Schluss «Einstufung senden»: Es öffnet sich GitHub mit einem fertigen Eintrag – dort nur noch «Create» bzw. «Submit» drücken.
   </div>
+  <div id="ausb"></div>
   <div class="leg" id="leg"></div>
   <div id="box"><p class="mut">Lade …</p></div>
   <div id="fuss" hidden>
@@ -178,7 +180,39 @@ function stationen() {
   const mit = all.filter(s => (s.foehn_h || 0) + (s.mischluft_h || 0) > 0 || WAHL[s.id]), ohne = all.filter(s => !mit.includes(s));
   return { mit, ohne };
 }
+// Ausbreitung im Tal: je Station (Norden oben) die automatische Einstufung als Band, dazu Beginn und Ende;
+// von Hand gesetzte Zeiten als grüne bzw. rote Striche
+function ausbreitung() {
+  const ids = ORDER.filter(id => D[id] && D[id].size), im = new Map((FALL.stationen || []).map(s => [s.id, s]));
+  if (!ids.length) { $('#ausb').innerHTML = ''; return; }
+  const W = Math.max(320, Math.min(1060, $('#box').clientWidth || 700)), narrow = W < 560, pl = narrow ? 100 : 150, pr = narrow ? 76 : 110, rh = 20, top = 4;
+  const H = top + ids.length * rh + 24, X = t => pl + (t - T0) / (T1 - T0) * (W - pl - pr);
+  let o = '';
+  const pxh = (W - pl - pr) / ((T1 - T0) / 36e5), st = [1, 2, 3, 6].find(h => h * pxh >= 42) || 6;
+  for (let t = Math.ceil(T0 / 36e5) * 36e5; t <= T1; t += 36e5) {
+    const h = +new Date(t).toLocaleString('de-CH', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+    o += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${H - 22}" stroke="var(--line)" stroke-width="${h === 0 ? 1.6 : 1}"/>`;
+    if (h % st === 0) o += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${h === 0 ? tagTxt(t).split(',')[0] : hm(t)}</text>`;
+  }
+  const beg = [];
+  ids.forEach((id, j) => {
+    const y = top + j * rh, name = (im.get(id) || {}).name || NAMEN[id] || id, a = auto(id), w = WAHL[id] || {};
+    o += `<text x="${pl - 6}" y="${y + 14}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(narrow && name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>`;
+    o += `<rect x="${pl}" y="${y + 3}" width="${W - pl - pr}" height="${rh - 6}" fill="var(--card)"/>`;
+    for (const [t, e] of D[id]) if (e[3] >= 1) o += `<rect x="${X(t - TEN).toFixed(1)}" y="${y + 3}" width="${(X(t) - X(t - TEN) + .4).toFixed(1)}" height="${rh - 6}" fill="${ICOL[e[3]]}"/>`;
+    if (w.beginn) o += `<line x1="${X(parseIso(w.beginn))}" x2="${X(parseIso(w.beginn))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#1f8a4c" stroke-width="2.4"/>`;
+    if (w.ende) o += `<line x1="${X(parseIso(w.ende))}" x2="${X(parseIso(w.ende))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#c0392b" stroke-width="2.4"/>`;
+    // rechts: Beginn und Ende (von Hand, sonst automatisch)
+    const b = w.kein_foehn ? null : w.beginn ? parseIso(w.beginn) : a ? a.beginn - TEN : null, e = w.kein_foehn ? null : w.ende ? parseIso(w.ende) : a ? a.ende : null;
+    o += `<text x="${W - pr + 6}" y="${y + 14}" font-size="11" fill="${w.beginn || w.kein_foehn ? 'var(--ink)' : 'var(--mut)'}">${w.kein_foehn ? 'kein Föhn' : b != null ? `${hm(b)}–${e != null ? hm(e) : '…'}` : '–'}</text>`;
+    if (b != null) beg.push([b, name]);
+  });
+  beg.sort((x, y) => x[0] - y[0]);
+  const satz = beg.length > 1 ? `Föhn zuerst in ${esc(beg[0][1])} (${hm(beg[0][0])}), zuletzt in ${esc(beg[beg.length - 1][1])} (${hm(beg[beg.length - 1][0])}).` : '';
+  $('#ausb').innerHTML = `<div class="ausb"><h2>Ausbreitung im Tal</h2><p class="small mut" style="margin:0 0 6px">Föhn (rot) und Föhnmischluft (gelb) je Station, Norden oben. Rechts Beginn und Ende – grau automatisch, schwarz von Hand gesetzt. ${satz}</p><svg viewBox="0 0 ${W} ${H}">${o}</svg></div>`;
+}
 function render() {
+  ausbreitung();
   const { mit, ohne } = stationen();
   $('#box').innerHTML = mit.length ? mit.map(stHtml).join('') : '<p class="mut">Keine Verlaufsdaten für diesen Fall gefunden.</p>';
   $('#box2').innerHTML = ohne.map(stHtml).join('');
@@ -210,7 +244,7 @@ document.addEventListener('click', ev => {
     speichere(); neu(sid);
   }
 });
-function neu(sid) { const el = document.querySelector(`.st[data-sid="${CSS.escape(sid)}"]`); if (!el) return render();
+function neu(sid) { ausbreitung(); const el = document.querySelector(`.st[data-sid="${CSS.escape(sid)}"]`); if (!el) return render();
   const s = [...stationen().mit, ...stationen().ohne].find(x => x.id === sid); if (s) el.outerHTML = stHtml(s); }
 // Hinweis beim Darüberfahren: Zeit und Werte
 document.addEventListener('pointermove', ev => {
