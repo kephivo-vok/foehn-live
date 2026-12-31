@@ -56,6 +56,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 @media(max-width:600px){#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px}
+#perSt b.tmx{font-weight:600;border-radius:4px;padding:0 4px}
 .figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
 .fig{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 14px}
 @media(max-width:1000px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig.wide{grid-column:1/-1}}
@@ -1085,12 +1086,25 @@ async function loadHist() {
 
 /* ===================== Kopfbereich ===================== */
 const HERO_OHNE = new Set(['GUT']);
+// höchste Böe seit Mitternacht (Ortszeit) an einer Station: {v km/h, t}
+function dayMaxGust(abbr) {
+  const s = smn.get(abbr); if (!s || !s.rows) return null;
+  const day = t => new Date(t).toLocaleDateString('en-CA', tz), heute = day(NOW()); let best = null;
+  for (const r of s.rows) if (r.FX != null && r.FX * 3.6 <= 200 && day(r.t) === heute && (!best || r.FX > best.FX)) best = r;
+  return best ? { v: best.FX * 3.6, t: best.t } : null;
+}
+function dayMaxTxt(abbr) {
+  const m = dayMaxGust(abbr); if (!m) return '';
+  const bg = vlCol(m.v, VL_SCALE.fx), dark = m.v >= 75;
+  return `&nbsp;· <span class="nw">Tagesmax <b class="tmx" style="background:${bg};color:${dark ? '#fff' : '#0f1d2b'}">${r0(m.v)}&nbsp;km/h</b> ${hm(m.t)}</span>`;
+}
 function renderHero() {
   const rows = []; let best = -1, nOn = 0, nAll = 0, worst = null;
   const rank = L => L ? KAT.findIndex(x => x.t === L.t) : -1;
   const labNow = (abbr, idx) => { const n = smnNow(abbr); return foehnLabel(idx, gust10(abbr), n.L && n.L.t, abbr); };
   // Böenspitze der letzten 10 Minuten und Zeit der Messung (bei Wetterring-Minutenwerten: gleitende 10 Minuten)
-  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? `&nbsp;· <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g}&nbsp;· <span class="nw">${hm(n.L.t)}</span>`; };
+  // dazu die höchste Böe des heutigen Tages (Ortszeit) mit Zeit, gefärbt nach der Böenskala des Föhnverlaufs
+  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? `&nbsp;· <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g}&nbsp;· <span class="nw">${hm(n.L.t)}</span>${dayMaxTxt(abbr)}`; };
   // Föhnsturm bezieht sich auf die aktuelle Böe: höchste Böe der letzten 10 Minuten (Wetterring minütlich gleitend)
   const gust10 = abbr => { const n = smnNow(abbr); return n.fresh && n.L && n.L.FX != null ? n.L.FX * 3.6 : null; };
   // Güttingen erscheint im Überblick oben nicht (sonst überall: Karte, Verlauf, Statistik)
