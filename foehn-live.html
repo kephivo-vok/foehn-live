@@ -1577,7 +1577,9 @@ function renderDruck() {
   o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".4"/>`;
   for (const a of axisTicks(t0, t1, (W - pl - pr) / Math.max(1, (t1 - t0) / 36e5))) o += `<text x="${Math.min(X(a.t), W - 16)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
   const line = a => a.map((p, i) => (i && p.t - a[i - 1].t > 3 * 36e5 || !i ? 'M' : 'L') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
-  // Bandbreite des Ensembles: Fläche zwischen tiefstem und höchstem Mitglied, Ränder als schwarze Linien
+  // Bandbreite des Ensembles: Fläche zwischen 10. und 90. Perzentil, Ränder als schwarze Linien; Beginn beim Messwert
+  { const a0 = obs.length && NOW() - obs[obs.length - 1].t < 3 * 36e5 ? obs[obs.length - 1] : null;
+    if (a0 && band.length) { const rest = band.filter(p => p.t > a0.t); band.length = 0; band.push({ t: a0.t, a: a0.v, b: a0.v }, ...rest); } }
   if (band.length > 1) {
     const seg = []; let cur = [];
     band.forEach((p, i) => { if (i && p.t - band[i - 1].t > 3 * 36e5) { seg.push(cur); cur = []; } cur.push(p); }); seg.push(cur);
@@ -1587,7 +1589,11 @@ function renderDruck() {
       o += `<polyline points="${up.join(' ')}" fill="none" stroke="#000" stroke-width="1.2"/><polyline points="${dn.join(' ')}" fill="none" stroke="#000" stroke-width="1.2"/>`;
     }
   }
-  const m1 = mod.filter(p => !p.m2), m2 = mod.filter(p => p.m2);
+  // Vorhersage gebündelt beim letzten Messwert beginnen lassen: Modelllinie und Ensemble-Band starten dort
+  const anc = obs.length && NOW() - obs[obs.length - 1].t < 3 * 36e5 ? obs[obs.length - 1] : null;
+  const modA = anc ? mod.filter(p => p.t > anc.t) : mod;
+  const m1 = modA.filter(p => !p.m2), m2 = modA.filter(p => p.m2);
+  if (anc) (m1.length ? m1 : m2).unshift({ t: anc.t, v: anc.v });
   if (m1.length && m2.length) m2.unshift(m1[m1.length - 1]);                    // Linie ohne Lücke an der Modellgrenze
   if (m1.length) o += `<path d="${line(m1)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>`;
   if (m2.length) o += `<path d="${line(m2)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round"/>`;
@@ -3116,7 +3122,11 @@ function renderVerlauf() {
       const y0 = pt + j * rh, yb = y0 + rh - 4, Y = v => yb - Math.min(v, top) / top * (rh - 10); hitRows.push({ x, y: y0, h: rh, Y });
       o += `<rect x="${pl}" y="${y0 + 2}" width="${X(t1) - pl}" height="${rh - 6}" fill="var(--card)"/>`;
       o += vlRuns(x, e => e.c >= 1 ? VL_CATC[e.c] : null, X, y0 + 2, rh - 6, .35);
-      { const F = fcPts(x); if (F.length > 1) {                // Vorhersage gestrichelt
+      { let F = fcPts(x);
+        // gebündelter Start: letzter Messwert der Station (höchstens 2 h alt) als erster Punkt aller Vorhersagelinien
+        const L = [...x.d.entries()].filter(([, e]) => e.fx != null || e.ff != null).sort((a, b) => b[0] - a[0])[0];
+        if (F.length && L && t1 - L[0] <= 2 * 36e5) { F = [[L[0], { ff: L[1].ff, fx: L[1].fx, b10: L[1].fx, b90: L[1].fx, src: F[0][1].src }], ...F.filter(([t]) => t > L[0])]; }
+        if (F.length > 1) {                // Vorhersage gestrichelt
         const pf = k => F.filter(([, v]) => v[k] != null).map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v[k]).toFixed(1)}`).join('');
         // Bandbreite der Ensemble-Böen (10.–90. Perzentil) als graue Fläche mit dünnen Randlinien, wie bei der Druckdifferenz
         const B = F.filter(([, v]) => v.b10 != null && v.b90 != null);
