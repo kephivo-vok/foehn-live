@@ -149,7 +149,8 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 @media(max-width:600px){.vlBar{gap:6px 12px}.vlBar button{min-height:36px;font-size:14px;padding:0 9px}.vlBar .grp>span{width:100%;margin-bottom:-2px}}
 .vlBar button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}
 #vlBox{position:relative}
-#vlSvg{width:100%;display:block;touch-action:pan-y}
+#vlSvg{width:100%;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#vlZoomBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}#vlZoomBar[hidden]{display:none}#vlZoomBar button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .vlTip{position:absolute;z-index:5;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none;max-width:280px}
 .vlTip small{color:var(--mut)}
 .vlLeg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:8px 0}
@@ -165,13 +166,14 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehnverlauf">
  <div class="wrap">
   <h2>Föhnverlauf der Stationen</h2>
-  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden, die graue Fläche zeigt, wo die Böen in den meisten Ensembleläufen liegen; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte.</p>
+  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden, die graue Fläche zeigt, wo die Böen in den meisten Ensembleläufen liegen; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte. Zum Vergrössern waagrecht über einen Zeitabschnitt ziehen oder mit zwei Fingern zoomen; Doppelklick oder Doppeltipp zeigt wieder den ganzen Zeitraum.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
    <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button><button type="button" data-v="gf" aria-pressed="false">Böenfaktor</button></div>
-   <div class="grp" id="vlRange"><span>Zeitraum</span><button type="button" data-h="24" aria-pressed="true">24 h</button><button type="button" data-h="48" aria-pressed="false">48 h</button></div>
-   <div class="grp" id="vlFc" hidden><span>Vorhersage</span><button type="button" data-f="24" aria-pressed="true">24 h</button><button type="button" data-f="48" aria-pressed="false">48 h</button></div>
+   <div class="grp" id="vlRange"><span>Zeitraum</span><button type="button" data-h="12" aria-pressed="false">12 h</button><button type="button" data-h="24" aria-pressed="true">24 h</button><button type="button" data-h="48" aria-pressed="false">48 h</button></div>
+   <div class="grp" id="vlFc" hidden><span>Vorhersage</span><button type="button" data-f="12" aria-pressed="false">12 h</button><button type="button" data-f="24" aria-pressed="true">24 h</button><button type="button" data-f="48" aria-pressed="false">48 h</button></div>
   </div>
+  <div id="vlZoomBar" class="note" hidden><span id="vlZoomTxt"></span> <button type="button" id="vlZoomReset">Zoom zurücksetzen</button></div>
   <div id="vlBox"><svg id="vlSvg" role="img" aria-label="Föhnverlauf: Mittelwind und Böen der Stationen"></svg></div>
   <div class="vlLeg" id="vlLeg"></div>
   <details id="vlSt"><summary>Stationen auswählen</summary><div id="vlStList"></div></details>
@@ -3028,7 +3030,8 @@ function safe(name, f) {
 /* ===================== Föhnverlauf der Stationen ===================== */
 let vlAb = null;   // ab hier ist der gespeicherte Verlauf angefordert
 const VLV = { mode: 'band', v: 'cat', h: 24, f: 24, sel: null, off: new Set() };
-try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: z.h || 24, f: z.f === 48 ? 48 : 24 }); if (z.sel) { VLV.sel = new Set(z.sel); VLV.custom = true; } } } catch (e) {}
+let VLZ = null;   // Zoom-Ausschnitt {a, b} (ms) oder null = ganzer Zeitraum
+try { const z = JSON.parse(localStorage.getItem('foehnVerlauf') || 'null'); if (z) { Object.assign(VLV, { mode: z.mode || 'band', v: z.v || 'cat', h: [12, 24, 48].includes(z.h) ? z.h : 24, f: [12, 24, 48].includes(z.f) ? z.f : 24 }); if (z.sel) { VLV.sel = new Set(z.sel); VLV.custom = true; } } } catch (e) {}
 const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify({ mode: VLV.mode, v: VLV.v, h: VLV.h, f: VLV.f, sel: VLV.custom && VLV.sel ? [...VLV.sel] : null })); } catch (e) {} };
 // Kategorie einer 10-Minuten-Zeile: 0 kein Föhn … 6 extremer Föhnorkan (wie stufe()); null ohne Einstufung
 const vlCat = (i, fx, t, id) => stufe(i, fx, t, id);
@@ -3109,12 +3112,17 @@ function renderVerlauf() {
   $('#vlFc').hidden = !(VLV.mode === 'multi' && (ENS || ENS2));
   $$('#vlFc button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.f === VLV.f)));
   const fcPts = x => { const M = fcH ? modelWind(x.id) : null; return M ? [...M.entries()].filter(([t]) => t > t1 - 36e5 && t <= t2).sort((a, b) => a[0] - b[0]) : []; };
-  const X = t => pl + (t - t0) / (t2 - t0) * (W - pl - pr), cw = (W - pl - pr) / n;
+  // Zoom: sichtbares Zeitfenster [v0, v1] innerhalb des ganzen Zeitraums [t0, t2] (durch Ziehen oder zwei Finger)
+  let v0 = t0, v1 = t2;
+  if (VLZ) { const w = Math.min(t2 - t0, Math.max(30 * 60e3, VLZ.b - VLZ.a)); v0 = Math.max(t0, Math.min(VLZ.a, t2 - w)); v1 = v0 + w; if (v0 <= t0 && v1 >= t2) VLZ = null; else { VLZ = { a: v0, b: v1 }; } }
+  { const zb = $('#vlZoomBar'); if (zb) { zb.hidden = !VLZ; if (VLZ) $('#vlZoomTxt').textContent = `Ausschnitt ${new Date(v0).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })} – ${new Date(v1).toLocaleString('de-CH', { ...tz, weekday: 'short', hour: '2-digit', minute: '2-digit' })}`; } }
+  const X = t => pl + (t - v0) / (v1 - v0) * (W - pl - pr), cw = (W - pl - pr) / n;
+  svg._map = { t0, t2, v0, v1, pl, pr, W };
   const nm = x => narrow && x.name.length > 13 ? x.name.slice(0, 12) + '…' : x.name;
   // Zeitachse: alle 3 bzw. 6 Stunden, Mitternacht mit Wochentag
-  const tick = (H) => { let o = ''; const pxh = (W - pl - pr) / ((t2 - t0) / 36e5), step = [3, 6, 12, 24].find(h => h * pxh >= 46) * 36e5 || 24 * 36e5;
-    for (let t = Math.ceil(t0 / step) * step; t <= t2; t += step) { const lbl = hm(t) === "00:00" ? new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) : hm(t);
-      o += `<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${H - ax}" stroke="var(--line)"/><text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${lbl}</text>`; }
+  const tick = (H) => { let o = ''; const pxh = (W - pl - pr) / ((v1 - v0) / 36e5), step = [1, 3, 6, 12, 24].find(h => h * pxh >= 46) * 36e5 || 24 * 36e5;
+    for (let t = Math.ceil(v0 / step) * step; t <= v1; t += step) { const lbl = hm(t) === "00:00" ? new Date(t).toLocaleDateString('de-CH', { ...tz, weekday: 'short' }) : hm(t);
+      o += `<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${H - ax}" stroke="var(--line)"/><text data-l="1" x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${lbl}</text>`; }
     return o; };
   let o = '', H, hitRows = [];
   if (VLV.mode === 'band') {
@@ -3122,7 +3130,7 @@ function renderVerlauf() {
     const sc = VL_SCALE[VLV.v];
     S.forEach((x, j) => {
       const y = pt + j * rh; hitRows.push({ x, y, h: rh });
-      o += `<text x="${pl - 6}" y="${y + rh / 2 + 4}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(nm(x))}</text>`;
+      o += `<text data-l="1" x="${pl - 6}" y="${y + rh / 2 + 4}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(nm(x))}</text>`;
       o += `<rect x="${pl}" y="${y + 1}" width="${W - pl - pr}" height="${rh - 2}" fill="var(--card)"/>`;
       o += vlRuns(x, e => VLV.v === 'cat' ? (e.c == null ? VL_NOCAT : VL_CATC[e.c]) : VLV.v === 'gf' ? (gfOf(e) == null ? null : vlCol(gfOf(e), sc)) : e[VLV.v] == null ? null : vlCol(e[VLV.v], sc), X, y + 1, rh - 2, 1);
     });
@@ -3157,8 +3165,8 @@ function renderVerlauf() {
       let lt = null; for (const [t, e] of pts) { if (e.ff == null || (lt != null && t - lt > TEN)) flush(); if (e.ff != null) seg.push([t, e.ff]); lt = t; } flush();
       o += `<path d="${area}" fill="#2a7fbf" opacity=".55"/><path d="${path('fx')}" fill="none" stroke="var(--fcFx)" stroke-width="1.3"/>`;
       o += `<line x1="${pl}" x2="${W - pr}" y1="${yb}" y2="${yb}" stroke="var(--line)"/>`;
-      o += `<text x="${pl - 6}" y="${y0 + 16}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)" font-weight="600">${esc(nm(x))}</text>`;
-      o += `<text x="${pl - 6}" y="${y0 + 30}" text-anchor="end" font-size="10" fill="var(--mut)">${x.net}</text>`;
+      o += `<text data-l="1" x="${pl - 6}" y="${y0 + 16}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)" font-weight="600">${esc(nm(x))}</text>`;
+      o += `<text data-l="1" x="${pl - 6}" y="${y0 + 30}" text-anchor="end" font-size="10" fill="var(--mut)">${x.net}</text>`;
       if (j === 0) o += `<text x="${(fcH ? X(t1) : W - pr) - 4}" y="${y0 + 12}" text-anchor="end" font-size="10" fill="var(--mut)">bis ${top} km/h</text>`;
       if (j === 0 && fcH) o += `<text x="${X(t1) + 4}" y="${y0 + 12}" font-size="10" fill="var(--mut)">Vorhersage →</text>`;
       if (j === 0 && tC2) o += `<text x="${X(tC2) + 4}" y="${y0 + 12}" font-size="10" fill="var(--mut)">ICON-CH2 →</text>`;
@@ -3168,7 +3176,7 @@ function renderVerlauf() {
     const k = VLV.v === 'cat' || VLV.v === 'gf' ? 'fx' : VLV.v; H = narrow ? 300 : 340;
     const top = Math.max(40, Math.ceil(Math.max(...S.flatMap(x => [...x.d.values()].map(e => e[k] ?? 0))) / 20) * 20);
     const Y = v => H - ax - Math.min(v, top) / top * (H - ax - pt - 4);
-    for (let v = 0; v <= top; v += top > 100 ? 40 : 20) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
+    for (let v = 0; v <= top; v += top > 100 ? 40 : 20) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text data-l="1" x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
     for (const [v, c] of [[STORM.sturm, KAT[3].c], [STORM.orkan, KAT[4].c], [STORM.foehnorkan, KAT[5].c], [STORM.extrem, '#000000']]) if (k === 'fx' && v < top) o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="4 3" opacity=".7"/>`;
     const PAL = ['#1f6fb2', '#d9372b', '#2a9d8f', '#e0b400', '#8e1b4f', '#f08a24', '#5a6b7c', '#3fa34d', '#b5179e', '#0f4c81', '#9b5b00', '#e85d75'];
     S.forEach((x, j) => { x.col = PAL[j % PAL.length]; x.dash = j >= PAL.length ? '5 3' : ''; });
@@ -3179,7 +3187,10 @@ function renderVerlauf() {
     hitRows = null; svg._over = { S: vis, k, Y };
   }
   o += `<line class="vlCur" x1="0" x2="0" y1="${pt}" y2="${H - ax}" stroke="var(--ink)" stroke-width="1" opacity="0"/>`;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = o;
+  // Daten auf die Zeichenfläche beschneiden (beim Zoomen), Beschriftungen ausserhalb davon zeichnen
+  { const labs = []; o = o.replace(/<text data-l="1"[^>]*>[\s\S]*?<\/text>/g, m => { labs.push(m); return ''; });
+    o = `<defs><clipPath id="vlClip"><rect x="${pl}" y="0" width="${W - pl - pr}" height="${H}"/></clipPath></defs><g clip-path="url(#vlClip)">${o}</g>${labs.join('')}<rect class="vlSel" x="0" y="${pt}" width="0" height="${H - ax - pt}" fill="var(--sky)" fill-opacity=".18" stroke="var(--sky)" visibility="hidden"/>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = o; vlZoomInit(svg);
   // Legende
   const leg = $('#vlLeg');
   if (VLV.mode === 'over') leg.innerHTML = `<button type="button" data-all="1">alle</button><button type="button" data-all="0">keine</button>` + S.map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${!VLV.off.has(x.id)}"><i style="background:${x.col}"></i>${esc(x.name)}</button>`).join('');
@@ -3196,7 +3207,8 @@ function renderVerlauf() {
   const move = ev => {
     const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width, sy = (ev.clientY - r.top) * H / r.height;
     if (sx < pl || sx > W - pr || sy > H - ax) { tip.hidden = true; cur.setAttribute('opacity', 0); return; }
-    const tr = t0 + (sx - pl) / (W - pl - pr) * (t2 - t0);
+    if (svg._zooming) return;
+    const tr = v0 + (sx - pl) / (W - pl - pr) * (v1 - v0);
     if (fcH && tr > t1 && hitRows) {                        // Vorhersage: Stundenwert des Modells
       const row = hitRows.find(h => sy >= h.y && sy < h.y + h.h); if (!row) { tip.hidden = true; return; }
       const th = Math.ceil(tr / 36e5) * 36e5, M = modelWind(row.x.id), v = M && M.get(th);
@@ -3222,8 +3234,55 @@ function renderVerlauf() {
   svg.onpointerleave = ev => { if (ev.pointerType === 'mouse') { tip.hidden = true; cur.setAttribute('opacity', 0); } };
   if (!box.dataset.tipInit) { box.dataset.tipInit = 1; document.addEventListener('pointerdown', ev => { if (!box.contains(ev.target)) { const t = box.querySelector('.vlTip'), c = box.querySelector('.vlCur'); if (t) t.hidden = true; if (c) c.setAttribute('opacity', 0); } }); }
 }
+/* Zoom im Föhnverlauf: Maus oder ein Finger waagrecht ziehen = Ausschnitt wählen; zwei Finger = zoomen und verschieben;
+   Doppelklick/Doppeltipp oder «Zoom zurücksetzen» = ganzer Zeitraum. Der Ausschnitt gilt für alle Stationen gleichzeitig. */
+function vlZoomInit(svg) {
+  if (svg._zInit) return; svg._zInit = true;
+  const P = new Map(); let drag = null, pinch = null, raf = 0, lastTap = 0;
+  const toX = ev => { const r = svg.getBoundingClientRect(); return (ev.clientX - r.left) * svg._map.W / r.width; };
+  const tOf = x => { const m = svg._map; return m.v0 + (x - m.pl) / (m.W - m.pl - m.pr) * (m.v1 - m.v0); };
+  const redraw = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; safe('Föhnverlauf', renderVerlauf); }); };
+  const sel = () => svg.querySelector('.vlSel');
+  svg.addEventListener('pointerdown', ev => {
+    P.set(ev.pointerId, { x: toX(ev), cx: ev.clientX, cy: ev.clientY });
+    if (P.size === 2) {                                   // zwei Finger: Zoomen beginnt
+      drag = null; const [a, b] = [...P.values()], m = svg._map;
+      pinch = { d0: Math.abs(a.x - b.x) || 1, mid0: (a.x + b.x) / 2, v0: m.v0, v1: m.v1 }; svg._zooming = true;
+    } else if (P.size === 1 && (ev.pointerType === 'mouse' ? ev.button === 0 : true)) drag = { x0: toX(ev), cx: ev.clientX, cy: ev.clientY, on: false };
+  });
+  svg.addEventListener('pointermove', ev => {
+    const p = P.get(ev.pointerId); if (!p) return; p.x = toX(ev);
+    if (pinch && P.size >= 2) {
+      const [a, b] = [...P.values()], m = svg._map, d = Math.abs(a.x - b.x) || 1, mid = (a.x + b.x) / 2;
+      const w0 = pinch.v1 - pinch.v0, w = Math.max(30 * 60e3, Math.min(m.t2 - m.t0, w0 * pinch.d0 / d));
+      const fr = (pinch.mid0 - m.pl) / (m.W - m.pl - m.pr), tMid = pinch.v0 + fr * w0;          // Zeit unter der Fingermitte
+      const fr2 = (mid - m.pl) / (m.W - m.pl - m.pr), a0 = tMid - fr2 * w;
+      VLZ = { a: a0, b: a0 + w }; redraw(); ev.preventDefault(); return;
+    }
+    if (!drag) return;
+    const dx = ev.clientX - drag.cx, dy = ev.clientY - drag.cy;
+    if (!drag.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { drag.on = true; svg._zooming = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} }
+    if (drag.on) { const m = svg._map, xa = Math.max(m.pl, Math.min(drag.x0, p.x)), xb = Math.min(m.W - m.pr, Math.max(drag.x0, p.x)), r = sel();
+      if (r) { r.setAttribute('x', xa); r.setAttribute('width', Math.max(0, xb - xa)); r.setAttribute('visibility', 'visible'); } ev.preventDefault(); }
+  });
+  const end = ev => {
+    const p = P.get(ev.pointerId); P.delete(ev.pointerId);
+    if (pinch) { if (P.size < 2) { pinch = null; setTimeout(() => { svg._zooming = false; }, 50); } return; }
+    if (drag && drag.on && p) {
+      const m = svg._map, xa = Math.max(m.pl, Math.min(drag.x0, p.x)), xb = Math.min(m.W - m.pr, Math.max(drag.x0, p.x));
+      if (xb - xa > 8) { VLZ = { a: tOf(xa), b: tOf(xb) }; redraw(); }
+      const r = sel(); if (r) r.setAttribute('visibility', 'hidden');
+    } else if (ev.type === 'pointerup' && ev.pointerType !== 'mouse') {   // Doppeltipp: zurücksetzen
+      const now = Date.now(); if (VLZ && now - lastTap < 300) { VLZ = null; redraw(); } lastTap = now;
+    }
+    drag = null; setTimeout(() => { svg._zooming = false; }, 50);
+  };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.addEventListener('dblclick', () => { if (VLZ) { VLZ = null; redraw(); } });
+}
 function initVerlauf() {
-  const go = () => { vlSave(); safe('Föhnverlauf', renderVerlauf); };
+  { const b = $('#vlZoomReset'); if (b) b.addEventListener('click', () => { VLZ = null; safe('Föhnverlauf', renderVerlauf); }); }
+  const go = () => { VLZ = null; vlSave(); safe('Föhnverlauf', renderVerlauf); };
   $$('#vlMode button').forEach(b => b.addEventListener('click', () => { VLV.mode = b.dataset.m; if (VLV.mode === 'over' && (VLV.v === 'cat' || VLV.v === 'gf')) VLV.v = 'fx'; go(); }));
   $$('#vlVar button').forEach(b => b.addEventListener('click', () => { VLV.v = b.dataset.v; go(); }));
   $$('#vlRange button').forEach(b => b.addEventListener('click', () => { VLV.h = +b.dataset.h; go(); }));
