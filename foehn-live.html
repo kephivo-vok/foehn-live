@@ -1191,9 +1191,11 @@ function renderHero() {
 
   // Kennzahlen
   const cands = [];
-  for (const s of st.values()) if (fresh(s) && s.live.max != null) cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date });
-  for (const m of SMN.filter(m => !m.aux && !m.mountain)) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t }); }
-  if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt\u00a0· ' + g.n; }
+  // Windbirds: Zustand aus der Föhnschätzung (mit Bestätigung durch die Referenzstation), Stationen mit Föhnindex: gemessen
+  for (const s of st.values()) if (fresh(s) && s.live.max != null) { const l = level(s.live.avg, s.live.max, s.live.dir, s, s.live.date);
+    cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date, z: l < 0 ? '' : l >= 2 ? 'Föhn geschätzt' : 'ohne Föhn (geschätzt)' }); }
+  for (const m of SMN.filter(m => !m.aux && !m.mountain)) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t, z: foehnBei(m.abbr, n.L.t) }); }
+  if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt\u00a0· ' + g.n + (g.z ? ', ' + g.z : ''); }
   if (dp) { $('#fDp').innerHTML = `${dp.v > 0 ? '+' : ''}${f1(dp.v)}<small>hPa</small>`; $('#fDpL').textContent = `Lugano–Zürich · ${DPC[dp.c].t}`; }
   const vad = smn.get('VAD'), t0 = NOW() - 864e5;
   if (vad && vad.rows.length) {
@@ -1214,8 +1216,8 @@ function renderHero() {
   // sonst kann sie höher sein als die Spitzenböe; ebenso die Windbird-Verläufe
   for (const s of st.values()) for (const q of s.hist || []) if (+q.t > t0 && q.max != null && (!pk || q.max / 3.6 > pk.v)) pk = { v: q.max / 3.6, t: +q.t, n: short(s.name) };
   for (const [sid, m] of VL) if (sid[0] === 'w') for (const [t, e] of m) if (t > t0 && e[2] != null && (!pk || e[2] / 3.6 > pk.v)) pk = { v: e[2] / 3.6, t, n: short((VL_WB.get(sid) || ['Windbird'])[0]) };
-  for (const c of cands) if (!pk || c.v / 3.6 > pk.v) pk = { v: c.v / 3.6, t: c.t, n: c.n };
-  if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; const z = pk.id ? foehnBei(pk.id, pk.t) : ''; $('#fPeakL').textContent = `Spitzenböe 24\u00a0h\u00a0· ${pk.n}, ${hm(pk.t)}\u00a0Uhr${z ? ', ' + z : ''}`; }
+  for (const c of cands) if (!pk || c.v / 3.6 > pk.v) pk = { v: c.v / 3.6, t: c.t, n: c.n, z: c.z };
+  if (pk) { $('#fPeak').innerHTML = `${r0(pk.v * 3.6)}<small>km/h</small>`; const z = pk.id ? foehnBei(pk.id, pk.t) : (pk.z || ''); $('#fPeakL').textContent = `Spitzenböe 24\u00a0h\u00a0· ${pk.n}, ${hm(pk.t)}\u00a0Uhr${z ? ', ' + z : ''}`; }
   const times = [...[...st.values()].filter(fresh).map(s => +s.live.date), ...SMN.map(m => smnNow(m.abbr)).filter(n => n.fresh).map(n => n.L.t)];
   if (times.length) $('#stamp').textContent = 'Letzte Meldung ' + hm(Math.max(...times)) + ' Uhr';
   smnWarn();
