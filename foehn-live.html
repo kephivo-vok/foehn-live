@@ -3033,7 +3033,7 @@ const vlSave = () => { try { localStorage.setItem('foehnVerlauf', JSON.stringify
 // Kategorie einer 10-Minuten-Zeile: 0 kein Föhn … 6 extremer Föhnorkan (wie stufe()); null ohne Einstufung
 const vlCat = (i, fx, t, id) => stufe(i, fx, t, id);
 const VL_CATC = ['#dfe9e2', '#f2c14e', '#d9372b', '#c2187a', '#6a1fb0', '#1f4fc9', '#000000'], VL_CATN = KAT.map(k => k.t);
-const VL_SCALE = { fx: [[0, '#eef3f7'], [20, '#bcd7ea'], [30, '#f2c14e'], [50, '#f08a24'], [75, '#d9372b'], [100, '#7b2a8c'], [120, '#1a0420']],   // 100–120 deutlich violett, ab 120 fast schwarz: gut unterscheidbar
+const VL_SCALE = { fx: [[0, '#eef3f7'], [20, '#bcd7ea'], [30, '#f2c14e'], [50, '#f08a24'], [75, '#c2187a'], [100, '#6a1fb0'], [120, '#1f4fc9'], [135, '#000000']],   // ab 75/100/120/135 km/h dieselben Farben wie die Sturmstufen (Föhnsturm, orkanartig, Föhnorkan, extrem)
                    ff: [[0, '#eef3f7'], [10, '#bcd7ea'], [20, '#f2c14e'], [30, '#f08a24'], [40, '#d9372b'], [60, '#7b2a8c'], [80, '#1a0420']] };
 // Böenfaktor = Böe / Mittelwind (nur ab 20 km/h Mittelwind, darunter wird das Verhältnis künstlich gross); eigene Farbreihe
 VL_SCALE.gf = [[0, '#e3f1ee'], [1.4, '#b3dcd3'], [1.7, '#6fbfb3'], [2.0, '#2f8f9d'], [2.5, '#245b8f'], [3.0, '#1d2a5c']];
