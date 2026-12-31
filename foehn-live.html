@@ -34,15 +34,20 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 <body>
 
 <style>
-#hero{background:var(--sky);color:#fff;padding:28px 0 32px}
+#hero{background:var(--sky);color:#fff;padding:28px 0 32px;position:relative;overflow:hidden}
+/* Dorf als Hintergrund hinter Titel und Kacheln; Höhe bis zur Übersichtsbox setzt das Skript */
+#heroBg{position:absolute;left:0;top:0;width:100%;height:340px;display:block;pointer-events:none;background:var(--sky)}
+#hero>.wrap{position:relative}
+#status{margin-top:112px}
+@media(max-width:600px){#status{margin-top:96px}}
 #hero .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
-#hero h1{font-size:clamp(34px,5vw,52px)}
-#stamp{font-size:14px;opacity:.92}
+#hero h1{font-size:clamp(34px,5vw,52px);text-shadow:0 2px 4px rgba(0,25,50,.55),0 0 18px rgba(0,25,50,.45),0 0 2px rgba(0,25,50,.6)}
+#stamp{font-size:14px;text-shadow:0 1px 3px rgba(0,25,50,.7),0 0 10px rgba(0,25,50,.5)}
 #smnWarn{margin:10px 0 4px;padding:9px 14px;border-radius:10px;background:#fff3cd;color:#4d3800;font-size:15px;line-height:1.4}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px}
 #status{background:#fff;color:#0f1d2b;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;--ink:#0f1d2b;--mut:#5a6b7c;--line:#dbe5ee}
 #lvl{display:flex;align-items:center;gap:16px}
-#lvlScene{display:block;width:220px;aspect-ratio:2/1;flex:none;border-radius:12px;border:3px solid #c4ced7;background:#bfe2f6}
+#lvlDot{width:60px;height:60px;border-radius:50%;flex:none;background:#c4ced7;box-shadow:0 0 0 6px rgba(0,0,0,.06)}
 #lvlTxt{font:700 clamp(30px,4.2vw,44px)/1 "Barlow Semi Condensed",sans-serif}
 #lvlSub{color:#5a6b7c;font-size:15px}
 #lvlFc{font-size:15px;font-weight:600;margin-top:6px;color:#1d3b57}
@@ -58,12 +63,12 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
 #perSt div>span{min-width:0}#perSt .nw{white-space:normal;display:inline-block;max-width:100%}#perSt .chip{flex-shrink:0}#perSt .fc{display:block}   /* Ausblick (orange/rot) immer auf eigener Zeile unter der grauen Zeile */#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
-@media(max-width:600px){#lvl{flex-wrap:wrap;align-items:flex-start;gap:12px}#lvlScene{width:100%;aspect-ratio:3/1}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
+@media(max-width:600px){#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px;line-height:1.45}#perSt .fc[title]{cursor:pointer}#perSt .fcx{display:block;font-size:13px;color:#5a6b7c;margin-top:2px}
 #perSt b.tmx{font-weight:600;border-radius:4px;padding:0 4px}
 .figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
-.fig{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 14px}
+.fig{background:rgba(12,40,70,.42);-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px}
 @media(max-width:1000px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig.wide{grid-column:1/-1}}
 /* Stationen am Bildschirm zweispaltig (von oben nach unten lesen: links Nord, rechts weiter südlich), am Handy einspaltig */
 @media(min-width:900px){#perSt{display:block;column-count:2;column-gap:36px}#perSt>div{break-inside:avoid}#perSt>div:nth-child(-n+1){border-top:1px solid #e3eaf1}}
@@ -87,6 +92,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 .roseH button[aria-pressed=true]{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}
 </style>
 <header id="hero">
+ <canvas id="heroBg" aria-hidden="true"></canvas>
  <div class="wrap">
   <div class="top"><h1>Föhn live: Chur bis Bodensee</h1><div id="stamp">Lade Livedaten …</div></div>
   <div id="smnWarn" role="status" hidden></div>
@@ -99,7 +105,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <div class="fig wide"><div class="v" id="fPeak">–</div><div class="l" id="fPeakL">Spitzenböe letzte 24 h</div></div>
    </div>
    <div id="status">
-    <div id="lvl"><canvas id="lvlScene" role="img" aria-label="Verspielte Dorfszene zur aktuellen Föhnstärke"></canvas><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
+    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
     <div id="qHero" hidden></div>
     <details class="stNote"><summary>ⓘ Erklärung der Werte</summary>Böe: höchste Böe der letzten 10 Minuten. Föhnsturm bzw. orkanartiger Föhn, solange diese Böe bei Föhn über 75 bzw. 100 km/h liegt; Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 140 km/h. Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich). Ausblick je Station: Beginn laut Modell und Spanne der Spitzenböen im Ensemble; antippen oder mit der Maus darauf zeigen gibt Modell und Ensemble-Zeitraum.</details>
@@ -572,63 +578,76 @@ footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom
 </footer>
 
 <script>
-/* ===================== Dorfszene im Überblick (Wunsch vom 31.12.2026) =====================
-   Verspielte Darstellung der aktuellen Föhnstärke anstelle des farbigen Punkts: 0 kein Föhn … 6 extremer Föhnorkan.
-   Wind von rechts nach links. Easter Egg: bei gemessenem Güller- oder Dimmerföhn Wolken und Niederschlag,
-   unter 1 °C in Balzers als Schnee. Bei «Bewegung reduzieren» steht die Szene still. */
-window.lvlScene = (function () {
-  const cv = document.getElementById('lvlScene'); if (!cv || !cv.getContext) return null;
+/* ===================== Dorf im Kopf der Seite (Wunsch vom 31.12.2026) =====================
+   Verspielte Darstellung der aktuellen Föhnstärke als Hintergrund hinter Titel und Kacheln: 0 kein Föhn … 6 extremer
+   Föhnorkan, Wind von rechts nach links. Easter Egg: bei gemessenem Güller- oder Dimmerföhn Wolken und Niederschlag,
+   unter 1 °C in Balzers als Schnee. Jedes Gebäude kommt nur einmal vor. Bei «Bewegung reduzieren» steht die Szene still. */
+window.heroScene = (function () {
+  const cv = document.getElementById('heroBg'); if (!cv || !cv.getContext) return null;
   const c = cv.getContext('2d');
   const WIND = [0, .4, 1.1, 1.9, 2.7, 3.5, 4.5];
   const RED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const W = 400, H = 220, G = 190;
   const lerp = (a, b, f) => a + (b - a) * f;
   const rgb = x => x.startsWith('rgb') ? x.match(/\d+/g).map(Number) : x.match(/\w\w/g).map(h => parseInt(h, 16));
   const mix = (c1, c2, f) => { const a = rgb(c1), b = rgb(c2); return 'rgb(' + a.map((v, i) => Math.round(lerp(v, b[i], f))).join(',') + ')'; };
-  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, cowT: 2, chairT: 1, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0, top: [110, 118] };
-  let V = [75, 60, 310], Z = 1.5, sc = 1, vis = true;
+  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, cowT: 3, chairT: 2, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
+  let u = 1.3, Wl = 900, Hl = 300, G = 280, dpr = 1, Z = 1, things = [], ridge = [];
   const add = p => S.parts.push(Object.assign({ rot: 0, vr: 0, life: 9999, seed: Math.random() * 9 }, p));
   const wetTyp = () => S.typ === 'gueller' || S.typ === 'dimmer';
 
-  // Ausschnitt nach Seitenverhältnis: breit (Handy-Streifen) ganzes Dorf, sonst etwas näher
+  // Welt aus der Grösse aufbauen: links (logisch) = Süden = rechts am Bildschirm
   function size() {
-    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const r = cv.getBoundingClientRect(); if (!r.width) return;
+    dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    const a = r.width / r.height, vw = a >= 2.5 ? 400 : 310, vh = vw / a;
-    V = [a >= 2.5 ? 0 : 75, 214 - vh, vw];
-    sc = cv.width / vw;
-    Z = Math.max(1, Math.min(2, 1.15 / (r.width / vw)));   // kleine Teile in kleiner Darstellung grösser zeichnen
+    u = r.width < 600 ? 1.05 : 1.3; Z = r.width < 600 ? 1.3 : 1.1;
+    Wl = r.width / u; Hl = r.height / u; G = Hl - 16;
+    // Hauptgruppe am rechten Bildschirmrand (Windsack, Baum, Haus, Tonne), dann weitere Häuser und Bäume
+    things = [{ ty: 'sock', x: 28 }, { ty: 'tree', x: 92, s: 1, main: true }, { ty: 'house', x: 175, s: 1, roof: '#b8432f', main: true }, { ty: 'bin', x: 252 }];
+    // danach abwechselnd Bäume und lauter verschiedene Gebäude (jedes nur einmal), dann nur noch Bäume
+    const SEQ = [['tree', 60], ['chalet', 110], ['fir', 50], ['town', 70], ['tree', 70], ['barn', 120], ['fir', 50], ['church', 95],
+                 ['tree', 70], ['cottage', 85], ['fir', 50], ['flats', 95], ['tree', 70], ['fir', 50]];
+    let x = 300, i = 0;
+    while (x < Wl + 60) {
+      const [ty, wd] = i < SEQ.length ? SEQ[i] : [i % 2 ? 'fir' : 'tree', i % 2 ? 50 : 70];
+      things.push(ty === 'tree' ? { ty, x: x + 10, s: .8 + (i % 3) * .1 } : ty === 'fir' ? { ty, x: x + 5, s: .85 + (i % 2) * .2 } : { ty, x: x + wd / 2 });
+      x += wd; i++;
+    }
+    // Bergkamm: im Süden (logisch links) höher
+    ridge = []; for (let xx = -20; xx <= Wl + 40; xx += 40) { const f = Math.max(0, 1 - xx / Math.max(600, Wl)); ridge.push([xx, G - 45 - f * 95 - (Math.sin(xx * .03) + Math.sin(xx * .011 + 1)) * 14]); }
   }
+  const trees = () => things.filter(t => t.ty === 'tree');
+  const roofs = () => things.filter(t => t.rw);
+  const mainHouse = () => things.find(t => t.main && t.ty === 'house');
 
   function spawn(f) {
-    const k = S.k, w = S.w;
-    if (Math.random() < .18 * f) add({ ty: 'smoke', x: 262, y: 116, vx: w * .5, vy: -.35, size: 3, life: 140 });
-    const lr = [0, .008, .06, .14, .24, .36, .5][k] / Z;
+    const k = S.k, w = S.w, H = mainHouse();
+    if (Math.random() < .15 * f) add({ ty: 'smoke', x: H.x + 22, y: G - 75, vx: w * .5, vy: -.35, size: 3, life: 140 });
+    const lr = [0, .01, .08, .2, .34, .5, .7][k] * Math.min(2.5, Wl / 500) / Z;
     if (Math.random() < lr * f) {
-      const a = Math.random() * 6.28, r = Math.random() * 24;
-      add({ ty: 'leaf', x: S.top[0] + Math.cos(a) * r, y: S.top[1] - 6 + Math.sin(a) * r * .7, vx: w * .4, vy: -.2, vr: (Math.random() - .5) * .3,
-            col: ['#7fb341', '#e2a72e', '#d0662b', '#a8c64a'][Math.random() * 4 | 0] });
+      const T = trees()[Math.random() * trees().length | 0]; if (T && T.top) {
+        const a = Math.random() * 6.28, r = Math.random() * 22 * T.s;
+        add({ ty: 'leaf', x: T.top[0] + Math.cos(a) * r, y: T.top[1] - 6 + Math.sin(a) * r * .7, vx: w * .4, vy: -.2, vr: (Math.random() - .5) * .3,
+              col: ['#7fb341', '#e2a72e', '#d0662b', '#a8c64a'][Math.random() * 4 | 0] });
+      }
     }
-    if (k === 3 && Math.random() < .006 * f) add({ ty: 'paper', x: -10, y: 160 + Math.random() * 25, vx: w, vy: -.5, vr: .08 });
+    if (k === 3 && Math.random() < .006 * f) add({ ty: 'paper', x: -10, y: G - 30 - Math.random() * 25, vx: w, vy: -.5, vr: .08 });
     if (k >= 3) { S.walkT -= f / 60; if (S.walkT < 0) { S.walkT = 5 + Math.random() * 4; add({ ty: Math.random() < .5 ? 'bag' : 'pot', x: -20, y: G - 6, vx: w * .5, vy: 0 }); } }
+    const B = things.find(t => t.ty === 'bin');
     if (k >= 4 && S.bin > 1.2 && Math.random() < [0, 0, 0, 0, .03, .045, .06][k] / Z * f)
-      add({ ty: 'paper', x: 322, y: 186, vx: w * .6, vy: -1.2 - Math.random() * .6, vr: .1, col: ['#fff', '#e8d9b0', '#c9d8e6'][Math.random() * 3 | 0] });
-    if (k >= 5 && Math.random() < (k === 5 ? .018 : .035) / Z * f) {
-      const x = 215 + Math.random() * 60;
-      add({ ty: 'tile', x, y: 140 - (x < 245 ? (x - 205) : (285 - x)) * .7, vx: w * .3, vy: -1.6 - Math.random(), vr: (Math.random() - .5) * .25 });
+      add({ ty: 'paper', x: B.x + 14, y: G - 4, vx: w * .6, vy: -1.2 - Math.random() * .6, vr: .1, col: ['#fff', '#e8d9b0', '#c9d8e6'][Math.random() * 3 | 0] });
+    if (k >= 5 && Math.random() < (k === 5 ? .025 : .05) / Z * f) {
+      const hs = roofs(), h = hs[Math.random() * hs.length | 0], dx = (Math.random() - .5) * h.rw;
+      add({ ty: 'tile', x: h.x + dx, y: h.ry + Math.abs(dx) * .5, vx: w * .3, vy: -1.6 - Math.random(), vr: (Math.random() - .5) * .25, col: h.rc });
     }
-    if (k >= 5) { S.chairT -= f / 60; if (S.chairT < 0) { S.chairT = 6 + Math.random() * 4; add({ ty: 'chair', x: -30, y: 170, vx: w * .7, vy: 0, vr: .04 }); } }
-    if (k >= 6) { S.cowT -= f / 60; if (S.cowT < 0) { S.cowT = 9 + Math.random() * 4; add({ ty: 'cow', x: -40, y: 70 + Math.random() * 30, vx: 1.5, vy: 0, vr: .012 }); } }
-    // Regen oder Schnee: kommt von oben und – bei viel Wind – auch von der Seite ins Bild
-    if (S.cl > .3) {
-      const vx = S.snow ? w * 1.1 + .15 : w * 1.1 + .4, vy = S.snow ? .7 : 3.7;
-      const top = V[2], side = (G - V[1]) * vx / vy;
+    if (k >= 5) { S.chairT -= f / 60; if (S.chairT < 0) { S.chairT = 6 + Math.random() * 4; add({ ty: 'chair', x: -30, y: G - 20, vx: w * .7, vy: 0, vr: .04 }); } }
+    if (k >= 6) { S.cowT -= f / 60; if (S.cowT < 0) { S.cowT = 9 + Math.random() * 4; add({ ty: 'cow', x: -40, y: G - 120 + Math.random() * 40, vx: 1.5, vy: 0, vr: .012 }); } }
+    if (S.cl > .3) {   // Regen oder Schnee von oben und – bei Wind – von der Seite
+      const vx = S.snow ? w * 1.1 + .15 : w * 1.1 + .4, vy = S.snow ? .7 : 3.7, top = Wl, side = G * vx / vy;
       const n = (S.snow ? 1.2 : 2.2) * S.cl * (S.typ === 'dimmer' ? 1.6 : 1) / Z * (top + side) / 310 * f;
       for (let i = 0; i < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); i++) {
-        const fromSide = Math.random() < side / (top + side);
-        const x = fromSide ? V[0] - 6 : V[0] - 6 + Math.random() * (V[2] + 12), y = fromSide ? V[1] + Math.random() * (G - V[1]) : V[1] - 5;
-        add(S.snow ? { ty: 'snow', x, y, vx, vy: vy * (.8 + Math.random() * .4), life: 900 } : { ty: 'rain', x, y, vx, vy: vy * (.85 + Math.random() * .3), life: 400 });
+        const fs = Math.random() < side / (top + side), x = fs ? -6 : Math.random() * (Wl + 12) - 6, y = fs ? Math.random() * G : -5;
+        add(S.snow ? { ty: 'snow', x, y, vx, vy: vy * (.8 + Math.random() * .4), life: 1400 } : { ty: 'rain', x, y, vx, vy: vy * (.85 + Math.random() * .3), life: 600 });
       }
     }
   }
@@ -640,9 +659,9 @@ window.lvlScene = (function () {
     const clT = S.k >= 1 && wetTyp() ? .7 : 0;
     S.cl = lerp(S.cl, clT, .015 * f);
     S.wet = lerp(S.wet, S.snow && clT ? 1 : 0, .004 * f);
-    const target = S.k >= 4 ? Math.PI / 2 : 0;
+    const target = S.k >= 4 ? Math.PI / 2 : 0, B = things.find(t => t.ty === 'bin');
     S.bin = lerp(S.bin, target, (target ? .06 : .04) * f);
-    if (S.k >= 4 && S.bin > .9 && S.lid) { S.lid = false; add({ ty: 'lid', x: 316, y: 166, vx: S.w * .6, vy: -3.5, vr: .35 }); }
+    if (S.k >= 4 && S.bin > .9 && S.lid) { S.lid = false; add({ ty: 'lid', x: B.x + 8, y: G - 24, vx: S.w * .6, vy: -3.5, vr: .35 }); }
     if (S.k < 4 && S.bin < .05) S.lid = true;
     if (!RED) spawn(f);
     const w = S.w;
@@ -653,7 +672,7 @@ window.lvlScene = (function () {
       if (p.ty === 'leaf' || p.ty === 'paper') p.vy += (.02 + Math.sin(S.t * 4 + p.seed) * .035) * f;
       else if (p.ty === 'tile' || p.ty === 'lid') p.vy += .045 * f;
       else if (p.ty === 'smoke') { p.size += .05 * f; p.vy = -.35 + w * .02; }
-      else if (p.ty === 'chair') { p.y = 174 - Math.abs(Math.sin(S.t * 1.8 + p.seed)) * 20; p.vy = 0; }
+      else if (p.ty === 'chair') { p.y = G - 16 - Math.abs(Math.sin(S.t * 1.8 + p.seed)) * 20; p.vy = 0; }
       else if (p.ty === 'bag') { p.y = G - 7 - Math.abs(Math.sin(S.t * 2.2 + p.seed)) * 6; p.vy = 0; p.rot = Math.sin(S.t * 2.2 + p.seed) * .3; }
       else if (p.ty === 'pot') { p.y = G - 6; p.vy = 0; p.vr = p.vx / 6; }
       else if (p.ty === 'cow') p.y += Math.sin(S.t * 1.3 + p.seed) * .25 * f;
@@ -665,96 +684,162 @@ window.lvlScene = (function () {
         if (w < .8) { p.vx *= .5; p.life = Math.min(p.life, 120); }
       }
     }
-    S.parts = S.parts.filter(p => p.life > 0 && p.x < V[0] + V[2] + 60 && p.y > -60);
+    S.parts = S.parts.filter(p => p.life > 0 && p.x < Wl + 60 && p.y > -80);
   }
 
-  function cloud(x, y, s, a) {
-    c.fillStyle = `rgba(255,255,255,${a})`;
-    for (const [dx, dy, r] of [[0, 0, 12], [12, -6, 14], [26, 0, 11], [13, 4, 11]]) { c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); }
+  function blob(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  const snowCap = (pts) => { if (S.wet > .02) { c.fillStyle = `rgba(250,252,255,${S.wet})`; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.fill(); } };
+  const win = (x, y, w, h, col = '#9fd0ee') => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  function house(h) {   // Hauptgebäude: das Haus mit dem rauchenden Kamin
+    const s = h.s, x = h.x - 30 * s; h.rw = 70 * s; h.ry = G - 78 * s; h.rc = h.roof;
+    c.fillStyle = '#f3e6cf'; c.fillRect(x, G - 50 * s, 60 * s, 50 * s);
+    c.fillStyle = h.roof; c.beginPath(); c.moveTo(x - 10 * s, G - 48 * s); c.lineTo(h.x, G - 78 * s); c.lineTo(x + 70 * s, G - 48 * s); c.fill();
+    snowCap([[x - 8 * s, G - 50 * s], [h.x, G - 78 * s], [x + 68 * s, G - 50 * s], [h.x, G - 72 * s]]);
+    c.fillStyle = '#8a7a6a'; c.fillRect(h.x + 11 * s, G - 78 * s, 9 * s, 16 * s);
+    c.fillStyle = '#6b4a2f'; c.fillRect(h.x + 5 * s, G - 25 * s, 13 * s, 25 * s);
+    win(x + 9 * s, G - 38 * s, 14 * s, 12 * s);
+  }
+  function chalet(o) {   // Chalet: Steinsockel, Holz, Balkon, flaches weites Dach
+    const x = o.x; o.rw = 100; o.ry = G - 72; o.rc = '#5b3d26';
+    c.fillStyle = '#d8d2c6'; c.fillRect(x - 40, G - 16, 80, 16);
+    c.fillStyle = '#b07a45'; c.fillRect(x - 40, G - 46, 80, 30);
+    c.strokeStyle = '#8d5c30'; c.lineWidth = 1; for (let yy = G - 42; yy < G - 16; yy += 5) { c.beginPath(); c.moveTo(x - 40, yy); c.lineTo(x + 40, yy); c.stroke(); }
+    c.fillStyle = '#5b3d26'; c.fillRect(x - 44, G - 30, 88, 3);
+    for (const wx of [-30, -6, 18]) { win(x + wx, G - 42, 12, 10); c.fillStyle = '#3f7a3a'; c.fillRect(x + wx - 4, G - 42, 3, 10); c.fillRect(x + wx + 13, G - 42, 3, 10); }
+    c.fillStyle = '#5b3d26'; c.beginPath(); c.moveTo(x - 52, G - 44); c.lineTo(x, G - 72); c.lineTo(x + 52, G - 44); c.lineTo(x + 52, G - 40); c.lineTo(x, G - 67); c.lineTo(x - 52, G - 40); c.fill();
+    c.beginPath(); c.moveTo(x - 46, G - 46); c.lineTo(x, G - 70); c.lineTo(x + 46, G - 46); c.fill();
+    snowCap([[x - 52, G - 44], [x, G - 72], [x + 52, G - 44], [x, G - 66]]);
+    c.fillStyle = '#6b4a2f'; c.fillRect(x - 6, G - 14, 12, 14);
+  }
+  function town(o) {   // schmales, hohes Stadthaus mit Steildach
+    const x = o.x; o.rw = 50; o.ry = G - 104; o.rc = '#a8432f';
+    c.fillStyle = '#e8d4b0'; c.fillRect(x - 23, G - 78, 46, 78);
+    for (let r = 0; r < 3; r++) for (const wx of [-15, 5]) win(x + wx, G - 70 + r * 22, 10, 13);
+    c.fillStyle = '#7a4a2f'; c.fillRect(x - 6, G - 16, 12, 16);
+    c.fillStyle = '#a8432f'; c.beginPath(); c.moveTo(x - 27, G - 76); c.lineTo(x, G - 104); c.lineTo(x + 27, G - 76); c.fill();
+    snowCap([[x - 26, G - 77], [x, G - 104], [x + 26, G - 77], [x, G - 98]]);
+  }
+  function barn(o) {   // roter Stall mit grossem Tor
+    const x = o.x; o.rw = 104; o.ry = G - 74; o.rc = '#6e6e6e';
+    c.fillStyle = '#9c3b2b'; c.fillRect(x - 48, G - 46, 96, 46);
+    c.strokeStyle = '#7f2f22'; c.lineWidth = 1; for (let xx = x - 44; xx < x + 48; xx += 6) { c.beginPath(); c.moveTo(xx, G - 46); c.lineTo(xx, G); c.stroke(); }
+    c.fillStyle = '#5a2a1e'; c.fillRect(x - 14, G - 30, 28, 30);
+    c.strokeStyle = '#e9dccb'; c.lineWidth = 1.5; c.strokeRect(x - 14, G - 30, 28, 30); c.beginPath(); c.moveTo(x - 14, G - 30); c.lineTo(x + 14, G); c.moveTo(x + 14, G - 30); c.lineTo(x - 14, G); c.stroke();
+    c.fillStyle = '#6e6e6e'; c.beginPath(); c.moveTo(x - 54, G - 44); c.lineTo(x, G - 74); c.lineTo(x + 54, G - 44); c.fill();
+    snowCap([[x - 53, G - 45], [x, G - 74], [x + 53, G - 45], [x, G - 68]]);
+  }
+  function church(o) {
+    const x = o.x; o.rw = 50; o.ry = G - 58; o.rc = '#5d6e7a';
+    c.fillStyle = '#f4efe4'; c.fillRect(x - 36, G - 40, 44, 40); c.fillRect(x + 8, G - 78, 18, 78);
+    c.fillStyle = '#5d6e7a'; c.beginPath(); c.moveTo(x - 40, G - 38); c.lineTo(x - 14, G - 58); c.lineTo(x + 12, G - 38); c.fill();
+    c.beginPath(); c.moveTo(x + 6, G - 78); c.lineTo(x + 17, G - 106); c.lineTo(x + 28, G - 78); c.fill();
+    c.fillStyle = '#3d4b55'; c.beginPath(); c.arc(x + 17, G - 64, 4, 0, 7); c.fill();
+    c.fillStyle = '#9fb8c8'; for (const wx of [-30, -18]) { c.beginPath(); c.moveTo(wx + x, G - 14); c.lineTo(wx + x, G - 26); c.arc(wx + x + 4, G - 26, 4, Math.PI, 0); c.lineTo(wx + x + 8, G - 14); c.fill(); }
+    snowCap([[x - 38, G - 39], [x - 14, G - 58], [x + 10, G - 39], [x - 14, G - 53]]);
+  }
+  function cottage(o) {   // kleines hellblaues Häuschen mit Rundfenster
+    const x = o.x; o.rw = 66; o.ry = G - 60; o.rc = '#8a6d3b';
+    c.fillStyle = '#cfe0ea'; c.fillRect(x - 29, G - 34, 58, 34);
+    c.fillStyle = '#8a6d3b'; c.beginPath(); c.moveTo(x - 35, G - 32); c.quadraticCurveTo(x - 10, G - 64, x, G - 60); c.quadraticCurveTo(x + 10, G - 64, x + 35, G - 32); c.fill();
+    snowCap([[x - 34, G - 33], [x - 10, G - 58], [x, G - 60], [x + 10, G - 58], [x + 34, G - 33], [x, G - 54]]);
+    c.fillStyle = '#9fd0ee'; c.beginPath(); c.arc(x - 12, G - 20, 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#c0574a'; c.fillRect(x + 6, G - 22, 11, 22);
+  }
+  function flats(o) {   // Wohnblock mit Flachdach und Balkonen
+    const x = o.x; o.rw = 70; o.ry = G - 68; o.rc = '#8f979d';
+    c.fillStyle = '#dfe3e6'; c.fillRect(x - 35, G - 66, 70, 66);
+    c.fillStyle = '#8f979d'; c.fillRect(x - 37, G - 69, 74, 4);
+    if (S.wet > .02) { c.fillStyle = `rgba(250,252,255,${S.wet})`; c.fillRect(x - 37, G - 72, 74, 3); }
+    for (let r = 0; r < 3; r++) { for (const wx of [-27, -7, 13]) win(x + wx, G - 60 + r * 19, 12, 10); c.fillStyle = '#b8c0c6'; c.fillRect(x - 31, G - 49 + r * 19, 62, 2); }
+    c.fillStyle = '#6b4a2f'; c.fillRect(x - 5, G - 14, 10, 14);
+  }
+  function fir(T, i) {   // Tanne, wiegt sich leicht
+    const w = S.w, t = S.t, s = T.s, bend = (w * 3 + Math.sin(t * (.9 + w * .25) + i) * (.4 + w)) * s;
+    c.fillStyle = '#5a3d27'; c.fillRect(T.x - 2.5 * s, G - 12 * s, 5 * s, 12 * s);
+    for (let j = 0; j < 3; j++) {
+      const yb = G - (10 + j * 18) * s, wd = (22 - j * 5) * s, b2 = bend * (.3 + j * .35);
+      c.fillStyle = j % 2 ? '#2f6b3a' : '#2a5f33'; c.beginPath(); c.moveTo(T.x - wd + b2 * .6, yb); c.lineTo(T.x + b2, yb - 30 * s); c.lineTo(T.x + wd + b2 * .6, yb); c.fill();
+      if (S.wet > .02) { c.fillStyle = `rgba(250,252,255,${S.wet * .9})`; c.beginPath(); c.moveTo(T.x - wd * .45 + b2 * .8, yb - 16 * s); c.lineTo(T.x + b2, yb - 30 * s); c.lineTo(T.x + wd * .45 + b2 * .8, yb - 16 * s); c.fill(); }
+    }
+  }
+  function tree(T, i) {
+    const w = S.w, t = S.t, s = T.s;
+    const amp = .5 + w * 1.2, bend = (w * 4.5 + Math.sin(t * (.9 + w * .25) + i) * amp + (S.k >= 5 ? Math.sin(t * 5 + i) : 0)) * s;
+    T.top = [T.x + bend, G - 72 * s + Math.abs(bend) * .25];
+    c.strokeStyle = '#6b4a2f'; c.lineWidth = 8 * s; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(T.x, G); c.quadraticCurveTo(T.x + bend * .2, G - 40 * s, T.top[0], T.top[1]); c.stroke();
+    [[-18, 0, 21], [16, -3, 20], [0, -18, 22], [-8, 10, 15], [12, 11, 15]].forEach(([dx, dy, r], j) => {
+      const jig = Math.sin(t * (1.4 + w * .5) + j * 1.3 + i) * (.4 + w * .45);
+      blob(T.top[0] + (dx + bend * .25 + jig) * s, T.top[1] + dy * s, r * s * (1 - S.k * .02), j % 2 ? '#3f8f3a' : '#4fa244');
+    });
   }
 
   function draw() {
-    const k = S.k, w = S.w, t = S.t, cl = S.cl, fo = S.foehn * (1 - cl), y0 = V[1];
-    c.setTransform(-sc, 0, 0, sc, (V[0] + V[2]) * sc, -y0 * sc);   // gespiegelt: alles zieht von rechts nach links
+    const k = S.k, w = S.w, t = S.t, cl = S.cl, fo = S.foehn * (1 - cl);
+    c.setTransform(-u * dpr, 0, 0, u * dpr, cv.width, 0);   // gespiegelt: Wind von rechts nach links
     if (k >= 6 && !RED) c.translate(Math.sin(t * 23) * .8, Math.sin(t * 31) * .6);
-    const g = c.createLinearGradient(0, y0, 0, G);
-    g.addColorStop(0, mix(mix('9fcbe8', '2f86d6', fo), '8d99a6', cl)); g.addColorStop(1, mix(mix('e6f3fa', 'bfe2f6', fo), 'b9c2ca', cl));
-    c.fillStyle = g; c.fillRect(-5, -5, W + 10, H + 10);
+    const g = c.createLinearGradient(0, 0, 0, G);
+    g.addColorStop(0, mix(mix('5c9fd6', '1f6fc0', fo), '7d8a97', cl)); g.addColorStop(1, mix(mix('cfe6f5', 'a9d6f2', fo), 'b5bec7', cl));
+    c.fillStyle = g; c.fillRect(-10, -10, Wl + 20, Hl + 20);
+    // Quellwolken (ruhig), Linsenwolken (Föhn)
     const ca = (1 - S.foehn) * (1 - cl);
-    if (ca > .05) for (let i = 0; i < 3; i++) cloud(((i * 150 + t * (3 + w * 6)) % 520) - 60, Math.max(30, y0 + 16) + i * 10, .9, .9 * ca);
-    if (fo > .05) {   // Linsenwolke, steht still
-      c.fillStyle = `rgba(255,255,255,${.85 * fo})`; const ly = Math.max(34, y0 + 16);
-      for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(250, ly - i * 5, 50 - i * 12, 5, 0, 0, 7); c.fill(); }
+    if (ca > .05) for (let i = 0; i < Math.ceil(Wl / 180); i++) { const x = ((i * 180 + t * (3 + w * 6)) % (Wl + 160)) - 80, y = 30 + (i % 3) * 22; [[0, 0, 12], [12, -6, 14], [26, 0, 11], [13, 4, 11]].forEach(([dx, dy, r]) => blob(x + dx, y + dy, r, `rgba(255,255,255,${.85 * ca})`)); }
+    if (fo > .05) for (const lx of [Wl * .35, Wl * .75]) for (let i = 0; i < 3; i++) { c.fillStyle = `rgba(255,255,255,${.8 * fo})`; c.beginPath(); c.ellipse(lx, 40 - i * 5, 55 - i * 13, 5.5, 0, 0, 7); c.fill(); }
+    // Bergkamm
+    c.fillStyle = '#7f93a8'; c.beginPath(); c.moveTo(-20, G); ridge.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(Wl + 40, G); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.9)';
+    ridge.forEach(([x, y], i) => { if (i && y < G - 100) { c.beginPath(); c.moveTo(x - 9, y + 8); c.lineTo(x, y); c.lineTo(x + 9, y + 8); c.fill(); } });
+    // Föhnmauer über dem Kamm im Süden
+    if (fo > .05 || (cl > .05 && S.typ === 'dimmer')) {
+      const a = S.typ === 'dimmer' ? Math.max(fo, cl) : fo, col = S.typ === 'dimmer' && cl > .05 ? '200,206,212' : '255,255,255';
+      for (let i = 0; i < 9; i++) { const x = -10 + i * 24, y = ridge[Math.min(ridge.length - 1, Math.round((x + 20) / 40))][1] - 6 + (S.typ === 'dimmer' ? i * 3 : 0); blob(x + Math.sin(t * .5 + i) * 1.2, y, 15 + (i % 2) * 4, `rgba(${col},${.92 * a})`); }
     }
-    c.fillStyle = '#7f93a8';
-    c.beginPath(); c.moveTo(-5, G); c.lineTo(-5, 70); c.lineTo(40, 55); c.lineTo(85, 85); c.lineTo(130, 70); c.lineTo(190, 120); c.lineTo(260, 105); c.lineTo(330, 130); c.lineTo(405, 115); c.lineTo(405, G); c.fill();
-    c.fillStyle = '#fff';
-    c.beginPath(); c.moveTo(25, 60); c.lineTo(40, 55); c.lineTo(58, 66); c.lineTo(45, 70); c.lineTo(35, 66); c.fill();
-    c.beginPath(); c.moveTo(118, 75); c.lineTo(130, 70); c.lineTo(145, 82); c.lineTo(130, 80); c.fill();
-    if (fo > .05) for (let i = 0; i < 7; i++) {   // Föhnmauer über dem Kamm
-      const x = -10 + i * 22, y = 58 + Math.sin(i * 1.7) * 6 + (i > 4 ? (i - 4) * 6 : 0);
-      c.fillStyle = `rgba(255,255,255,${.92 * fo})`; c.beginPath(); c.arc(x + Math.sin(t * .5 + i) * 1.2, y, 14 + (i % 2) * 4, 0, 7); c.fill();
+    // Wolkendecke bei Güller- und Dimmerföhn
+    if (cl > .05) for (let i = 0; i < Math.ceil(Wl / 55) + 3; i++) {
+      const x = ((i * 55 + t * (6 + w * 5)) % (Wl + 160)) - 80, y = 14 + (i % 3) * 10;
+      c.fillStyle = `rgba(140,148,158,${.95 * cl})`; c.beginPath(); c.arc(x, y, 24, 0, 7); c.arc(x + 22, y + 5, 19, 0, 7); c.arc(x - 20, y + 7, 17, 0, 7); c.fill();
     }
-    if (cl > .05) {   // Wolkendecke bei Güller- und Dimmerföhn; beim Dimmerföhn quillt die Föhnmauer tief über den Kamm
-      if (S.typ === 'dimmer') for (let i = 0; i < 9; i++) {
-        c.fillStyle = `rgba(200,206,212,${.9 * cl})`; c.beginPath(); c.arc(-10 + i * 20 + Math.sin(t * .4 + i) * 1.5, 72 + (i % 3) * 6 + i * 3, 15, 0, 7); c.fill();
-      }
-      const yb = Math.max(14, y0 + 8);
-      for (let i = 0; i < 10; i++) {
-        const x = ((i * 55 + t * (6 + w * 5)) % 560) - 80, y = yb + (i % 3) * 9;
-        c.fillStyle = `rgba(150,158,166,${.95 * cl})`;
-        c.beginPath(); c.arc(x, y, 22, 0, 7); c.arc(x + 22, y + 4, 18, 0, 7); c.arc(x - 20, y + 6, 16, 0, 7); c.fill();
-      }
-    }
-    const gg = c.createLinearGradient(0, 150, 0, H);
+    // Wiese und Weg
+    const gg = c.createLinearGradient(0, G - 30, 0, Hl);
     gg.addColorStop(0, mix(mix('7cbf5a', 'a8b955', fo * .6), 'eef3f6', S.wet)); gg.addColorStop(1, mix(mix('4f9a3d', '7a9a3d', fo * .6), 'd8e2e8', S.wet));
-    c.fillStyle = gg; c.beginPath(); c.moveTo(-5, 168); c.quadraticCurveTo(120, 150, 220, 165); c.quadraticCurveTo(320, 178, 405, 160); c.lineTo(405, H + 5); c.lineTo(-5, H + 5); c.fill();
-    c.fillStyle = '#d9c9a3'; c.fillRect(-5, G, W + 10, 6);
-    c.fillStyle = '#f3e6cf'; c.fillRect(215, 140, 60, 50);
-    c.fillStyle = '#b8432f'; c.beginPath(); c.moveTo(205, 142); c.lineTo(245, 112); c.lineTo(285, 142); c.fill();
-    if (S.wet > .02) { c.fillStyle = `rgba(250,252,255,${S.wet})`; c.beginPath(); c.moveTo(207, 140); c.lineTo(245, 112); c.lineTo(283, 140); c.lineTo(245, 118); c.fill(); }
-    c.fillStyle = '#8a7a6a'; c.fillRect(256, 112, 9, 16);
-    c.fillStyle = '#6b4a2f'; c.fillRect(250, 165, 13, 25);
-    c.fillStyle = '#9fd0ee'; c.fillRect(224, 152, 14, 12); c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(224, 152, 14, 12);
-    // Baum
-    const amp = .5 + w * 1.2, bend = w * 4.5 + Math.sin(t * (.9 + w * .25)) * amp + (k >= 5 ? Math.sin(t * 5) : 0);
-    const bx = 110, top = [bx + bend, 118 + Math.abs(bend) * .25]; S.top = top;
-    c.strokeStyle = '#6b4a2f'; c.lineWidth = 8; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(bx, G); c.quadraticCurveTo(bx + bend * .2, 150, top[0], top[1]); c.stroke();
-    [[-18, 0, 21], [16, -3, 20], [0, -18, 22], [-8, 10, 15], [12, 11, 15]].forEach(([dx, dy, r], i) => {
-      const jig = Math.sin(t * (1.4 + w * .5) + i * 1.3) * (.4 + w * .45);
-      c.fillStyle = i % 2 ? '#3f8f3a' : '#4fa244';
-      c.beginPath(); c.arc(top[0] + dx + bend * .25 + jig, top[1] + dy, r * (1 - k * .02), 0, 7); c.fill();
-    });
-    // Mülltonne
-    c.save(); c.translate(322, G); c.rotate(S.bin + (S.bin > 1.2 ? Math.sin(t * 5) * .025 : 0));
-    c.fillStyle = '#2f6b3f'; c.fillRect(-16, -24, 16, 24);
-    c.fillStyle = '#245433'; c.fillRect(-14, -18, 2, 14); c.fillRect(-9, -18, 2, 14);
-    if (S.lid) { c.fillStyle = '#1f4a2c'; c.fillRect(-17, -27, 18, 4); }
-    c.restore();
-    // Windsack
-    c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.moveTo(370, G); c.lineTo(370, 118); c.stroke();
-    const ang = lerp(0, Math.PI / 2, Math.min(1, w / 1.4)) + Math.sin(t * (2 + w)) * (.03 + Math.min(w, 3) * .015);
-    c.save(); c.translate(370, 120); c.rotate(-ang);
-    for (let i = 0; i < 4; i++) {
-      const yy = i * 7, w0 = 6 - i * .9, w1 = 6 - (i + 1) * .9, wav = Math.sin(t * (4 + w * 1.5) + i) * Math.min(w, 3) * .5;
-      c.fillStyle = i % 2 ? '#fff' : '#e4572e';
-      c.beginPath(); c.moveTo(-w0 + wav * .5, yy); c.lineTo(w0 + wav * .5, yy); c.lineTo(w1 + wav, yy + 7); c.lineTo(-w1 + wav, yy + 7); c.fill();
+    c.fillStyle = gg; c.beginPath(); c.moveTo(-20, G - 22); for (let x = -20; x <= Wl + 40; x += 60) c.quadraticCurveTo(x + 30, G - 30 - Math.sin(x) * 4, x + 60, G - 22); c.lineTo(Wl + 40, Hl + 10); c.lineTo(-20, Hl + 10); c.fill();
+    c.fillStyle = '#d9c9a3'; c.fillRect(-20, G, Wl + 60, 6);
+    // Dorf
+    let ti = 0;
+    for (const o of things) {
+      if (o.ty === 'house') house(o);
+      else if (o.ty === 'church') church(o);
+      else if (o.ty === 'chalet') chalet(o); else if (o.ty === 'town') town(o); else if (o.ty === 'barn') barn(o);
+      else if (o.ty === 'cottage') cottage(o); else if (o.ty === 'flats') flats(o);
+      else if (o.ty === 'fir') fir(o, ti++);
+      else if (o.ty === 'tree') tree(o, ti++);
+      else if (o.ty === 'bin') {
+        c.save(); c.translate(o.x + 16, G); c.rotate(S.bin + (S.bin > 1.2 ? Math.sin(t * 5) * .025 : 0));
+        c.fillStyle = '#2f6b3f'; c.fillRect(-16, -24, 16, 24); c.fillStyle = '#245433'; c.fillRect(-14, -18, 2, 14); c.fillRect(-9, -18, 2, 14);
+        if (S.lid) { c.fillStyle = '#1f4a2c'; c.fillRect(-17, -27, 18, 4); }
+        c.restore();
+      } else if (o.ty === 'sock') {
+        c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.moveTo(o.x, G); c.lineTo(o.x, G - 72); c.stroke();
+        const ang = lerp(0, Math.PI / 2, Math.min(1, w / 1.4)) + Math.sin(t * (2 + w)) * (.03 + Math.min(w, 3) * .015);
+        c.save(); c.translate(o.x, G - 70); c.rotate(-ang);
+        for (let i = 0; i < 4; i++) { const yy = i * 7, w0 = 6 - i * .9, w1 = 6 - (i + 1) * .9, wav = Math.sin(t * (4 + w * 1.5) + i) * Math.min(w, 3) * .5;
+          c.fillStyle = i % 2 ? '#fff' : '#e4572e'; c.beginPath(); c.moveTo(-w0 + wav * .5, yy); c.lineTo(w0 + wav * .5, yy); c.lineTo(w1 + wav, yy + 7); c.lineTo(-w1 + wav, yy + 7); c.fill(); }
+        c.restore();
+      }
     }
-    c.restore();
     // Teilchen
     for (const p of S.parts) {
-      if (p.ty === 'rain') { c.strokeStyle = 'rgba(70,110,160,.55)'; c.lineWidth = .9 * Math.sqrt(Z); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); continue; }
+      if (p.ty === 'rain') { c.strokeStyle = 'rgba(70,110,160,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); continue; }
       c.save(); c.translate(p.x, p.y); c.rotate(p.rot); if (p.ty !== 'smoke' && p.ty !== 'cow') c.scale(Z, Z);
-      if (p.ty === 'snow') { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 1.4, 0, 7); c.fill(); }
-      else if (p.ty === 'smoke') { c.fillStyle = `rgba(120,120,120,${Math.max(0, p.life / 140) * .45})`; c.beginPath(); c.arc(0, 0, p.size, 0, 7); c.fill(); }
+      if (p.ty === 'snow') blob(0, 0, 1.5, '#fff');
+      else if (p.ty === 'smoke') blob(0, 0, p.size, `rgba(120,120,120,${Math.max(0, p.life / 140) * .45})`);
       else if (p.ty === 'leaf') { c.fillStyle = p.col; c.beginPath(); c.ellipse(0, 0, 3.2, 1.6, 0, 0, 7); c.fill(); }
       else if (p.ty === 'paper') { c.fillStyle = p.col || '#fafafa'; c.fillRect(-4, -5, 8, 10); c.fillStyle = '#9aa'; c.fillRect(-3, -3, 6, 1); c.fillRect(-3, 0, 6, 1); }
-      else if (p.ty === 'tile') { c.fillStyle = '#b8432f'; c.fillRect(-4, -2, 8, 4); }
+      else if (p.ty === 'tile') { c.fillStyle = p.col || '#b8432f'; c.fillRect(-4, -2, 8, 4); }
       else if (p.ty === 'lid') { c.fillStyle = '#1f4a2c'; c.fillRect(-9, -2, 18, 4); }
       else if (p.ty === 'chair') { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -14); c.lineTo(-6, 6); c.moveTo(-6, -2); c.lineTo(7, -2); c.lineTo(7, 6); c.stroke(); }
-      else if (p.ty === 'bag') { c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(0, 0, 7, 6, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2, -5); c.lineTo(0, -9); c.lineTo(2, -5); c.fill(); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-4, -3, 2, 5); }
-      else if (p.ty === 'pot') { c.fillStyle = '#c4622d'; c.beginPath(); c.moveTo(-5, -5); c.lineTo(5, -5); c.lineTo(3.5, 5); c.lineTo(-3.5, 5); c.fill(); c.fillStyle = '#a84f22'; c.fillRect(-6, -6, 12, 2.5); c.fillStyle = '#e04a6a'; c.beginPath(); c.arc(0, -10, 3, 0, 7); c.fill(); c.strokeStyle = '#3f8f3a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -6); c.lineTo(0, -8); c.stroke(); }
+      else if (p.ty === 'bag') { c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(0, 0, 7, 6, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2, -5); c.lineTo(0, -9); c.lineTo(2, -5); c.fill(); }
+      else if (p.ty === 'pot') { c.fillStyle = '#c4622d'; c.beginPath(); c.moveTo(-5, -5); c.lineTo(5, -5); c.lineTo(3.5, 5); c.lineTo(-3.5, 5); c.fill(); c.fillStyle = '#a84f22'; c.fillRect(-6, -6, 12, 2.5); blob(0, -10, 3, '#e04a6a'); }
       else if (p.ty === 'cow') {
         c.strokeStyle = '#333'; c.lineWidth = 2;
         c.beginPath(); for (const lx of [-9, -4, 5, 10]) { c.moveTo(lx, 5); c.lineTo(lx + Math.sin(t * 10 + lx) * 2, 13); } c.stroke();
@@ -762,40 +847,37 @@ window.lvlScene = (function () {
         c.fillStyle = '#222'; c.beginPath(); c.ellipse(-5, -2, 4, 3, .4, 0, 7); c.ellipse(6, 2, 3, 2.5, 0, 0, 7); c.fill();
         c.fillStyle = '#fff'; c.beginPath(); c.ellipse(17, -5, 6, 5, 0, 0, 7); c.fill(); c.stroke();
         c.fillStyle = '#f2a7a7'; c.beginPath(); c.ellipse(21, -3, 3, 2.3, 0, 0, 7); c.fill();
-        c.fillStyle = '#222'; c.beginPath(); c.arc(16, -7, 1, 0, 7); c.fill();
       }
       c.restore();
     }
     // Windstriche
-    const n = Math.round(w * 2.6 / Z * (1 - cl * .5));
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5 * Math.sqrt(Z); c.lineCap = 'round';
+    const n = Math.round(w * Wl / 120 * (1 - cl * .5));
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.6; c.lineCap = 'round';
     for (let i = 0; i < n; i++) {
-      const len = (18 + w * 6) * Math.sqrt(Z), sp = 25 + w * 28, y = Math.max(25, y0 + 8) + ((i * 53) % 150), x = ((t * sp + i * 97) % (W + 80)) - 40;
+      const len = 20 + w * 7, sp = 25 + w * 28, y = 20 + ((i * 67) % Math.max(60, G - 40)), x = ((t * sp + i * 131) % (Wl + 80)) - 40;
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + len / 2, y - 3, x + len, y); c.stroke();
     }
   }
 
-  let last = performance.now(), run = false;
+  let last = performance.now(), run = false, vis = true;
   function loop(now) {
-    const f = Math.min(3, (now - last) / 16.7); last = now;
-    update(RED ? 0 : f); draw();
-    if (vis && !document.hidden) requestAnimationFrame(loop); else run = false;
+    const f = Math.min(3, (now - last) / 16.7); last = now; update(RED ? 0 : f); draw();
+    if (vis && !document.hidden && !RED) requestAnimationFrame(loop); else run = false;
   }
   function start() { if (!run && vis && !document.hidden) { run = true; last = performance.now(); requestAnimationFrame(loop); } }
-  size();
-  if (window.ResizeObserver) new ResizeObserver(() => { size(); if (!run) draw(); }).observe(cv); else addEventListener('resize', size);
+  // Höhe: vom oberen Rand bis knapp unter die Oberkante der Übersichtsbox (dort steht das Dorf)
+  const hero = document.getElementById('hero'), st = document.getElementById('status');
+  function fitH() { if (!hero || !st) return; const h = Math.round(st.getBoundingClientRect().top - hero.getBoundingClientRect().top + 10); if (h > 60 && Math.abs(h - cv.offsetHeight) > 1) cv.style.height = h + 'px'; }
+  fitH(); size();
+  if (window.ResizeObserver) new ResizeObserver(fitH).observe(hero);
+  if (window.ResizeObserver) new ResizeObserver(() => { size(); draw(); }).observe(cv); else addEventListener('resize', () => { size(); draw(); });
   if (window.IntersectionObserver) new IntersectionObserver(e => { vis = e[0].isIntersecting; start(); }).observe(cv);
   document.addEventListener('visibilitychange', start);
   start();
-  return {
-    set(k, typ, snow) {
-      S.k = Math.max(0, Math.min(6, k | 0)); S.typ = typ || 'none'; S.snow = !!snow;
-      if (RED) { S.w = WIND[S.k]; S.foehn = S.k >= 2 ? 1 : S.k ? .3 : 0; S.bin = S.k >= 4 ? Math.PI / 2 : 0; S.lid = S.k < 4;
-                 S.cl = S.k >= 1 && wetTyp() ? .7 : 0; S.wet = S.snow && S.cl ? 1 : 0; draw(); }
-      else start();
-    }
-  };
+  return { set(k, typ, snow) { S.k = Math.max(0, Math.min(6, k | 0)); S.typ = typ || 'none'; S.snow = !!snow; start();
+    if (RED) { S.w = WIND[k]; S.foehn = k >= 2 ? 1 : k ? .3 : 0; S.bin = k >= 4 ? Math.PI / 2 : 0; S.lid = k < 4; S.cl = k >= 1 && wetTyp() ? .7 : 0; S.wet = snow && S.cl ? 1 : 0; draw(); } } };
 })();
+
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script>
@@ -1405,12 +1487,12 @@ function renderHero() {
   const head = worst && rank(worst) >= 3 ? worst : best < 0 ? null : foehnLabel(best, 0);
   $('#lvlTxt').textContent = head ? head.t.replace(/^./, c => c.toUpperCase()) : 'Keine Daten';
   $('#lvlTxt').style.color = head ? (head.t === 'Föhnmischluft' ? '#b8860b' : head.c) : '#9aa6b1';
-  // Dorfszene statt Punkt: Stärke aus der Einstufung, Föhntyp aus «Welcher Föhn ist es?» (Messung), Schnee unter 1 °C in Balzers
+  // Dorf im Kopf der Seite: Stärke aus der Einstufung, Föhntyp aus «Welcher Föhn ist es?» (Messung), Schnee unter 1 °C in Balzers
   const ftNow = (() => { const o = [...FTOBS].reverse().find(p => p.r.t !== 'na'); return o && NOW() - o.t < 90 * 60e3 ? o.r.t : null; })();
   const balT = (() => { const b = smnNow('balzers-oksaboda'); return b.fresh && b.L && b.L.T != null ? b.L.T : null; })();
   const snowNow = balT != null && balT < 1;
-  $('#lvlScene').style.borderColor = head ? head.c : '#e3e8ed';
-  if (window.lvlScene) lvlScene.set(head ? Math.max(0, rank(head)) : 0, ftNow, snowNow);
+  $('#lvlDot').style.background = head ? head.c : '#e3e8ed';
+  if (window.heroScene) heroScene.set(head ? Math.max(0, rank(head)) : 0, ftNow, snowNow);
   // Zählung genau nach den Etiketten der Liste darunter
   const nList = rows.filter(x => x.L).length, nF = rows.filter(x => rank(x.L) >= 2).length, nM = rows.filter(x => rank(x.L) === 1).length;
   $('#lvlSub').textContent = !nList ? 'Föhnindex an den Stationen von MeteoSchweiz und Wetterring'
