@@ -189,7 +189,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="druck">
  <div class="wrap">
   <h2>Föhnantrieb: Druckdifferenz Lugano–Zürich</h2>
-  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1, gepunktet: Mittelfrist ICON-CH2.</p>
+  <p class="lead">Je höher der Luftdruck in Lugano gegenüber Zürich, desto stärker wird die Luft über die Alpen nach Norden gedrückt. Ab etwa +4 hPa kann Südföhn auf der Alpennordseite durchbrechen. Linie: Messung der letzten 24 Stunden, gestrichelt: Modell ICON-CH1, gepunktet: Mittelfrist ICON-CH2. Die graue Fläche zwischen den dünnen schwarzen Linien zeigt die Bandbreite des Ensembles: so weit streuen die einzelnen Modellläufe.</p>
   <div id="dpBox">
    <svg id="dpSvg" role="img" aria-label="Druckdifferenz Lugano minus Zürich"></svg>
    <div><div id="dpNow">–</div><div id="dpNowL" class="note"></div><div class="dpLeg" id="dpLeg"></div></div>
@@ -1544,15 +1544,27 @@ function dpModel() {
   if (!PROF || !PROF.pmsl || !PROF.pmsl.lugano) return [];
   return PROF.times.map((t, k) => { const a = PROF.pmsl.lugano[k], b = PROF.pmsl.zuerich[k]; return a == null || b == null ? null : { t: Date.parse(t), v: a - b, m2: isCh2(PROF, k) }; }).filter(Boolean);
 }
+// Ensemble-Streuung der Druckdifferenz: tiefster und höchster Wert aller Mitglieder je Stunde,
+// ICON-CH1-EPS solange vorhanden, danach ICON-CH2-EPS
+function dpEnsBand() {
+  const out = [];
+  const add = (E, nach) => { if (!E || !E.dp_streuung || !E.times) return;
+    E.times.forEach((t, k) => { const a = E.dp_streuung.min[k], b = E.dp_streuung.max[k], tt = Date.parse(t);
+      if (a != null && b != null && tt > nach) out.push({ t: tt, a, b }); }); };
+  add(ENS, -Infinity);
+  add(ENS2, out.length ? out[out.length - 1].t : -Infinity);
+  return out.sort((x, y) => x.t - y.t);
+}
 function renderDruck() {
   const obs = dpSeries().filter(p => p.t > NOW() - 864e5), mod = dpModel().filter(p => p.t >= NOW() - 36e5);
+  const band = dpEnsBand().filter(p => p.t >= NOW() - 36e5);
   const now = dpNow();
   $('#dpNow').innerHTML = now ? `<span style="color:${now.c >= 3 ? DPC[now.c].c : 'inherit'}">${now.v > 0 ? '+' : ''}${f1(now.v)} hPa</span>` : '–';
   $('#dpNowL').textContent = now ? `${DPC[now.c].t} · Stand ${hm(now.t)} Uhr` : 'Keine aktuellen Druckwerte';
   const S = CFG.dp.steps;
   $('#dpLeg').innerHTML = DPC.map((c, i) => `<span><i style="background:${c.c}"></i>${i === 0 ? (S[0] === 0 ? 'negativ' : `unter ${S[0]} hPa`) : i < DPC.length - 1 ? `${S[i - 1]} bis ${S[i]} hPa` : `ab ${S[S.length - 1]} hPa`}: ${c.t}</span>`).join('');
   const svg = $('#dpSvg'), W = svg.clientWidth || 800, H = 260, pl = 40, pr = 8, pt = 10, pb = 24;
-  const all = [...obs, ...mod]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const all = [...obs, ...mod, ...band.flatMap(p => [{ t: p.t, v: p.a }, { t: p.t, v: p.b }])]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (!all.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mut)" font-size="14">Keine Daten</text>`; return; }
   const t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
   const lo = Math.min(-4, ...all.map(p => p.v)) - 1, hi = Math.max(14, ...all.map(p => p.v)) + 1;
@@ -1564,6 +1576,16 @@ function renderDruck() {
   o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".4"/>`;
   for (const a of axisTicks(t0, t1, (W - pl - pr) / Math.max(1, (t1 - t0) / 36e5))) o += `<text x="${Math.min(X(a.t), W - 16)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${a.day ? ' font-weight="600"' : ''}>${a.txt}</text>`;
   const line = a => a.map((p, i) => (i && p.t - a[i - 1].t > 3 * 36e5 || !i ? 'M' : 'L') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
+  // Bandbreite des Ensembles: Fläche zwischen tiefstem und höchstem Mitglied, Ränder als schwarze Linien
+  if (band.length > 1) {
+    const seg = []; let cur = [];
+    band.forEach((p, i) => { if (i && p.t - band[i - 1].t > 3 * 36e5) { seg.push(cur); cur = []; } cur.push(p); }); seg.push(cur);
+    for (const g of seg.filter(g => g.length > 1)) {
+      const up = g.map(p => X(p.t).toFixed(1) + ',' + Y(p.b).toFixed(1)), dn = g.slice().reverse().map(p => X(p.t).toFixed(1) + ',' + Y(p.a).toFixed(1));
+      o += `<polygon points="${up.join(' ')} ${dn.join(' ')}" fill="#0f1d2b" fill-opacity=".13"/>`;
+      o += `<polyline points="${up.join(' ')}" fill="none" stroke="#000" stroke-width="1.2"/><polyline points="${dn.join(' ')}" fill="none" stroke="#000" stroke-width="1.2"/>`;
+    }
+  }
   const m1 = mod.filter(p => !p.m2), m2 = mod.filter(p => p.m2);
   if (m1.length && m2.length) m2.unshift(m1[m1.length - 1]);                    // Linie ohne Lücke an der Modellgrenze
   if (m1.length) o += `<path d="${line(m1)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>`;
