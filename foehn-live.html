@@ -832,7 +832,7 @@ window.heroScene = (function () {
       if (p.ty === 'rain') { c.strokeStyle = 'rgba(70,110,160,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); continue; }
       c.save(); c.translate(p.x, p.y); c.rotate(p.rot); if (p.ty !== 'smoke' && p.ty !== 'cow') c.scale(Z, Z);
       if (p.ty === 'snow') blob(0, 0, 1.5, '#fff');
-      else if (p.ty === 'smoke') blob(0, 0, p.size, `rgba(120,120,120,${Math.max(0, p.life / 140) * .45})`);
+      else if (p.ty === 'smoke') blob(0, 0, p.size, `rgba(255,255,255,${Math.max(0, p.life / 140) * .8})`);
       else if (p.ty === 'leaf') { c.fillStyle = p.col; c.beginPath(); c.ellipse(0, 0, 3.2, 1.6, 0, 0, 7); c.fill(); }
       else if (p.ty === 'paper') { c.fillStyle = p.col || '#fafafa'; c.fillRect(-4, -5, 8, 10); c.fillStyle = '#9aa'; c.fillRect(-3, -3, 6, 1); c.fillRect(-3, 0, 6, 1); }
       else if (p.ty === 'tile') { c.fillStyle = p.col || '#b8432f'; c.fillRect(-4, -2, 8, 4); }
