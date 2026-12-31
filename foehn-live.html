@@ -1083,6 +1083,7 @@ async function loadHist() {
 }
 
 /* ===================== Kopfbereich ===================== */
+const HERO_OHNE = new Set(['GUT']);
 function renderHero() {
   const rows = []; let best = -1, nOn = 0, nAll = 0, worst = null;
   const rank = L => L ? KAT.findIndex(x => x.t === L.t) : -1;
@@ -1091,7 +1092,8 @@ function renderHero() {
   const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? `&nbsp;· <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g}&nbsp;· <span class="nw">${hm(n.L.t)}</span>`; };
   // Föhnsturm bezieht sich auf die aktuelle Böe: höchste Böe der letzten 10 Minuten (Wetterring minütlich gleitend)
   const gust10 = abbr => { const n = smnNow(abbr); return n.fresh && n.L && n.L.FX != null ? n.L.FX * 3.6 : null; };
-  for (const m of SMN.filter(m => !m.mountain && !m.aux)) {
+  // Güttingen erscheint im Überblick oben nicht (sonst überall: Karte, Verlauf, Statistik)
+  for (const m of SMN.filter(m => !m.mountain && !m.aux && !HERO_OHNE.has(m.abbr))) {
     const n = smnNow(m.abbr), v = n.off ? n.off.FI : n.calc ? n.calc.idx : null;
     if (v != null && !m.wr) { nAll++; if (v > 0) nOn++; best = Math.max(best, v); }
     if (m.wr || (!m.th && !n.off)) continue;
