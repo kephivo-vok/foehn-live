@@ -42,7 +42,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px}
 #status{background:#fff;color:#0f1d2b;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;--ink:#0f1d2b;--mut:#5a6b7c;--line:#dbe5ee}
 #lvl{display:flex;align-items:center;gap:16px}
-#lvlDot{width:60px;height:60px;border-radius:50%;flex:none;background:#c4ced7;box-shadow:0 0 0 6px rgba(0,0,0,.06)}
+#lvlScene{display:block;width:220px;aspect-ratio:2/1;flex:none;border-radius:12px;border:3px solid #c4ced7;background:#bfe2f6}
 #lvlTxt{font:700 clamp(30px,4.2vw,44px)/1 "Barlow Semi Condensed",sans-serif}
 #lvlSub{color:#5a6b7c;font-size:15px}
 #lvlFc{font-size:15px;font-weight:600;margin-top:6px;color:#1d3b57}
@@ -58,7 +58,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #perSt div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf1;padding:7px 0}
 #perSt b{font-weight:600}
 #perSt div>span{min-width:0}#perSt .nw{white-space:normal;display:inline-block;max-width:100%}#perSt .chip{flex-shrink:0}#perSt .fc{display:block}   /* Ausblick (orange/rot) immer auf eigener Zeile unter der grauen Zeile */#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
-@media(max-width:600px){#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
+@media(max-width:600px){#lvl{flex-wrap:wrap;align-items:flex-start;gap:12px}#lvlScene{width:100%;aspect-ratio:3/1}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
 #perSt small{color:#5a6b7c;font-size:13px;line-height:1.45}#perSt .fc[title]{cursor:pointer}#perSt .fcx{display:block;font-size:13px;color:#5a6b7c;margin-top:2px}
 #perSt b.tmx{font-weight:600;border-radius:4px;padding:0 4px}
@@ -99,7 +99,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
     <div class="fig wide"><div class="v" id="fPeak">–</div><div class="l" id="fPeakL">Spitzenböe letzte 24 h</div></div>
    </div>
    <div id="status">
-    <div id="lvl"><div id="lvlDot"></div><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
+    <div id="lvl"><canvas id="lvlScene" role="img" aria-label="Verspielte Dorfszene zur aktuellen Föhnstärke"></canvas><div><div id="lvlTxt">–</div><div id="lvlSub">Föhnindex an den Stationen von MeteoSchweiz und Wetterring</div><div id="lvlFc"></div></div></div>
     <div id="perSt"></div>
     <div id="qHero" hidden></div>
     <details class="stNote"><summary>ⓘ Erklärung der Werte</summary>Böe: höchste Böe der letzten 10 Minuten. Föhnsturm bzw. orkanartiger Föhn, solange diese Böe bei Föhn über 75 bzw. 100 km/h liegt; Föhnorkan bzw. extremer Föhnorkan bei wiederholten Böen über 120 bzw. 140 km/h. Uhrzeit: Stand der Messung (MeteoSchweiz 10–30 Minuten verzögert, Wetterring minütlich). Ausblick je Station: Beginn laut Modell und Spanne der Spitzenböen im Ensemble; antippen oder mit der Maus darauf zeigen gibt Modell und Ensemble-Zeitraum.</details>
@@ -571,6 +571,232 @@ footer .credit{color:var(--ink);font-size:15px;padding-bottom:10px;margin-bottom
  </div>
 </footer>
 
+<script>
+/* ===================== Dorfszene im Überblick (Wunsch vom 31.12.2026) =====================
+   Verspielte Darstellung der aktuellen Föhnstärke anstelle des farbigen Punkts: 0 kein Föhn … 6 extremer Föhnorkan.
+   Wind von rechts nach links. Easter Egg: bei gemessenem Güller- oder Dimmerföhn Wolken und Niederschlag,
+   unter 1 °C in Balzers als Schnee. Bei «Bewegung reduzieren» steht die Szene still. */
+window.lvlScene = (function () {
+  const cv = document.getElementById('lvlScene'); if (!cv || !cv.getContext) return null;
+  const c = cv.getContext('2d');
+  const WIND = [0, .4, 1.1, 1.9, 2.7, 3.5, 4.5];
+  const RED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const W = 400, H = 220, G = 190;
+  const lerp = (a, b, f) => a + (b - a) * f;
+  const rgb = x => x.startsWith('rgb') ? x.match(/\d+/g).map(Number) : x.match(/\w\w/g).map(h => parseInt(h, 16));
+  const mix = (c1, c2, f) => { const a = rgb(c1), b = rgb(c2); return 'rgb(' + a.map((v, i) => Math.round(lerp(v, b[i], f))).join(',') + ')'; };
+  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, cowT: 2, chairT: 1, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0, top: [110, 118] };
+  let V = [75, 60, 310], Z = 1.5, sc = 1, vis = true;
+  const add = p => S.parts.push(Object.assign({ rot: 0, vr: 0, life: 9999, seed: Math.random() * 9 }, p));
+  const wetTyp = () => S.typ === 'gueller' || S.typ === 'dimmer';
+
+  // Ausschnitt nach Seitenverhältnis: breit (Handy-Streifen) ganzes Dorf, sonst etwas näher
+  function size() {
+    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    const a = r.width / r.height, vw = a >= 2.5 ? 400 : 310, vh = vw / a;
+    V = [a >= 2.5 ? 0 : 75, 214 - vh, vw];
+    sc = cv.width / vw;
+    Z = Math.max(1, Math.min(2, 1.15 / (r.width / vw)));   // kleine Teile in kleiner Darstellung grösser zeichnen
+  }
+
+  function spawn(f) {
+    const k = S.k, w = S.w;
+    if (Math.random() < .18 * f) add({ ty: 'smoke', x: 262, y: 116, vx: w * .5, vy: -.35, size: 3, life: 140 });
+    const lr = [0, .008, .06, .14, .24, .36, .5][k] / Z;
+    if (Math.random() < lr * f) {
+      const a = Math.random() * 6.28, r = Math.random() * 24;
+      add({ ty: 'leaf', x: S.top[0] + Math.cos(a) * r, y: S.top[1] - 6 + Math.sin(a) * r * .7, vx: w * .4, vy: -.2, vr: (Math.random() - .5) * .3,
+            col: ['#7fb341', '#e2a72e', '#d0662b', '#a8c64a'][Math.random() * 4 | 0] });
+    }
+    if (k === 3 && Math.random() < .006 * f) add({ ty: 'paper', x: -10, y: 160 + Math.random() * 25, vx: w, vy: -.5, vr: .08 });
+    if (k >= 3) { S.walkT -= f / 60; if (S.walkT < 0) { S.walkT = 5 + Math.random() * 4; add({ ty: Math.random() < .5 ? 'bag' : 'pot', x: -20, y: G - 6, vx: w * .5, vy: 0 }); } }
+    if (k >= 4 && S.bin > 1.2 && Math.random() < [0, 0, 0, 0, .03, .045, .06][k] / Z * f)
+      add({ ty: 'paper', x: 322, y: 186, vx: w * .6, vy: -1.2 - Math.random() * .6, vr: .1, col: ['#fff', '#e8d9b0', '#c9d8e6'][Math.random() * 3 | 0] });
+    if (k >= 5 && Math.random() < (k === 5 ? .018 : .035) / Z * f) {
+      const x = 215 + Math.random() * 60;
+      add({ ty: 'tile', x, y: 140 - (x < 245 ? (x - 205) : (285 - x)) * .7, vx: w * .3, vy: -1.6 - Math.random(), vr: (Math.random() - .5) * .25 });
+    }
+    if (k >= 5) { S.chairT -= f / 60; if (S.chairT < 0) { S.chairT = 6 + Math.random() * 4; add({ ty: 'chair', x: -30, y: 170, vx: w * .7, vy: 0, vr: .04 }); } }
+    if (k >= 6) { S.cowT -= f / 60; if (S.cowT < 0) { S.cowT = 9 + Math.random() * 4; add({ ty: 'cow', x: -40, y: 70 + Math.random() * 30, vx: 1.5, vy: 0, vr: .012 }); } }
+    // Regen oder Schnee: kommt von oben und – bei viel Wind – auch von der Seite ins Bild
+    if (S.cl > .3) {
+      const vx = S.snow ? w * 1.1 + .15 : w * 1.1 + .4, vy = S.snow ? .7 : 3.7;
+      const top = V[2], side = (G - V[1]) * vx / vy;
+      const n = (S.snow ? 1.2 : 2.2) * S.cl * (S.typ === 'dimmer' ? 1.6 : 1) / Z * (top + side) / 310 * f;
+      for (let i = 0; i < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); i++) {
+        const fromSide = Math.random() < side / (top + side);
+        const x = fromSide ? V[0] - 6 : V[0] - 6 + Math.random() * (V[2] + 12), y = fromSide ? V[1] + Math.random() * (G - V[1]) : V[1] - 5;
+        add(S.snow ? { ty: 'snow', x, y, vx, vy: vy * (.8 + Math.random() * .4), life: 900 } : { ty: 'rain', x, y, vx, vy: vy * (.85 + Math.random() * .3), life: 400 });
+      }
+    }
+  }
+
+  function update(f) {
+    S.t += f / 60;
+    S.w = lerp(S.w, WIND[S.k], .03 * f);
+    S.foehn = lerp(S.foehn, S.k >= 2 ? 1 : S.k === 1 ? .3 : 0, .02 * f);
+    const clT = S.k >= 1 && wetTyp() ? .7 : 0;
+    S.cl = lerp(S.cl, clT, .015 * f);
+    S.wet = lerp(S.wet, S.snow && clT ? 1 : 0, .004 * f);
+    const target = S.k >= 4 ? Math.PI / 2 : 0;
+    S.bin = lerp(S.bin, target, (target ? .06 : .04) * f);
+    if (S.k >= 4 && S.bin > .9 && S.lid) { S.lid = false; add({ ty: 'lid', x: 316, y: 166, vx: S.w * .6, vy: -3.5, vr: .35 }); }
+    if (S.k < 4 && S.bin < .05) S.lid = true;
+    if (!RED) spawn(f);
+    const w = S.w;
+    for (const p of S.parts) {
+      p.life -= f;
+      const drag = { snow: .03, rain: 0, leaf: .05, paper: .05, smoke: .04, tile: .02, lid: .02, chair: .03, cow: 0, bag: .02, pot: .02 }[p.ty];
+      p.vx += ((p.ty === 'bag' || p.ty === 'pot' ? w * .55 : w * 1.1) + (p.ty === 'smoke' ? 0 : .15) - p.vx) * drag * f;
+      if (p.ty === 'leaf' || p.ty === 'paper') p.vy += (.02 + Math.sin(S.t * 4 + p.seed) * .035) * f;
+      else if (p.ty === 'tile' || p.ty === 'lid') p.vy += .045 * f;
+      else if (p.ty === 'smoke') { p.size += .05 * f; p.vy = -.35 + w * .02; }
+      else if (p.ty === 'chair') { p.y = 174 - Math.abs(Math.sin(S.t * 1.8 + p.seed)) * 20; p.vy = 0; }
+      else if (p.ty === 'bag') { p.y = G - 7 - Math.abs(Math.sin(S.t * 2.2 + p.seed)) * 6; p.vy = 0; p.rot = Math.sin(S.t * 2.2 + p.seed) * .3; }
+      else if (p.ty === 'pot') { p.y = G - 6; p.vy = 0; p.vr = p.vx / 6; }
+      else if (p.ty === 'cow') p.y += Math.sin(S.t * 1.3 + p.seed) * .25 * f;
+      else if (p.ty === 'snow') p.x += Math.sin(S.t * 2 + p.seed) * .3 * f;
+      p.x += p.vx * f; p.y += p.vy * f; p.rot += p.vr * f;
+      if ((p.ty === 'rain' || p.ty === 'snow') && p.y > G + 3 + p.seed) p.life = 0;
+      if ((p.ty === 'leaf' || p.ty === 'paper' || p.ty === 'tile' || p.ty === 'lid') && p.y > G + 4) {
+        p.y = G + 4; p.vy *= -.25; p.vr *= .5;
+        if (w < .8) { p.vx *= .5; p.life = Math.min(p.life, 120); }
+      }
+    }
+    S.parts = S.parts.filter(p => p.life > 0 && p.x < V[0] + V[2] + 60 && p.y > -60);
+  }
+
+  function cloud(x, y, s, a) {
+    c.fillStyle = `rgba(255,255,255,${a})`;
+    for (const [dx, dy, r] of [[0, 0, 12], [12, -6, 14], [26, 0, 11], [13, 4, 11]]) { c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); }
+  }
+
+  function draw() {
+    const k = S.k, w = S.w, t = S.t, cl = S.cl, fo = S.foehn * (1 - cl), y0 = V[1];
+    c.setTransform(-sc, 0, 0, sc, (V[0] + V[2]) * sc, -y0 * sc);   // gespiegelt: alles zieht von rechts nach links
+    if (k >= 6 && !RED) c.translate(Math.sin(t * 23) * .8, Math.sin(t * 31) * .6);
+    const g = c.createLinearGradient(0, y0, 0, G);
+    g.addColorStop(0, mix(mix('9fcbe8', '2f86d6', fo), '8d99a6', cl)); g.addColorStop(1, mix(mix('e6f3fa', 'bfe2f6', fo), 'b9c2ca', cl));
+    c.fillStyle = g; c.fillRect(-5, -5, W + 10, H + 10);
+    const ca = (1 - S.foehn) * (1 - cl);
+    if (ca > .05) for (let i = 0; i < 3; i++) cloud(((i * 150 + t * (3 + w * 6)) % 520) - 60, Math.max(30, y0 + 16) + i * 10, .9, .9 * ca);
+    if (fo > .05) {   // Linsenwolke, steht still
+      c.fillStyle = `rgba(255,255,255,${.85 * fo})`; const ly = Math.max(34, y0 + 16);
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(250, ly - i * 5, 50 - i * 12, 5, 0, 0, 7); c.fill(); }
+    }
+    c.fillStyle = '#7f93a8';
+    c.beginPath(); c.moveTo(-5, G); c.lineTo(-5, 70); c.lineTo(40, 55); c.lineTo(85, 85); c.lineTo(130, 70); c.lineTo(190, 120); c.lineTo(260, 105); c.lineTo(330, 130); c.lineTo(405, 115); c.lineTo(405, G); c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.moveTo(25, 60); c.lineTo(40, 55); c.lineTo(58, 66); c.lineTo(45, 70); c.lineTo(35, 66); c.fill();
+    c.beginPath(); c.moveTo(118, 75); c.lineTo(130, 70); c.lineTo(145, 82); c.lineTo(130, 80); c.fill();
+    if (fo > .05) for (let i = 0; i < 7; i++) {   // Föhnmauer über dem Kamm
+      const x = -10 + i * 22, y = 58 + Math.sin(i * 1.7) * 6 + (i > 4 ? (i - 4) * 6 : 0);
+      c.fillStyle = `rgba(255,255,255,${.92 * fo})`; c.beginPath(); c.arc(x + Math.sin(t * .5 + i) * 1.2, y, 14 + (i % 2) * 4, 0, 7); c.fill();
+    }
+    if (cl > .05) {   // Wolkendecke bei Güller- und Dimmerföhn; beim Dimmerföhn quillt die Föhnmauer tief über den Kamm
+      if (S.typ === 'dimmer') for (let i = 0; i < 9; i++) {
+        c.fillStyle = `rgba(200,206,212,${.9 * cl})`; c.beginPath(); c.arc(-10 + i * 20 + Math.sin(t * .4 + i) * 1.5, 72 + (i % 3) * 6 + i * 3, 15, 0, 7); c.fill();
+      }
+      const yb = Math.max(14, y0 + 8);
+      for (let i = 0; i < 10; i++) {
+        const x = ((i * 55 + t * (6 + w * 5)) % 560) - 80, y = yb + (i % 3) * 9;
+        c.fillStyle = `rgba(150,158,166,${.95 * cl})`;
+        c.beginPath(); c.arc(x, y, 22, 0, 7); c.arc(x + 22, y + 4, 18, 0, 7); c.arc(x - 20, y + 6, 16, 0, 7); c.fill();
+      }
+    }
+    const gg = c.createLinearGradient(0, 150, 0, H);
+    gg.addColorStop(0, mix(mix('7cbf5a', 'a8b955', fo * .6), 'eef3f6', S.wet)); gg.addColorStop(1, mix(mix('4f9a3d', '7a9a3d', fo * .6), 'd8e2e8', S.wet));
+    c.fillStyle = gg; c.beginPath(); c.moveTo(-5, 168); c.quadraticCurveTo(120, 150, 220, 165); c.quadraticCurveTo(320, 178, 405, 160); c.lineTo(405, H + 5); c.lineTo(-5, H + 5); c.fill();
+    c.fillStyle = '#d9c9a3'; c.fillRect(-5, G, W + 10, 6);
+    c.fillStyle = '#f3e6cf'; c.fillRect(215, 140, 60, 50);
+    c.fillStyle = '#b8432f'; c.beginPath(); c.moveTo(205, 142); c.lineTo(245, 112); c.lineTo(285, 142); c.fill();
+    if (S.wet > .02) { c.fillStyle = `rgba(250,252,255,${S.wet})`; c.beginPath(); c.moveTo(207, 140); c.lineTo(245, 112); c.lineTo(283, 140); c.lineTo(245, 118); c.fill(); }
+    c.fillStyle = '#8a7a6a'; c.fillRect(256, 112, 9, 16);
+    c.fillStyle = '#6b4a2f'; c.fillRect(250, 165, 13, 25);
+    c.fillStyle = '#9fd0ee'; c.fillRect(224, 152, 14, 12); c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(224, 152, 14, 12);
+    // Baum
+    const amp = .5 + w * 1.2, bend = w * 4.5 + Math.sin(t * (.9 + w * .25)) * amp + (k >= 5 ? Math.sin(t * 5) : 0);
+    const bx = 110, top = [bx + bend, 118 + Math.abs(bend) * .25]; S.top = top;
+    c.strokeStyle = '#6b4a2f'; c.lineWidth = 8; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(bx, G); c.quadraticCurveTo(bx + bend * .2, 150, top[0], top[1]); c.stroke();
+    [[-18, 0, 21], [16, -3, 20], [0, -18, 22], [-8, 10, 15], [12, 11, 15]].forEach(([dx, dy, r], i) => {
+      const jig = Math.sin(t * (1.4 + w * .5) + i * 1.3) * (.4 + w * .45);
+      c.fillStyle = i % 2 ? '#3f8f3a' : '#4fa244';
+      c.beginPath(); c.arc(top[0] + dx + bend * .25 + jig, top[1] + dy, r * (1 - k * .02), 0, 7); c.fill();
+    });
+    // Mülltonne
+    c.save(); c.translate(322, G); c.rotate(S.bin + (S.bin > 1.2 ? Math.sin(t * 5) * .025 : 0));
+    c.fillStyle = '#2f6b3f'; c.fillRect(-16, -24, 16, 24);
+    c.fillStyle = '#245433'; c.fillRect(-14, -18, 2, 14); c.fillRect(-9, -18, 2, 14);
+    if (S.lid) { c.fillStyle = '#1f4a2c'; c.fillRect(-17, -27, 18, 4); }
+    c.restore();
+    // Windsack
+    c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.moveTo(370, G); c.lineTo(370, 118); c.stroke();
+    const ang = lerp(0, Math.PI / 2, Math.min(1, w / 1.4)) + Math.sin(t * (2 + w)) * (.03 + Math.min(w, 3) * .015);
+    c.save(); c.translate(370, 120); c.rotate(-ang);
+    for (let i = 0; i < 4; i++) {
+      const yy = i * 7, w0 = 6 - i * .9, w1 = 6 - (i + 1) * .9, wav = Math.sin(t * (4 + w * 1.5) + i) * Math.min(w, 3) * .5;
+      c.fillStyle = i % 2 ? '#fff' : '#e4572e';
+      c.beginPath(); c.moveTo(-w0 + wav * .5, yy); c.lineTo(w0 + wav * .5, yy); c.lineTo(w1 + wav, yy + 7); c.lineTo(-w1 + wav, yy + 7); c.fill();
+    }
+    c.restore();
+    // Teilchen
+    for (const p of S.parts) {
+      if (p.ty === 'rain') { c.strokeStyle = 'rgba(70,110,160,.55)'; c.lineWidth = .9 * Math.sqrt(Z); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); continue; }
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); if (p.ty !== 'smoke' && p.ty !== 'cow') c.scale(Z, Z);
+      if (p.ty === 'snow') { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 1.4, 0, 7); c.fill(); }
+      else if (p.ty === 'smoke') { c.fillStyle = `rgba(120,120,120,${Math.max(0, p.life / 140) * .45})`; c.beginPath(); c.arc(0, 0, p.size, 0, 7); c.fill(); }
+      else if (p.ty === 'leaf') { c.fillStyle = p.col; c.beginPath(); c.ellipse(0, 0, 3.2, 1.6, 0, 0, 7); c.fill(); }
+      else if (p.ty === 'paper') { c.fillStyle = p.col || '#fafafa'; c.fillRect(-4, -5, 8, 10); c.fillStyle = '#9aa'; c.fillRect(-3, -3, 6, 1); c.fillRect(-3, 0, 6, 1); }
+      else if (p.ty === 'tile') { c.fillStyle = '#b8432f'; c.fillRect(-4, -2, 8, 4); }
+      else if (p.ty === 'lid') { c.fillStyle = '#1f4a2c'; c.fillRect(-9, -2, 18, 4); }
+      else if (p.ty === 'chair') { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -14); c.lineTo(-6, 6); c.moveTo(-6, -2); c.lineTo(7, -2); c.lineTo(7, 6); c.stroke(); }
+      else if (p.ty === 'bag') { c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(0, 0, 7, 6, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2, -5); c.lineTo(0, -9); c.lineTo(2, -5); c.fill(); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-4, -3, 2, 5); }
+      else if (p.ty === 'pot') { c.fillStyle = '#c4622d'; c.beginPath(); c.moveTo(-5, -5); c.lineTo(5, -5); c.lineTo(3.5, 5); c.lineTo(-3.5, 5); c.fill(); c.fillStyle = '#a84f22'; c.fillRect(-6, -6, 12, 2.5); c.fillStyle = '#e04a6a'; c.beginPath(); c.arc(0, -10, 3, 0, 7); c.fill(); c.strokeStyle = '#3f8f3a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -6); c.lineTo(0, -8); c.stroke(); }
+      else if (p.ty === 'cow') {
+        c.strokeStyle = '#333'; c.lineWidth = 2;
+        c.beginPath(); for (const lx of [-9, -4, 5, 10]) { c.moveTo(lx, 5); c.lineTo(lx + Math.sin(t * 10 + lx) * 2, 13); } c.stroke();
+        c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 0, 15, 8, 0, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = '#222'; c.beginPath(); c.ellipse(-5, -2, 4, 3, .4, 0, 7); c.ellipse(6, 2, 3, 2.5, 0, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.ellipse(17, -5, 6, 5, 0, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = '#f2a7a7'; c.beginPath(); c.ellipse(21, -3, 3, 2.3, 0, 0, 7); c.fill();
+        c.fillStyle = '#222'; c.beginPath(); c.arc(16, -7, 1, 0, 7); c.fill();
+      }
+      c.restore();
+    }
+    // Windstriche
+    const n = Math.round(w * 2.6 / Z * (1 - cl * .5));
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5 * Math.sqrt(Z); c.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const len = (18 + w * 6) * Math.sqrt(Z), sp = 25 + w * 28, y = Math.max(25, y0 + 8) + ((i * 53) % 150), x = ((t * sp + i * 97) % (W + 80)) - 40;
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + len / 2, y - 3, x + len, y); c.stroke();
+    }
+  }
+
+  let last = performance.now(), run = false;
+  function loop(now) {
+    const f = Math.min(3, (now - last) / 16.7); last = now;
+    update(RED ? 0 : f); draw();
+    if (vis && !document.hidden) requestAnimationFrame(loop); else run = false;
+  }
+  function start() { if (!run && vis && !document.hidden) { run = true; last = performance.now(); requestAnimationFrame(loop); } }
+  size();
+  if (window.ResizeObserver) new ResizeObserver(() => { size(); if (!run) draw(); }).observe(cv); else addEventListener('resize', size);
+  if (window.IntersectionObserver) new IntersectionObserver(e => { vis = e[0].isIntersecting; start(); }).observe(cv);
+  document.addEventListener('visibilitychange', start);
+  start();
+  return {
+    set(k, typ, snow) {
+      S.k = Math.max(0, Math.min(6, k | 0)); S.typ = typ || 'none'; S.snow = !!snow;
+      if (RED) { S.w = WIND[S.k]; S.foehn = S.k >= 2 ? 1 : S.k ? .3 : 0; S.bin = S.k >= 4 ? Math.PI / 2 : 0; S.lid = S.k < 4;
+                 S.cl = S.k >= 1 && wetTyp() ? .7 : 0; S.wet = S.snow && S.cl ? 1 : 0; draw(); }
+      else start();
+    }
+  };
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script>
 // Unerwartete Fehler sichtbar machen statt die Seite stumm auf «Lade Livedaten …» stehen zu lassen
@@ -1179,12 +1405,18 @@ function renderHero() {
   const head = worst && rank(worst) >= 3 ? worst : best < 0 ? null : foehnLabel(best, 0);
   $('#lvlTxt').textContent = head ? head.t.replace(/^./, c => c.toUpperCase()) : 'Keine Daten';
   $('#lvlTxt').style.color = head ? (head.t === 'Föhnmischluft' ? '#b8860b' : head.c) : '#9aa6b1';
-  $('#lvlDot').style.background = head ? head.c : '#e3e8ed';
+  // Dorfszene statt Punkt: Stärke aus der Einstufung, Föhntyp aus «Welcher Föhn ist es?» (Messung), Schnee unter 1 °C in Balzers
+  const ftNow = (() => { const o = [...FTOBS].reverse().find(p => p.r.t !== 'na'); return o && NOW() - o.t < 90 * 60e3 ? o.r.t : null; })();
+  const balT = (() => { const b = smnNow('balzers-oksaboda'); return b.fresh && b.L && b.L.T != null ? b.L.T : null; })();
+  const snowNow = balT != null && balT < 1;
+  $('#lvlScene').style.borderColor = head ? head.c : '#e3e8ed';
+  if (window.lvlScene) lvlScene.set(head ? Math.max(0, rank(head)) : 0, ftNow, snowNow);
   // Zählung genau nach den Etiketten der Liste darunter
   const nList = rows.filter(x => x.L).length, nF = rows.filter(x => rank(x.L) >= 2).length, nM = rows.filter(x => rank(x.L) === 1).length;
   $('#lvlSub').textContent = !nList ? 'Föhnindex an den Stationen von MeteoSchweiz und Wetterring'
     : !nF && !nM ? `Kein Föhn an den ${nList} Stationen`
-    : `Föhn an ${nF}${nM ? `, Föhnmischluft an ${nM}` : ''} von ${nList} Stationen`;
+    : `Föhn an ${nF}${nM ? `, Föhnmischluft an ${nM}` : ''} von ${nList} Stationen`
+      + (ftNow && FT[ftNow] && !['none', 'na', 'open'].includes(ftNow) ? ` · ${FT[ftNow].l}${ftNow === 'gueller' || ftNow === 'dimmer' ? (snowNow ? ', Schnee' : ', Regen') : ''}` : '');
   { const d = dpNow();                       // gemessener Föhn ohne Südüberdruck: nur Hinweis, Einstufung bleibt
     if ((nF || nM) && d && d.v <= 0) $('#lvlSub').textContent += ` · Verdachtsfall: kein Südüberdruck (Lugano – Zürich ${d.v < 0 ? '−' : '±'}${f1(Math.abs(d.v))} hPa)`; }
   renderOutlookHead(rows.map(x => x.sid).filter(Boolean));
@@ -1250,6 +1482,14 @@ function renderOutlookHead(sids) {
   const nameOf = sid => { const m = [...SMN, ...WR].find(q => q.abbr === sid); return m ? m.name : sid === 'balzers-oksaboda' ? 'Balzers Oksaboda' : sid; };
   const maj = ensPeriods('balzers-oksaboda', .5), pE = maj.length ? Math.round(100 * Math.max(...maj.map(q => q.pmax))) : null;
   const depth = fc && fc.on ? fc.s.split(' · ')[0] : null;
+  // Güller- oder Dimmerföhn im Modell: im Ausblick ergänzen, wenn mindestens ein Drittel der Föhnstunden so eingeteilt ist
+  let ftFc = null;
+  if (a != null && FTMOD.length) {
+    const z = { seicht: 0, hoch: 0, gueller: 0, dimmer: 0 }, e = b ?? (fc ? fc.last : NOW());
+    for (const p of FTMOD) if (p.t >= a && p.t <= e && p.r.t in z) z[p.r.t]++;
+    const all = z.seicht + z.hoch + z.gueller + z.dimmer, nass = z.gueller + z.dimmer;
+    if (all && nass * 3 >= all) ftFc = FT[z.dimmer > z.gueller ? 'dimmer' : 'gueller'].l;
+  }
   // Details: Modellquelle, Ensemble-Zeitraum und Föhn je Tag (bisher sichtbar, jetzt eingeklappt)
   const ept = ensPeriodTxt('balzers-oksaboda', false), e2 = ens2Txt('balzers-oksaboda');
   const det = [fc ? fc.s : null, ept ? `Ensemble ${ENS && ENS2 ? 'ICON-CH1 und ICON-CH2' : ENS ? 'ICON-CH1' : 'ICON-CH2'}: ${ept}` : null,
@@ -1266,7 +1506,7 @@ function renderOutlookHead(sids) {
   box.className = 'on';
   box.innerHTML = `<div class="fcHead">${esc(head)}</div>`
     + (gTxt ? `<div class="fcGust">${gTxt}${wo}</div>` : '')
-    + `<div class="fcSub">${[depth, pE != null && bSince == null ? `Ensemble ${pE} %` : null].filter(Boolean).map(esc).join(' · ')}</div>`
+    + `<div class="fcSub">${[depth, ftFc, pE != null && bSince == null ? `Ensemble ${pE} %` : null].filter(Boolean).map(esc).join(' · ')}</div>`
     + (det.length ? `<details class="fcMore"><summary>Details zum Ausblick</summary>${det.map(esc).join('<br>')}</details>` : '');
 }
 /* Hinweis oben, wenn MeteoSchweiz länger als eine Stunde keine neuen Messwerte liefert (an keiner ihrer Stationen) */
