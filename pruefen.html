@@ -117,7 +117,7 @@ function chart(sid) {
   // Zeitachse und Raster (stündlich, Beschriftung je nach Breite)
   const pxh = (W - pl - pr) / ((T1 - T0) / 36e5), st = [1, 2, 3, 6].find(h => h * pxh >= 42) || 6;
   for (let t = Math.ceil(T0 / 36e5) * 36e5; t <= T1; t += 36e5) {
-    const h = +new Date(t).toLocaleString('de-CH', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+    const h = parseInt(hm(t), 10);   // Stunde in Liechtenstein (toLocaleString liefert «13 Uhr»)
     o += `<line x1="${X(t)}" x2="${X(t)}" y1="${y1}" y2="${H - 22}" stroke="var(--line)" stroke-width="${h === 0 ? 1.6 : 1}"/>`;
     if (h % st === 0) o += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${h === 0 ? tagTxt(t).split(',')[0] : hm(t)}</text>`;
   }
@@ -155,7 +155,7 @@ function chart(sid) {
   } else o += `<text x="${W / 2}" y="${y3 + H3 / 2}" text-anchor="middle" font-size="12" fill="var(--mut)">keine Temperatur</text>`;
   // Markierungen: Automatik (grau gestrichelt), von Hand (grün = Beginn, rot = Ende)
   const a = auto(sid), w = WAHL[sid] || {};
-  const mark = (t, col, dash, lab) => t == null ? '' : `<line x1="${X(t)}" x2="${X(t)}" y1="${yb}" y2="${H - 22}" stroke="${col}" stroke-width="${dash ? 1.5 : 2.4}"${dash ? ' stroke-dasharray="4 3"' : ''}/>` + (lab ? `<text x="${X(t) + 3}" y="${yb + 22}" font-size="11" font-weight="700" fill="${col}">${lab}</text>` : '');
+  const Xm = t => Math.max(pl, Math.min(W - pr, X(t))), mark = (t, col, dash, lab) => t == null ? '' : `<line x1="${Xm(t)}" x2="${Xm(t)}" y1="${yb}" y2="${H - 22}" stroke="${col}" stroke-width="${dash ? 1.5 : 2.4}"${dash ? ' stroke-dasharray="4 3"' : ''}/>` + (lab ? `<text x="${Xm(t) + 3}" y="${yb + 22}" font-size="11" font-weight="700" fill="${col}">${lab}</text>` : '');
   if (a) o += mark(a.beginn - TEN, '#5a6b7c', true) + mark(a.ende, '#5a6b7c', true);
   if (w.beginn) o += mark(parseIso(w.beginn), '#1f8a4c', false, 'Beginn');
   if (w.ende) o += mark(parseIso(w.ende), '#c0392b', false, 'Ende');
@@ -190,7 +190,7 @@ function ausbreitung() {
   let o = '';
   const pxh = (W - pl - pr) / ((T1 - T0) / 36e5), st = [1, 2, 3, 6].find(h => h * pxh >= 42) || 6;
   for (let t = Math.ceil(T0 / 36e5) * 36e5; t <= T1; t += 36e5) {
-    const h = +new Date(t).toLocaleString('de-CH', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+    const h = parseInt(hm(t), 10);   // Stunde in Liechtenstein (toLocaleString liefert «13 Uhr»)
     o += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${H - 22}" stroke="var(--line)" stroke-width="${h === 0 ? 1.6 : 1}"/>`;
     if (h % st === 0) o += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut)">${h === 0 ? tagTxt(t).split(',')[0] : hm(t)}</text>`;
   }
@@ -200,8 +200,9 @@ function ausbreitung() {
     o += `<text x="${pl - 6}" y="${y + 14}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(narrow && name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>`;
     o += `<rect x="${pl}" y="${y + 3}" width="${W - pl - pr}" height="${rh - 6}" fill="var(--card)"/>`;
     for (const [t, e] of D[id]) if (e[3] >= 1) o += `<rect x="${X(t - TEN).toFixed(1)}" y="${y + 3}" width="${(X(t) - X(t - TEN) + .4).toFixed(1)}" height="${rh - 6}" fill="${ICOL[e[3]]}"/>`;
-    if (w.beginn) o += `<line x1="${X(parseIso(w.beginn))}" x2="${X(parseIso(w.beginn))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#1f8a4c" stroke-width="2.4"/>`;
-    if (w.ende) o += `<line x1="${X(parseIso(w.ende))}" x2="${X(parseIso(w.ende))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#c0392b" stroke-width="2.4"/>`;
+    const Xc = t => Math.min(W - pr, Math.max(pl, X(t)));
+    if (w.beginn) o += `<line x1="${Xc(parseIso(w.beginn))}" x2="${Xc(parseIso(w.beginn))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#1f8a4c" stroke-width="2.4"/>`;
+    if (w.ende) o += `<line x1="${Xc(parseIso(w.ende))}" x2="${Xc(parseIso(w.ende))}" y1="${y + 1}" y2="${y + rh - 1}" stroke="#c0392b" stroke-width="2.4"/>`;
     // rechts: Beginn und Ende (von Hand, sonst automatisch)
     const b = w.kein_foehn ? null : w.beginn ? parseIso(w.beginn) : a ? a.beginn - TEN : null, e = w.kein_foehn ? null : w.ende ? parseIso(w.ende) : a ? a.ende : null;
     o += `<text x="${W - pr + 6}" y="${y + 14}" font-size="11" fill="${w.beginn || w.kein_foehn ? 'var(--ink)' : 'var(--mut)'}">${w.kein_foehn ? 'kein Föhn' : b != null ? `${hm(b)}–${e != null ? hm(e) : '…'}` : '–'}</text>`;
