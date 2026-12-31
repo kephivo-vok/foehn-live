@@ -21,6 +21,10 @@
    "regen_mm": 0.0
   },
   "balzers_oksaboda_regen_mm": 0.0,
+  "balzers_oksaboda": {
+   "tmax": 14.7,
+   "umin": 38.0
+  },
   "stationen": [
    {
     "id": "balzers-oksaboda",
