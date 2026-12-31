@@ -1548,7 +1548,7 @@ function dpModel() {
 // ICON-CH1-EPS solange vorhanden, danach ICON-CH2-EPS
 function dpEnsBand() {
   const out = [];
-  const add = (E, nach) => { if (!E || !E.dp_streuung || !E.times) return;
+  const add = (E, nach) => { if (!E || !E.times || !E.dp_streuung || !Array.isArray(E.dp_streuung.p10) || !Array.isArray(E.dp_streuung.p90)) return;
     E.times.forEach((t, k) => { const a = E.dp_streuung.p10[k], b = E.dp_streuung.p90[k], tt = Date.parse(t);
       if (a != null && b != null && tt > nach) out.push({ t: tt, a, b }); }); };
   add(ENS, -Infinity);
@@ -2044,7 +2044,19 @@ function renderSection() {
   const toM = (h, gr, gm) => { if (!gelAt) return h; const T = TF(gr, gm); return h >= T ? h : gm + (h - gr) * (T - gm) / (T - gr); };
   const toR = (hm, gr, gm) => { if (!gelAt) return hm; const T = TF(gr, gm); return hm >= T ? hm : gr + (hm - gm) * (T - gr) / (T - gm); };
   const mapH = (d, h) => gelAt ? toM(h, gelAt(d), groundM(d)) : h;
-  const valAt = (d, h) => { const [i0, i1, f] = segAt(d), hm = mapH(d, h); const a = colVal(i0, hm), b = colVal(i1, hm); return a == null ? b : b == null ? a : a + (b - a) * f; };
+  // Zwischen zwei Modellsäulen glatt statt geknickt interpolieren: monotone kubische Hermite-Kurve (Fritsch–Butland).
+  // Sie geht an jeder Modellsäule genau durch den Modellwert und schwingt nie über die Nachbarwerte hinaus;
+  // fehlt ein Nachbar, bleibt es linear. So bleiben Isolinien, Farben und Luftströmung modelltreu, nur ohne Ecken.
+  const smooth = (fn, i0, i1, f, hm) => {
+    const a = fn(i0, hm), b = fn(i1, hm); if (a == null) return b; if (b == null) return a;
+    const H = (Pn[i1].d - Pn[i0].d) || 1, del = (b - a) / H;
+    const am = i0 > 0 ? fn(i0 - 1, hm) : null, bp = i1 < Pn.length - 1 ? fn(i1 + 1, hm) : null;
+    const dl = am == null ? del : (a - am) / ((Pn[i0].d - Pn[i0 - 1].d) || 1), dr = bp == null ? del : (bp - b) / ((Pn[i1 + 1].d - Pn[i1].d) || 1);
+    const tan = (x, y) => x * y <= 0 ? 0 : 2 / (1 / x + 1 / y);
+    const m0 = tan(dl, del), m1 = tan(del, dr), t = f, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * H * m0 + (-2 * t3 + 3 * t2) * b + (t3 - t2) * H * m1;
+  };
+  const valAt = (d, h) => { const [i0, i1, f] = segAt(d); return smooth(colVal, i0, i1, f, mapH(d, h)); };
   // Bild: jeder Bildpunkt bilinear interpoliert, Farben in 1-K-Bändern (Bandgrenzen = Isentropen)
   const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(1, Math.round(pw * dpr)), chh = Math.max(1, Math.round(ph * dpr));
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh;
@@ -2057,7 +2069,7 @@ function renderSection() {
     const h = top - (y + .5) / chh * top;
     for (let x = 0; x < cw; x++) {
       if (h < gnd[x]) continue;
-      const [i0, i1, f] = colIdx[x], hm = toM(h, gnd[x], gndM[x]), a = colVal(i0, hm), b = colVal(i1, hm), v = a == null ? b : b == null ? a : a + (b - a) * f;
+      const [i0, i1, f] = colIdx[x], hm = toM(h, gnd[x], gndM[x]), v = smooth(colVal, i0, i1, f, hm);
       if (v == null) continue;
       const c = rgb(v), o4 = (y * cw + x) * 4; px[o4] = c[0]; px[o4 + 1] = c[1]; px[o4 + 2] = c[2]; px[o4 + 3] = 255;
     }
@@ -2134,7 +2146,7 @@ function renderSection() {
   });
   const algCol = (i, h) => { const col = ALG[i]; let j = (h - h0) / dh; if (j < 0) j = 0; if (j > nH - 1) j = nH - 1; const j0 = Math.floor(j), j1 = Math.min(nH - 1, j0 + 1), f = j - j0; let a = col[j0], b = col[j1];
     if (a == null && b == null) { for (let q = j1; q < nH; q++) if (col[q] != null) return col[q]; return null; } if (a == null) return b; if (b == null) return a; return a + (b - a) * f; };
-  const alongAt = (d, h) => { const [i0, i1, f] = segAt(d), hm = mapH(d, h); const a = algCol(i0, hm), b = algCol(i1, hm); return a == null ? b : b == null ? a : a + (b - a) * f; };
+  const alongAt = (d, h) => { const [i0, i1, f] = segAt(d); return smooth(algCol, i0, i1, f, mapH(d, h)); };
   flowSet({ key: [W, H, d0.toFixed(2), d1.toFixed(2), top].join('|'), W, H, pl, pt, pw, ph, d0, d1, top, valAt, alongAt, groundAt });
   $$('#secZoom button[data-z]').forEach(bn => { const z = SEC_ZOOM[bn.dataset.z]; if (z) { const v = z(); bn.setAttribute('aria-pressed', String(Math.abs(v.a - d0) < 1 && Math.abs(v.b - d1) < 1)); } });
   // Skala
@@ -2219,7 +2231,9 @@ function flowStep(dt) {
     if (h < g + 15) { h = g + 15; const v = F.valAt(d, h); if (v != null) p.th = v; }   // am Boden entlang
     if (h > F.top - 30) { kill(p); continue; }
     p.d = d; p.h = h; p.sp = Math.min(1, Math.abs(a) / 18);
-    p.tr.push([X(d), Y(h)]); if (p.tr.length > TRAIL) p.tr.shift();
+    // gezeichnete Höhe sanft nachgeführt (nur die Darstellung, die Rechnung bleibt auf der Isentrope): keine Zacken
+    const yt = Y(h); p.ys = p.ys == null || !p.tr.length ? yt : p.ys + (yt - p.ys) * Math.min(1, dt / 0.09);
+    p.tr.push([X(d), p.ys]); if (p.tr.length > TRAIL) p.tr.shift();
   }
   // zeichnen: Spursegmente nach Alter gebündelt (neu = hell, alt = durchsichtig), erst dunkler Rand, dann weiss
   c.clearRect(0, 0, cv.width, cv.height);
@@ -2232,7 +2246,10 @@ function flowStep(dt) {
       c.beginPath(); let any = false;
       for (const p of FLOW.P) {
         const L = p.tr.length, i1 = L - 1 - j, i0 = Math.max(0, i1 - G); if (i1 < 1) continue;
-        c.moveTo(p.tr[i1][0], p.tr[i1][1]); for (let i = i1 - 1; i >= i0; i--) c.lineTo(p.tr[i][0], p.tr[i][1]); any = true;
+        // als Kurve durch die Mittelpunkte zeichnen (statt Geradenstücke): rund statt eckig
+        const T = p.tr; c.moveTo(T[i1][0], T[i1][1]);
+        for (let i = i1 - 1; i > i0; i--) c.quadraticCurveTo(T[i][0], T[i][1], (T[i][0] + T[i - 1][0]) / 2, (T[i][1] + T[i - 1][1]) / 2);
+        c.lineTo(T[i0][0], T[i0][1]); any = true;
       }
       if (!any) continue;
       const f = 1 - (j + G / 2) / (TRAIL - 1);
