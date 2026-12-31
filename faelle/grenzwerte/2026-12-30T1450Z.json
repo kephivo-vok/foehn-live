@@ -1,0 +1,391 @@
+{
+ "id": "2026-12-30T14:50Z",
+ "beginn": "2026-12-30T14:50Z",
+ "ende": "2026-12-30T22:30Z",
+ "vorlaeufig": false,
+ "verdacht": false,
+ "ohne_suedueberdruck_h": 0.0,
+ "ausgewertet_ab": null,
+ "erstellt": "2026-12-31T00:30Z",
+ "kriterien": {
+  "boe_kmh": 30,
+  "mittel_kmh": 18,
+  "anteil_pct": 10
+ },
+ "wetterring": [
+  {
+   "id": "balzers-oksaboda",
+   "name": "Balzers Oksaboda",
+   "grenzwerte": {
+    "sektor": [
+     50,
+     220
+    ],
+    "hauptrichtung": 120,
+    "feuchte": 52,
+    "dth": -2.8,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 7.8,
+   "erkannt_pct": 100,
+   "foehn_pct": 98,
+   "gebremst_pct": {
+    "dth": 0,
+    "uu": 0,
+    "dd": 0
+   },
+   "beobachtet": {
+    "richtung": [
+     191,
+     200,
+     209
+    ],
+    "feuchte": [
+     40,
+     42,
+     43
+    ],
+    "dth": [
+     -0.6,
+     -0.5,
+     -0.2
+    ],
+    "mittel_kmh": [
+     26,
+     41
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "balzers-maels",
+   "name": "Balzers Mäls",
+   "grenzwerte": {
+    "sektor": [
+     50,
+     220
+    ],
+    "hauptrichtung": 120,
+    "feuchte": 52,
+    "dth": -2.8,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 7.8,
+   "erkannt_pct": 100,
+   "foehn_pct": 89,
+   "gebremst_pct": {
+    "dth": 0,
+    "uu": 0,
+    "dd": 0
+   },
+   "beobachtet": {
+    "richtung": [
+     118,
+     135,
+     156
+    ],
+    "feuchte": [
+     42,
+     44,
+     45
+    ],
+    "dth": [
+     -1.7,
+     -1.3,
+     -0.6
+    ],
+    "mittel_kmh": [
+     12,
+     21
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "triesen-langgasse",
+   "name": "Triesen Langgasse",
+   "grenzwerte": {
+    "sektor": [
+     60,
+     260
+    ],
+    "hauptrichtung": 170,
+    "feuchte": 50,
+    "dth": -2.8,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 5.8,
+   "erkannt_pct": 97,
+   "foehn_pct": 86,
+   "gebremst_pct": {
+    "dth": 3,
+    "uu": 3,
+    "dd": 0
+   },
+   "beobachtet": {
+    "richtung": [
+     133,
+     150,
+     307
+    ],
+    "feuchte": [
+     42,
+     54,
+     66
+    ],
+    "dth": [
+     -6.1,
+     -3.5,
+     -0.0
+    ],
+    "mittel_kmh": [
+     13,
+     15
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "triesenberg",
+   "name": "Triesenberg",
+   "grenzwerte": {
+    "sektor": [
+     60,
+     260
+    ],
+    "hauptrichtung": 170,
+    "feuchte": 55,
+    "dth": -2.0,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "hinweis": "Windrichtung defekt, Ersatzregel aktiv – keine Prüfung der Grenzwerte."
+  },
+  {
+   "id": "vaduz-landes-gymn",
+   "name": "Vaduz Landes-Gymn.",
+   "grenzwerte": {
+    "sektor": null,
+    "hauptrichtung": null,
+    "feuchte": null,
+    "dth": null,
+    "ff_kmh": null,
+    "boe_kmh": null
+   },
+   "hinweis": "Keine Grenzwerte, daher keine Prüfung."
+  },
+  {
+   "id": "mauren",
+   "name": "Mauren",
+   "grenzwerte": {
+    "sektor": [
+     120,
+     280
+    ],
+    "hauptrichtung": 240,
+    "feuchte": 50,
+    "dth": -2.8,
+    "ff_kmh": 11,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 1.5,
+   "erkannt_pct": 0,
+   "foehn_pct": 0,
+   "gebremst_pct": {
+    "dth": 100,
+    "uu": 100,
+    "dd": 100
+   },
+   "beobachtet": {
+    "richtung": [
+     0,
+     0,
+     0
+    ],
+    "feuchte": [
+     63,
+     64,
+     64
+    ],
+    "dth": [
+     -10.7,
+     -10.7,
+     -10.4
+    ],
+    "mittel_kmh": [
+     10,
+     18
+    ]
+   },
+   "vorschlaege": [
+    {
+     "krit": "feuchte",
+     "alt": 50,
+     "neu": 67,
+     "text": "Feuchte-Grenze von 50 % auf 67 % erhöhen: Sie verhinderte Föhn in 100 % der Föhnzeit (Feuchte bis 64 %)."
+    },
+    {
+     "krit": "dth",
+     "alt": -2.8,
+     "neu": -11.3,
+     "text": "Δθ-Grenze von −2,8 K auf −11,3 K senken: Sie verhinderte Föhn in 100 % der Föhnzeit (Δθ bis −10,7 K)."
+    },
+    {
+     "krit": "sektor",
+     "alt": [
+      120,
+      280
+     ],
+     "neu": [
+      -10,
+      280
+     ],
+     "text": "Föhnsektor von 120–280° auf -10–280° erweitern: Die Windrichtung lag in 100 % der Föhnzeit ausserhalb (beobachtet 0–0°)."
+    }
+   ],
+   "ausserhalb_h": 0.0,
+   "bewertung": "Vorschlag"
+  },
+  {
+   "id": "gamprin",
+   "name": "Gamprin",
+   "grenzwerte": {
+    "sektor": null,
+    "hauptrichtung": null,
+    "feuchte": null,
+    "dth": null,
+    "ff_kmh": null,
+    "boe_kmh": null
+   },
+   "hinweis": "Keine Grenzwerte, daher keine Prüfung."
+  },
+  {
+   "id": "ruggell",
+   "name": "Ruggell",
+   "grenzwerte": {
+    "sektor": null,
+    "hauptrichtung": null,
+    "feuchte": null,
+    "dth": null,
+    "ff_kmh": null,
+    "boe_kmh": null
+   },
+   "hinweis": "Keine Grenzwerte, daher keine Prüfung."
+  },
+  {
+   "id": "schellenberg",
+   "name": "Schellenberg",
+   "grenzwerte": {
+    "sektor": [
+     170,
+     230
+    ],
+    "hauptrichtung": 190,
+    "feuchte": 55,
+    "dth": -2.0,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 1.2,
+   "erkannt_pct": 0,
+   "foehn_pct": 0,
+   "gebremst_pct": {
+    "dth": 100,
+    "uu": 100,
+    "dd": 100
+   },
+   "beobachtet": {
+    "richtung": [
+     34,
+     44,
+     53
+    ],
+    "feuchte": [
+     74,
+     77,
+     78
+    ],
+    "dth": [
+     -8.6,
+     -8.6,
+     -8.4
+    ],
+    "mittel_kmh": [
+     11,
+     15
+    ]
+   },
+   "vorschlaege": [
+    {
+     "krit": "feuchte",
+     "alt": 55,
+     "neu": 81,
+     "text": "Feuchte-Grenze von 55 % auf 81 % erhöhen: Sie verhinderte Föhn in 100 % der Föhnzeit (Feuchte bis 78 %)."
+    },
+    {
+     "krit": "dth",
+     "alt": -2.0,
+     "neu": -9.2,
+     "text": "Δθ-Grenze von −2,0 K auf −9,2 K senken: Sie verhinderte Föhn in 100 % der Föhnzeit (Δθ bis −8,6 K)."
+    },
+    {
+     "krit": "sektor",
+     "alt": [
+      170,
+      230
+     ],
+     "neu": [
+      20,
+      230
+     ],
+     "text": "Föhnsektor von 170–230° auf 20–230° erweitern: Die Windrichtung lag in 100 % der Föhnzeit ausserhalb (beobachtet 34–53°)."
+    }
+   ],
+   "ausserhalb_h": 0.0,
+   "bewertung": "Vorschlag"
+  }
+ ],
+ "meteoschweiz": [
+  {
+   "id": "GUT",
+   "name": "Güttingen",
+   "werte": 47,
+   "gleich_pct": 100,
+   "foehn_h_berechnet": 0.0,
+   "foehn_h_offiziell": 0.0
+  },
+  {
+   "id": "STG",
+   "name": "St. Gallen",
+   "werte": 47,
+   "gleich_pct": 100,
+   "foehn_h_berechnet": 0.0,
+   "foehn_h_offiziell": 0.0
+  },
+  {
+   "id": "VAD",
+   "name": "Vaduz",
+   "werte": 47,
+   "gleich_pct": 100,
+   "foehn_h_berechnet": 4.5,
+   "foehn_h_offiziell": 4.5
+  },
+  {
+   "id": "CHU",
+   "name": "Chur",
+   "werte": 47,
+   "gleich_pct": 51,
+   "foehn_h_berechnet": 0.0,
+   "foehn_h_offiziell": 0.0
+  }
+ ]
+}
