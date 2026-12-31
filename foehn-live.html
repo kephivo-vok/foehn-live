@@ -166,7 +166,7 @@ details.sgrp[open]>summary::after{transform:rotate(90deg)}
 <section id="foehnverlauf">
  <div class="wrap">
   <h2>Föhnverlauf der Stationen</h2>
-  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden, die graue Fläche zeigt, wo die Böen in den meisten Ensembleläufen liegen; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte. Zum Vergrössern waagrecht über einen Zeitabschnitt ziehen oder mit zwei Fingern zoomen; Doppelklick oder Doppeltipp zeigt wieder den ganzen Zeitraum.</p>
+  <p class="lead">Mittelwind und Böen der einzelnen Stationen als 10-Minuten-Werte, von Norden (oben) nach Süden. Im <b>Zeitband</b> sieht man Beginn, Ende und starke Phasen des Föhns und wie er sich im Tal ausbreitet; <b>untereinander</b> zeigt jede Station mit Mittelwind (Fläche) und Böe (Linie) vor ihrer Föhnkategorie, rechts davon gestrichelt die Vorhersage der nächsten 24 oder 48 Stunden, die graue Fläche zeigt, wo die Böen in den meisten Ensembleläufen liegen; <b>überlagert</b> legt die Stationen in eine Grafik. Antippen oder mit der Maus darauf zeigen gibt die Werte. Zum Vergrössern mit zwei Fingern zoomen oder mit der Maus waagrecht über einen Zeitabschnitt ziehen; mit einem Finger verschiebst du den vergrösserten Ausschnitt. Doppelklick oder Doppeltipp zeigt wieder den ganzen Zeitraum.</p>
   <div class="vlBar">
    <div class="grp" id="vlMode"><span>Darstellung</span><button type="button" data-m="band" aria-pressed="true">Zeitband</button><button type="button" data-m="multi" aria-pressed="false">Untereinander</button><button type="button" data-m="over" aria-pressed="false">Überlagert</button></div>
    <div class="grp" id="vlVar"><span>Grösse</span><button type="button" data-v="cat" aria-pressed="true">Föhnkategorie</button><button type="button" data-v="fx" aria-pressed="false">Böe</button><button type="button" data-v="ff" aria-pressed="false">Mittelwind</button><button type="button" data-v="gf" aria-pressed="false">Böenfaktor</button></div>
@@ -3234,7 +3234,8 @@ function renderVerlauf() {
   svg.onpointerleave = ev => { if (ev.pointerType === 'mouse') { tip.hidden = true; cur.setAttribute('opacity', 0); } };
   if (!box.dataset.tipInit) { box.dataset.tipInit = 1; document.addEventListener('pointerdown', ev => { if (!box.contains(ev.target)) { const t = box.querySelector('.vlTip'), c = box.querySelector('.vlCur'); if (t) t.hidden = true; if (c) c.setAttribute('opacity', 0); } }); }
 }
-/* Zoom im Föhnverlauf: Maus oder ein Finger waagrecht ziehen = Ausschnitt wählen; zwei Finger = zoomen und verschieben;
+/* Zoom im Föhnverlauf: Maus waagrecht ziehen = Ausschnitt wählen; ein Finger waagrecht ziehen = Ausschnitt verschieben
+   (nur wenn hineingezoomt); zwei Finger = zoomen und verschieben;
    Doppelklick/Doppeltipp oder «Zoom zurücksetzen» = ganzer Zeitraum. Der Ausschnitt gilt für alle Stationen gleichzeitig. */
 function vlZoomInit(svg) {
   if (svg._zInit) return; svg._zInit = true;
@@ -3248,7 +3249,10 @@ function vlZoomInit(svg) {
     if (P.size === 2) {                                   // zwei Finger: Zoomen beginnt
       drag = null; const [a, b] = [...P.values()], m = svg._map;
       pinch = { d0: Math.abs(a.x - b.x) || 1, mid0: (a.x + b.x) / 2, v0: m.v0, v1: m.v1 }; svg._zooming = true;
-    } else if (P.size === 1 && (ev.pointerType === 'mouse' ? ev.button === 0 : true)) drag = { x0: toX(ev), cx: ev.clientX, cy: ev.clientY, on: false };
+    } else if (P.size === 1 && (ev.pointerType === 'mouse' ? ev.button === 0 : true)) {
+      const m = svg._map;   // Finger: verschieben (Fenster beim Start merken), Maus: Ausschnitt aufziehen
+      drag = { x0: toX(ev), cx: ev.clientX, cy: ev.clientY, on: false, pan: ev.pointerType !== 'mouse', v0: m.v0, v1: m.v1 };
+    }
   });
   svg.addEventListener('pointermove', ev => {
     const p = P.get(ev.pointerId); if (!p) return; p.x = toX(ev);
@@ -3261,14 +3265,17 @@ function vlZoomInit(svg) {
     }
     if (!drag) return;
     const dx = ev.clientX - drag.cx, dy = ev.clientY - drag.cy;
+    if (drag.pan && !VLZ) return;                          // ganzer Zeitraum: mit einem Finger gibt es nichts zu verschieben
     if (!drag.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { drag.on = true; svg._zooming = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} }
+    if (drag.on && drag.pan) { const m = svg._map, sh = -(p.x - drag.x0) / (m.W - m.pl - m.pr) * (drag.v1 - drag.v0);
+      VLZ = { a: drag.v0 + sh, b: drag.v1 + sh }; redraw(); ev.preventDefault(); return; }
     if (drag.on) { const m = svg._map, xa = Math.max(m.pl, Math.min(drag.x0, p.x)), xb = Math.min(m.W - m.pr, Math.max(drag.x0, p.x)), r = sel();
       if (r) { r.setAttribute('x', xa); r.setAttribute('width', Math.max(0, xb - xa)); r.setAttribute('visibility', 'visible'); } ev.preventDefault(); }
   });
   const end = ev => {
     const p = P.get(ev.pointerId); P.delete(ev.pointerId);
     if (pinch) { if (P.size < 2) { pinch = null; setTimeout(() => { svg._zooming = false; }, 50); } return; }
-    if (drag && drag.on && p) {
+    if (drag && drag.on && p && !drag.pan) {
       const m = svg._map, xa = Math.max(m.pl, Math.min(drag.x0, p.x)), xb = Math.min(m.W - m.pr, Math.max(drag.x0, p.x));
       if (xb - xa > 8) { VLZ = { a: tOf(xa), b: tOf(xb) }; redraw(); }
       const r = sel(); if (r) r.setAttribute('visibility', 'hidden');
