@@ -2717,7 +2717,7 @@ function fallHtml(c, live, verd) {
   const BZ = 'balzers-oksaboda', B = (c.stationen || []).find(x => x.id === BZ);
   c = { ...c, stationen: (c.stationen || []).slice().sort((a, b) => (b.id === BZ) - (a.id === BZ)) };
   const bL = B && B.stufe_max != null ? stufeLabel(B.stufe_max) : null;
-  const g = c.spitzenboe, L = c.stufe_max != null ? stufeLabel(c.stufe_max) : g ? foehnLabel(2, g.kmh) : null;
+  const g = c.spitzenboe, L = bL || (c.stufe_max != null ? stufeLabel(c.stufe_max) : g ? foehnLabel(2, g.kmh) : null);   // Abzeichen: Einstufung Balzers
   const stTop = (c.stationen || []).filter(x => x.stufe_max != null && x.stufe_max >= 3).sort((a, b) => b.stufe_max - a.stufe_max || b.sturm_h - a.sturm_h);
   const head = `<b>${live ? 'Laufender Föhnfall seit ' + dLong(c.beginn) : dLong(c.beginn)}</b><span class="k">${live ? 'bisher ' : ''}${f1(c.dauer_h)} Stunden${!live && c.ende ? ' · bis ' + dShort(c.ende) : ''}${B ? ` · Balzers: ${bL ? bL.t : 'ohne Einstufung'}${B.boe_kmh != null ? `, Böe ${r0(B.boe_kmh)} km/h` : ''}` : g ? ` · Spitzenböe ${g.kmh} km/h` : ''}</span>${live ? '<span class="chip" style="background:#d9372b;color:#fff">läuft</span>' : ''}${verd ? '<span class="chip" style="background:#e3e8ed;color:#3d4a57">Verdachtsfall</span>' : L && !live ? labelChip(L) : ''}`;
   const stTxt = x => `${esc(x.name)} (${x.stufe_max >= 6 && x.extrem_h ? f1(x.extrem_h) + ' h extremer Föhnorkan, ' : ''}${x.stufe_max >= 5 && x.foehnorkan_h ? f1(x.foehnorkan_h) + ' h Föhnorkan, ' : ''}${x.stufe_max >= 4 && x.orkan_h ? f1(x.orkan_h) + ' h orkanartig, ' : ''}${f1(x.sturm_h)} h Föhnsturm oder stärker)`;
