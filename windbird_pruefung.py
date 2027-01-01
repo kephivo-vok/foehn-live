@@ -42,6 +42,8 @@ REGELN = {
               'ref_name': 'Balzers Oksaboda oder Balzers Mäls'},
     'w1533': {'name': 'Wangs Landeplatz', 'sektor': (90, 180), 'ref': ['RAG'], 'ref_name': 'Bad Ragaz'},
     'w1500': {'name': 'Chur 80m AGL', 'sektor': (135, 235), 'ref': ['CHU'], 'ref_name': 'Chur'},
+    # Walenstadt (1.1.2027): Föhn kommt dort von Sargans her aus Osten, darum eigener Sektor und Bad Ragaz als Referenz
+    'w2027': {'name': 'LP Walenstadt', 'sektor': (45, 135), 'ref': ['RAG'], 'ref_name': 'Bad Ragaz'},
 }
 
 
@@ -110,7 +112,8 @@ def bewerten(b, e, R, refs, jetzt):
     """Status einer Phase (beginn b, ende e, Intervallenden) und ggf. Beginn des Föhns an der Referenz"""
     frist = b + FRIST
     letzt = None                                   # letzter Termin mit Referenzwert
-    for t in range(b - TEN, frist + 1, TEN):
+    # schon laufender Föhn an der Referenz zählt (bis 1 Stunde vor Phasenbeginn; MeteoSchweiz-Föhnindex kommt verzögert)
+    for t in range(b - 6 * TEN, frist + 1, TEN):
         v = ref_index(R, refs, t)
         if v is not None:
             letzt = t

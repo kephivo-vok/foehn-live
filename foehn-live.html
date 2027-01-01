@@ -984,6 +984,7 @@ const CFG = {
     { id: 1732, sector: [135, 270], refs: ['balzers-oksaboda', 'balzers-maels'], refName: 'Balzers Oksaboda oder Mäls' },
     { id: 1533, sector: [90, 180], refs: ['RAG'], refName: 'Bad Ragaz' },
     { id: 1500, sector: [135, 235], refs: ['CHU'], refName: 'Chur' },
+    { id: 2027, sector: [45, 135], refs: ['RAG'], refName: 'Bad Ragaz' },   // Walenstadt: Föhn von Sargans her aus Osten
   ],
   liveEvery: 120e3, histEvery: 600e3,
   // Minutenwerte des Wetterrings über die Cloudflare-Weiterleitung (cloudflare-worker.js); leer = aus
@@ -3912,7 +3913,7 @@ function showErr(msg) {
   m.innerHTML = esc(msg);
 }
 $('#secTxt').textContent = `${dirTxt(CFG.sector[0])} bis ${dirTxt(CFG.sector[1])} (${CFG.sector[0]}–${CFG.sector[1]}°), in Balzers bis ${dirTxt(CFG.sectorBalzers[1])} (${CFG.sectorBalzers[0]}–${CFG.sectorBalzers[1]}°)` + ', in Wangs 90–180°';
-$('#wbRegelTxt').textContent = ' An St. Katrinabrunna, Churerstrasse, Wangs und Chur\u00a080\u00a0m gilt der geschätzte Föhn nur, wenn an der Referenzstation mit Föhnindex (Balzers Oksaboda oder Mäls, Bad Ragaz, Chur) spätestens 2 Stunden nach Beginn der Phase Föhn oder Föhnmischluft gemessen wird (oder schon weht); kommt der Föhn dort erst später, ist es ein Verdachtsfall, der von Hand geprüft wird. An allen übrigen Windbirds (z. B. Unterwasser, Walenstadt, Foppa) gilt der geschätzte Föhn nur, solange in Chur oder Bad Ragaz laut Föhnindex Föhn oder Föhnmischluft gemessen wird.';
+$('#wbRegelTxt').textContent = ' An St. Katrinabrunna, Churerstrasse, Wangs, Walenstadt und Chur\u00a080\u00a0m gilt der geschätzte Föhn nur, wenn an der Referenzstation mit Föhnindex (Balzers Oksaboda oder Mäls, Bad Ragaz, Chur) spätestens 2 Stunden nach Beginn der Phase Föhn oder Föhnmischluft gemessen wird (oder in der Stunde davor schon weht); kommt der Föhn dort erst später, ist es ein Verdachtsfall, der von Hand geprüft wird. An allen übrigen Windbirds (z. B. Unterwasser, Walenstadt, Foppa) gilt der geschätzte Föhn nur, solange in Chur oder Bad Ragaz laut Föhnindex Föhn oder Föhnmischluft gemessen wird.';
 $('#roseSel').addEventListener('change', renderRose);
 $('#statSel').addEventListener('change', () => safe('Statistik', renderStat));
 $('#verMod').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { verMod = +b.dataset.m; safe('Modellkontrolle', renderVer); showRenderErr(); } });
