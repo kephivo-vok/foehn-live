@@ -1553,6 +1553,16 @@ function renderHero() {
     const src = DD_DEFEKT[m.abbr] ? `<span class="dsk">Föhnindex </span>Wetterring<span class="dsk"> (Ersatzregel, Windrichtung defekt)</span>` : `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
     rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw">${src}</span>${now10(m.abbr)}${rowFc(m.abbr, so)}</small></span>${labelChip(L)}</div>`, sid: m.abbr });
   }
+  // Windbirds mit Referenzstation (St. Katrinabrunna, Churerstrasse, Wangs, Chur 80 m): bestätigter Föhnsturm usw. zählt
+  // für die Stufe oben und das Dorf mit, mit Hinweis (Wunsch vom 1.1.2027); nicht in der Liste und nicht in der Zählung
+  let wbTop = null;
+  for (const s of st.values()) {
+    if (!wbRegel(s) || !fresh(s) || s.live.max == null) continue;
+    const l = level(s.live.avg, s.live.max, s.live.dir, s, s.live.date); if (l < 2) continue;
+    const L = foehnLabel(2, s.live.max, s.live.date, 'w' + s.id);
+    if (rank(L) >= 3 && rank(L) > rank(worst) && (!wbTop || rank(L) > rank(wbTop.L))) wbTop = { L, n: short(s.name) };
+  }
+  if (wbTop) worst = wbTop.L;
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
   $('#perSt').innerHTML = rows.map(x => x.h).join('') || `<div>${smnErr ? 'MeteoSchweiz-Daten nicht erreichbar' : 'Keine Daten'}</div>`;
   const dp = dpNow();
@@ -1572,6 +1582,7 @@ function renderHero() {
     : `Föhn an ${nF}${nM ? `, Föhnmischluft an ${nM}` : ''} von ${nList} Stationen`
       + (ftNow && FT[ftNow] && !['none', 'na', 'open'].includes(ftNow) ? ` · ${FT[ftNow].l}${ftNow === 'gueller' || ftNow === 'dimmer' ? (snowNow ? ', Schnee' : ', Regen') : ''}` : '');
   { const d = dpNow();                       // gemessener Föhn ohne Südüberdruck: nur Hinweis, Einstufung bleibt
+    if (wbTop) $('#lvlSub').textContent += ` · ${wbTop.L.t.replace(/^./, c => c.toUpperCase())} an ${wbTop.n} (Windbird, geschätzt, bestätigt durch Referenzstation)`;
     if ((nF || nM) && d && d.v <= 0) $('#lvlSub').textContent += ` · Verdachtsfall: kein Südüberdruck (Lugano – Zürich ${d.v < 0 ? '−' : '±'}${f1(Math.abs(d.v))} hPa)`; }
   renderOutlookHead(rows.map(x => x.sid).filter(Boolean));
 
