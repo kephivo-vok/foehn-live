@@ -25,6 +25,10 @@ Beginn und Ende je Station von Hand. Schon vorhandene Fälle werden beim ersten 
 Seit den Föhnfällen je Station (stationsfaelle.py, Wunsch vom 31.12.2026) kommt die Meldung je abgeschlossenem Ereignis
 (überlappende Fälle aller Stationen), also auch, wenn der Föhn nur im Churer Rheintal oder weiter unten im Tal wehte.
 
+Windbirds mit Referenzstation (St. Katrinabrunna, Churerstrasse, Wangs, Chur 80 m; Wunsch vom 1.1.2027): Hinweis
+«Föhn geschätzt, bestätigt durch …», wenn der Wind aus dem Föhnsektor kommt und die Referenzstation Föhn misst; dann
+heisst die Meldung «Föhnsturm». Sonst «unbestätigt» bzw. «kein Föhn (Windrichtung)».
+
 Föhndurchbruch (Wunsch vom 31.12.2026): Meldung, sobald in Vaduz, Balzers Oksaboda oder Balzers Mäls laut Föhnindex
 (Messung) Föhn weht, nachdem dort mindestens 3 Stunden kein Föhn gemessen wurde. Liegt bei einer Sturmböe (über 75 km/h)
 an der Station Föhn oder Föhnmischluft vor, heisst die Meldung «Föhnsturm» statt «Sturmböe».
@@ -44,6 +48,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 import foehn_faelle as ff
+from windbird_pruefung import REGELN as WB_REGELN
 
 TZ = ZoneInfo('Europe/Vaduz')
 BOE_KMH = 75.0
@@ -123,6 +128,25 @@ def foehn_zustand(I, t):
 ZUSTAND_TXT = {0: 'kein Föhn', 1: 'Föhnmischluft', 2: 'Föhn'}
 
 
+def wb_foehn(sid, dd, idx, t):
+    """Windbird mit Referenzstation (Wunsch vom 1.1.2027): (Zustand 0/2 oder None, Hinweistext).
+    Föhn geschätzt, wenn der Wind aus dem Föhnsektor kommt und eine Referenzstation mit Föhnindex Föhn oder
+    Föhnmischluft misst; im Sektor ohne Föhn an der Referenz: unbestätigt."""
+    rg = WB_REGELN.get(sid)
+    if not rg or dd is None:
+        return None, None
+    a, b = rg['sektor']
+    if not a <= dd <= b:
+        return 0, 'kein Föhn (Windrichtung)'
+    refs = [foehn_zustand(idx.get(r), t) for r in rg['ref']]
+    v = max([x for x in refs if x is not None], default=None)
+    if v is None:
+        return None, f'Föhn geschätzt, Referenz {rg["ref_name"]} ohne Daten'
+    if v >= 1:
+        return 2, f'Föhn geschätzt, bestätigt durch {rg["ref_name"]}'
+    return None, f'Föhn unbestätigt: {rg["ref_name"]} ohne Föhn'
+
+
 def windbirds(daten, jetzt):
     """Windbirds aus dem Verlauf (UTC-Tagesdateien): {Kennung: (Name, {t: Zeile mit FF/FX in m/s})}."""
     out = {}
@@ -138,7 +162,7 @@ def windbirds(daten, jetzt):
             for k, e in enumerate(a):
                 if e and len(e) >= 3:
                     rows[j['t0'] + k * 600] = {'FF': None if e[1] is None else e[1] / 3.6,
-                                               'FX': None if e[2] is None else e[2] / 3.6}
+                                               'FX': None if e[2] is None else e[2] / 3.6, 'DD': e[0]}
     return out
 
 
@@ -270,8 +294,11 @@ def main():
                 continue
             zeit = lokal(t).strftime('%H:%M')
             erst = alt <= schwelle
-            fi = foehn_zustand(idx.get(sid), t)
-            hinweis = ZUSTAND_TXT.get(min(fi, 2)) if fi is not None else None
+            if quelle == 'Windbird':
+                fi, hinweis = wb_foehn(sid, (rows.get(t) or {}).get('DD'), idx, t)
+            else:
+                fi = foehn_zustand(idx.get(sid), t)
+                hinweis = ZUSTAND_TXT.get(min(fi, 2)) if fi is not None else None
             zus = f' · {hinweis}' if hinweis else ''
             if art == 'boe':
                 art_txt = 'Föhnsturm' if fi is not None and fi >= 1 else 'Sturmböe'
