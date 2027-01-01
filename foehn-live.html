@@ -597,7 +597,7 @@ window.heroScene = (function () {
   const lerp = (a, b, f) => a + (b - a) * f;
   const rgb = x => x.startsWith('rgb') ? x.match(/\d+/g).map(Number) : x.match(/\w\w/g).map(h => parseInt(h, 16));
   const mix = (c1, c2, f) => { const a = rgb(c1), b = rgb(c2); return 'rgb(' + a.map((v, i) => Math.round(lerp(v, b[i], f))).join(',') + ')'; };
-  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, flyT: 3, lastFly: '', chairT: 2, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
+  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, flyT: 3, lastFly: '', chairT: 2, walkT: 1, dogT: .3, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
   let u = 1.3, Wl = 900, Hl = 300, G = 280, dpr = 1, Z = 1, things = [], ridge = [];
   const add = p => S.parts.push(Object.assign({ rot: 0, vr: 0, life: 9999, seed: Math.random() * 9 }, p));
   const wetTyp = () => S.typ === 'gueller' || S.typ === 'dimmer';
@@ -686,6 +686,12 @@ window.heroScene = (function () {
         if (ty === 'cow') add({ ty: 'cow', x: -40, y: G - 120 + Math.random() * 40, vx: 1.5, vy: 0, vr: .012 }); else add({ ty: 'xmas', x: -40, y: G - 95 + Math.random() * 30, vx: 1.2 + (k - 4) * .25, vy: 0, vr: .01 + Math.random() * .01 });
       } }
     }
+    // Spaziergänger mit Hund an der Leine (ab orkanartigem Föhn, Wunsch vom 1.1.2027): geht gegen den Wind, der Hund
+    // schwebt an der Leine in der Luft; immer nur einer im Bild, 1–2 s Pause danach
+    if (k >= 4) {
+      if (S.parts.some(q => q.ty === 'walker')) S.dogT = Math.max(S.dogT, 1);
+      else { S.dogT -= f / 60; if (S.dogT < 0) { S.dogT = 1 + Math.random(); add({ ty: 'walker', x: Wl + 25, y: G + 3, vx: -.3, vy: 0, ph: 0 }); } }
+    }
     if (S.cl > .3) {   // Regen oder Schnee von oben und – bei Wind – von der Seite
       const vx = S.snow ? w * 1.1 + .15 : w * 1.1 + .4, vy = S.snow ? .7 : 3.7, top = Wl, side = G * vx / vy;
       const n = (S.snow ? 1.2 : 2.2) * S.cl * (S.typ === 'dimmer' ? 1.6 : 1) / Z * (top + side) / 310 * f;
@@ -711,6 +717,10 @@ window.heroScene = (function () {
     const w = S.w;
     for (const p of S.parts) {
       p.life -= f;
+      if (p.ty === 'walker') {   // stemmt sich gegen den Wind; in Böen bleibt er stehen oder wird ein Stück zurückgeschoben
+        const base = [.34, .34, .34, .34, .32, .27, .22][S.k], push = Math.pow(Math.max(0, Math.sin(S.t * .55 + p.seed)), 3) * base * 1.8 * Math.min(1, w / 2.7);
+        p.vx = -base + push; p.x += p.vx * f; p.ph += (.09 + base * .12) * f; continue;
+      }
       const drag = { snow: .03, rain: 0, leaf: .05, paper: .05, smoke: .04, tile: .02, lid: .02, chair: .03, cow: 0, xmas: 0, bag: .02, pot: .02 }[p.ty];
       p.vx += ((p.ty === 'bag' || p.ty === 'pot' ? w * .55 : w * 1.1) + (p.ty === 'smoke' ? 0 : .15) - p.vx) * drag * f;
       if (p.ty === 'leaf' || p.ty === 'paper') p.vy += (.02 + Math.sin(S.t * 4 + p.seed) * .035) * f;
@@ -728,7 +738,7 @@ window.heroScene = (function () {
         if (w < .8) { p.vx *= .5; p.life = Math.min(p.life, 120); }
       }
     }
-    S.parts = S.parts.filter(p => p.life > 0 && p.x < Wl + 60 && p.y > -80);
+    S.parts = S.parts.filter(p => p.life > 0 && p.x < Wl + 60 && p.y > -80 && !(p.ty === 'walker' && p.x < -60));
   }
 
   function blob(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
@@ -896,6 +906,31 @@ window.heroScene = (function () {
         const gl = .5 + .5 * Math.sin(t * 6 + p.seed);
         c.fillStyle = `rgba(255,236,150,${.5 + .5 * gl})`; for (const [lx, ly] of [[-5, 4], [3, 4], [0, -5], [-2, -13], [5, -8]]) c.fillRect(lx - .6, ly - .6, 1.2, 1.2);
         c.fillStyle = '#ffd43b'; c.beginPath(); for (let a = 0; a < 10; a++) { const r = a % 2 ? 1.8 : 4.2, an = -Math.PI / 2 + a * Math.PI / 5; c.lineTo(Math.cos(an) * r, -26 + Math.sin(an) * r); } c.fill();
+      }
+      else if (p.ty === 'walker') {   // Spaziergänger (gegen den Wind gelehnt) mit schwebendem Hund an der Leine
+        c.scale(.95, .95);
+        const fl = Math.max(0, Math.min(1, (w - 1.9) / .8)), lean = -(.1 + fl * .32 + (p.vx > 0 ? .08 : 0)), st = Math.sin(p.ph) * 4;
+        const cs = Math.cos(lean), sn = Math.sin(lean), H = [6.5, -15.5], hx = H[0] * cs - H[1] * sn, hy = H[0] * sn + H[1] * cs;
+        const bob = Math.sin(t * 1.9 + p.seed), dx = 17 + fl * 9 + Math.sin(t * 2.6 + p.seed) * 2 * fl, dy = -3.5 - fl * (17 + bob * 5);
+        c.strokeStyle = '#4a3322'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo((hx + dx) / 2, (hy + dy) / 2 + 4 * (1 - fl) + 1, dx - 5, dy - 1.5); c.stroke();
+        c.save(); c.rotate(lean); c.lineCap = 'round';
+        c.strokeStyle = '#2d3a4a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, -11); c.lineTo(st, -.5); c.moveTo(0, -11); c.lineTo(-st, -.5); c.stroke();
+        c.fillStyle = '#3a2a1e'; c.fillRect(st - 1.8, -1.6, 3.6, 1.8); c.fillRect(-st - 1.8, -1.6, 3.6, 1.8);
+        c.fillStyle = '#c23b32'; c.beginPath(); c.moveTo(-4, -10); c.lineTo(4, -10); c.lineTo(3.2, -22); c.lineTo(-3.2, -22); c.fill();
+        c.strokeStyle = '#c23b32'; c.lineWidth = 2.3; c.beginPath(); c.moveTo(1.5, -20); c.lineTo(H[0], H[1]); c.moveTo(-1.5, -20); c.lineTo(-5, -16.5); c.stroke();
+        c.strokeStyle = '#f2c14e'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(1, -21.5); c.quadraticCurveTo(6, -22.5 + Math.sin(t * 9 + p.seed) * 1.5, 11 + fl * 3, -21 + Math.sin(t * 11 + p.seed) * 2.5); c.stroke();
+        blob(0, -25.5, 3.4, '#f0c8a0'); c.fillStyle = '#2f5d8a'; c.beginPath(); c.arc(0, -26.2, 3.5, Math.PI, 0); c.fill(); blob(0, -30, 1.3, '#f2c14e');
+        c.restore();
+        c.save(); c.translate(dx, dy); c.rotate(fl * (.2 + Math.sin(t * 3.1 + p.seed) * .18));
+        const lg = fl > .3 ? t * 14 : p.ph * 1.6;
+        c.strokeStyle = '#8a5a2e'; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath();
+        for (const [lx, o] of [[-4, 0], [-2, 1.6], [3, .8], [5, 2.4]]) { c.moveTo(lx, 1.5); c.lineTo(lx + Math.sin(lg + o) * 1.6, 4.5); } c.stroke();
+        c.fillStyle = '#b07a45'; c.beginPath(); c.ellipse(0, 0, 6.5, 3.3, 0, 0, 7); c.fill();
+        c.strokeStyle = '#b07a45'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(6, -1); c.quadraticCurveTo(9, -3, 10 + Math.sin(t * 12) * 1.2, -5); c.stroke();
+        blob(-6.5, -2.2, 3, '#b07a45'); c.fillStyle = '#b07a45'; c.beginPath(); c.ellipse(-9.2, -1.4, 1.8, 1.2, 0, 0, 7); c.fill(); blob(-10.6, -1.6, .7, '#222');
+        c.fillStyle = '#7a4f28'; c.beginPath(); c.ellipse(-4.8 + fl * 1.5, -3.8 - fl * .6, 2.3, 1, .4 + fl * (.5 + Math.sin(t * 13 + p.seed) * .3), 0, 7); c.fill();
+        blob(-7.3, -2.9, .5, '#222'); c.fillStyle = '#d62b2b'; c.fillRect(-4.6, -2.6, 1.1, 3.4);
+        c.restore();
       }
       else if (p.ty === 'cow') {
         c.strokeStyle = '#333'; c.lineWidth = 2;
