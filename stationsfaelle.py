@@ -39,7 +39,7 @@ H = 3600
 START_SLOTS = F.START_SLOTS          # 30 Minuten Föhn am Stück eröffnen einen Fall
 END_GAP = F.END_GAP                  # 2 Stunden ohne Föhn beenden ihn
 STURM = F.STURM_KMH                  # 75, 100, 120, 140 km/h
-FENSTER = F.ORKAN_FENSTER            # «wiederholt»: weiterer 10-Minuten-Wert über der Schwelle innerhalb 60 Minuten
+FENSTER = F.ORKAN_FENSTER            # «wiederholt»: mindestens zwei 10-Minuten-Werte über der Schwelle in den letzten 60 Minuten
 NAMEN = F.STNAMES                    # Stationen mit Föhnindex: id -> (Name, Netz)
 DP_A, DP_B = 'LUG', ('SMA', 'KLO')   # Druckdifferenz Lugano – Zürich-Fluntern (ersatzweise Kloten)
 
@@ -83,14 +83,14 @@ def stufe(i, fx, t, sid, ork):
     """0 kein Föhn, 1 Föhnmischluft, 2 Föhn, 3 Föhnsturm, 4 orkanartig, 5 Föhnorkan, 6 extremer Föhnorkan"""
     if i is None or i < 0:
         return None
-    if i < 1 or fx is None:
+    if i < 1:
         return i
-    def mehrfach(s):
-        return any(g > s and abs(te - t) <= FENSTER and (te, s2) != (t, sid) for te, s2, g in ork)
-    if fx > STURM[3] and mehrfach(STURM[3]):
+    if F.wiederholt(STURM[3], t, sid, fx, ork, FENSTER, TEN):
         return 6
-    if fx > STURM[2] and mehrfach(STURM[2]):
+    if F.wiederholt(STURM[2], t, sid, fx, ork, FENSTER, TEN):
         return 5
+    if fx is None:
+        return i
     return 4 if fx > STURM[1] else 3 if fx > STURM[0] else i
 
 

@@ -250,8 +250,9 @@ def mx(a, b):
 
 
 # Böen in km/h (wie STORM in foehn-live.html): Föhnsturm, orkanartiger Föhn, Föhnorkan, extremer Föhnorkan.
-# Föhnorkan und extremer Föhnorkan nur bei mehrfach auftretenden Böen: mindestens ein weiterer 10-Minuten-Wert über
-# derselben Schwelle innerhalb von 60 Minuten (an derselben oder einer anderen Station).
+# Föhnorkan und extremer Föhnorkan nur bei wiederholten Böen: in den letzten 60 Minuten mindestens zwei 10-Minuten-Werte
+# über der Schwelle (an derselben oder an verschiedenen Stationen), einer davon an der Station selbst; die Stufe bleibt,
+# bis der ältere Wert 60 Minuten alt ist (Wunsch vom 1.1.2027). Gleiche Regel in foehn-live.html und stationsfaelle.py.
 STURM_KMH = (75, 100, 120, 140)
 ORKAN_FENSTER = 3600
 ORK = []          # [(t, sid, böe km/h)] aller 10-Minuten-Werte über 120 km/h, gesetzt von orkan_ereignisse()
@@ -268,21 +269,29 @@ def orkan_ereignisse(data, idx):
                 ORK.append((t, sid, r['FX'] * 3.6))
 
 
-def orkan_mehrfach(schwelle, t, sid):
-    return any(g > schwelle and abs(te - t) <= ORKAN_FENSTER and (te, s2) != (t, sid) for te, s2, g in ORK)
+def wiederholt(schwelle, t, sid, fx_kmh, ork, fenster=ORKAN_FENSTER, takt=600):
+    """mindestens zwei Werte über der Schwelle in (t - fenster, t], einer davon an sid (gemeinsam mit stationsfaelle.py)"""
+    if t is None or sid is None:
+        return False
+    ev = [(te, s2) for te, s2, g in ork if g > schwelle and t - fenster < te <= t]
+    if fx_kmh is not None and fx_kmh > schwelle:
+        ev.append((t, sid))
+    return any(any(s2 != sid or abs(te - to) >= takt for te, s2 in ev) for to, so in ev if so == sid)
 
 
 def stufe_von(i, fx_ms, t=None, sid=None):
     """0 kein Föhn, 1 Föhnmischluft, 2 Föhn, 3 Föhnsturm, 4 orkanartiger Föhn, 5 Föhnorkan, 6 extremer Föhnorkan"""
     if i is None:
         return None
-    if i < 1 or fx_ms is None:
+    if i < 1:
         return i
-    g = fx_ms * 3.6
-    if g > STURM_KMH[3] and orkan_mehrfach(STURM_KMH[3], t, sid):
+    g = None if fx_ms is None else fx_ms * 3.6
+    if wiederholt(STURM_KMH[3], t, sid, g, ORK):
         return 6
-    if g > STURM_KMH[2] and orkan_mehrfach(STURM_KMH[2], t, sid):
+    if wiederholt(STURM_KMH[2], t, sid, g, ORK):
         return 5
+    if g is None:
+        return i
     return 4 if g > STURM_KMH[1] else 3 if g > STURM_KMH[0] else i
 
 
