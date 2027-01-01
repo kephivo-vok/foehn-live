@@ -592,7 +592,7 @@ window.heroScene = (function () {
   const lerp = (a, b, f) => a + (b - a) * f;
   const rgb = x => x.startsWith('rgb') ? x.match(/\d+/g).map(Number) : x.match(/\w\w/g).map(h => parseInt(h, 16));
   const mix = (c1, c2, f) => { const a = rgb(c1), b = rgb(c2); return 'rgb(' + a.map((v, i) => Math.round(lerp(v, b[i], f))).join(',') + ')'; };
-  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, cowT: 3, xmasT: 4, chairT: 2, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
+  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, flyT: 3, lastFly: '', chairT: 2, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
   let u = 1.3, Wl = 900, Hl = 300, G = 280, dpr = 1, Z = 1, things = [], ridge = [];
   const add = p => S.parts.push(Object.assign({ rot: 0, vr: 0, life: 9999, seed: Math.random() * 9 }, p));
   const wetTyp = () => S.typ === 'gueller' || S.typ === 'dimmer';
@@ -670,9 +670,17 @@ window.heroScene = (function () {
       add({ ty: 'tile', x: h.x + dx, y: h.ry + Math.abs(dx) * .5, vx: w * .3, vy: -1.6 - Math.random(), vr: (Math.random() - .5) * .25, col: h.rc });
     }
     if (k >= 5) { S.chairT -= f / 60; if (S.chairT < 0) { S.chairT = 6 + Math.random() * 4; add({ ty: 'chair', x: -30, y: G - 20, vx: w * .7, vy: 0, vr: .04 }); } }
-    if (k >= 6) { S.cowT -= f / 60; if (S.cowT < 0) { S.cowT = 9 + Math.random() * 4; add({ ty: 'cow', x: -40, y: G - 120 + Math.random() * 40, vx: 1.5, vy: 0, vr: .012 }); } }
-    // Weihnachtszeit (1. Dezember bis 6. Januar, Datum in Vaduz): ab orkanartigem Föhn fliegt ein geschmückter Christbaum vorbei
-    if (k >= 4 && xmasZeit()) { S.xmasT -= f / 60; if (S.xmasT < 0) { S.xmasT = 10 + Math.random() * 5; add({ ty: 'xmas', x: -40, y: G - 95 + Math.random() * 30, vx: 1.2 + (k - 4) * .25, vy: 0, vr: .01 + Math.random() * .01 }); } }
+    // Kuh (ab extremem Föhnorkan) und Christbaum (ab orkanartigem Föhn, 1. Dezember bis 6. Januar, Datum in Vaduz) fliegen
+    // nie gleichzeitig: immer nur einer im Bild, abwechselnd, mit 3–7 s Pause, nachdem der vorige verschwunden ist
+    const canCow = k >= 6, canX = k >= 4 && xmasZeit();
+    if (canCow || canX) {
+      if (S.parts.some(q => q.ty === 'cow' || q.ty === 'xmas')) S.flyT = Math.max(S.flyT, 3);
+      else { S.flyT -= f / 60; if (S.flyT < 0) {
+        const ty = canCow && canX ? (S.lastFly === 'cow' ? 'xmas' : 'cow') : canCow ? 'cow' : 'xmas';
+        S.lastFly = ty; S.flyT = 3 + Math.random() * 4;
+        if (ty === 'cow') add({ ty: 'cow', x: -40, y: G - 120 + Math.random() * 40, vx: 1.5, vy: 0, vr: .012 }); else add({ ty: 'xmas', x: -40, y: G - 95 + Math.random() * 30, vx: 1.2 + (k - 4) * .25, vy: 0, vr: .01 + Math.random() * .01 });
+      } }
+    }
     if (S.cl > .3) {   // Regen oder Schnee von oben und – bei Wind – von der Seite
       const vx = S.snow ? w * 1.1 + .15 : w * 1.1 + .4, vy = S.snow ? .7 : 3.7, top = Wl, side = G * vx / vy;
       const n = (S.snow ? 1.2 : 2.2) * S.cl * (S.typ === 'dimmer' ? 1.6 : 1) / Z * (top + side) / 310 * f;
