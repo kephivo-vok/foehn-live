@@ -1505,7 +1505,8 @@ function dayMaxGust(abbr) {
   return best ? { v: best.FX * 3.6, t: best.t } : null;
 }
 // Zustand bei einer Böe (Wunsch vom 31.12.2026): gemessener Föhnindex der Station zu dieser Zeit (höchstens 40 Minuten davor)
-const foehnBei = (abbr, t) => { const v = refFoehn(abbr, t); return v == null ? '' : v >= 2 ? 'mit Föhn' : v >= 1 ? 'mit Föhnmischluft' : 'ohne Föhn'; };
+// Hinweis nur, wenn es nicht Föhn war (Wunsch vom 1.1.2027): «ohne Föhn» bzw. «mit Föhnmischluft», bei Föhn nichts
+const foehnBei = (abbr, t) => { const v = refFoehn(abbr, t); return v == null || v >= 2 ? '' : v >= 1 ? 'mit Föhnmischluft' : 'ohne Föhn'; };
 function dayMaxTxt(abbr) {
   const m = dayMaxGust(abbr); if (!m) return '';
   const bg = vlCol(m.v, VL_SCALE.fx), dark = m.v >= 75, z = foehnBei(abbr, m.t);
@@ -1596,7 +1597,7 @@ function renderHero() {
   const cands = [];
   // Windbirds: Zustand aus der Föhnschätzung (mit Bestätigung durch die Referenzstation), Stationen mit Föhnindex: gemessen
   for (const s of st.values()) if (fresh(s) && s.live.max != null) { const l = level(s.live.avg, s.live.max, s.live.dir, s, s.live.date);
-    cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date, z: l < 0 ? '' : l >= 2 ? 'Föhn geschätzt' : 'ohne Föhn (geschätzt)' }); }
+    cands.push({ n: short(s.name), v: s.live.max, t: +s.live.date, z: l < 0 || l >= 2 ? '' : 'ohne Föhn (geschätzt)' }); }
   // Güttingen nur als Rückhalt für die Föhnprüfung, nicht für die stärkste Böe (Wunsch vom 31.12.2026)
   for (const m of SMN.filter(m => !m.aux && !m.mountain && m.abbr !== 'GUT')) { const n = smnNow(m.abbr); if (n.fresh && n.L.FX != null) cands.push({ n: m.name, v: n.L.FX * 3.6, t: n.L.t, z: foehnBei(m.abbr, n.L.t) }); }
   if (cands.length) { const g = cands.reduce((a, b) => b.v > a.v ? b : a); $('#fGust').innerHTML = `${r0(g.v)}<small>km/h</small>`; $('#fGustL').textContent = 'Stärkste Böe jetzt\u00a0· ' + g.n + (g.z ? ', ' + g.z : ''); }
