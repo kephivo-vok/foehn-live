@@ -1560,7 +1560,7 @@ function renderHero() {
     if (!wbRegel(s) || !fresh(s) || s.live.max == null) continue;
     const l = level(s.live.avg, s.live.max, s.live.dir, s, s.live.date); if (l < 2) continue;
     const L = foehnLabel(2, s.live.max, s.live.date, 'w' + s.id);
-    if (rank(L) >= 3 && rank(L) > rank(worst) && (!wbTop || rank(L) > rank(wbTop.L))) wbTop = { L, n: short(s.name) };
+    if (rank(L) >= 3 && rank(L) > rank(worst) && (!wbTop || rank(L) > rank(wbTop.L))) wbTop = { L, n: short(s.name), ref: wbRegel(s).refName };
   }
   if (wbTop) worst = wbTop.L;
   rows.sort((a, b) => b.lat - a.lat);                     // oben die nördlichste, unten die südlichste Station
@@ -1582,7 +1582,7 @@ function renderHero() {
     : `Föhn an ${nF}${nM ? `, Föhnmischluft an ${nM}` : ''} von ${nList} Stationen`
       + (ftNow && FT[ftNow] && !['none', 'na', 'open'].includes(ftNow) ? ` · ${FT[ftNow].l}${ftNow === 'gueller' || ftNow === 'dimmer' ? (snowNow ? ', Schnee' : ', Regen') : ''}` : '');
   { const d = dpNow();                       // gemessener Föhn ohne Südüberdruck: nur Hinweis, Einstufung bleibt
-    if (wbTop) $('#lvlSub').textContent += ` · ${wbTop.L.t.replace(/^./, c => c.toUpperCase())} an ${wbTop.n} (Windbird, geschätzt, bestätigt durch Referenzstation)`;
+    if (wbTop) $('#lvlSub').textContent += ` · ${wbTop.L.t.replace(/^./, c => c.toUpperCase())} an ${wbTop.n} (Windbird, geschätzt, bestätigt durch ${wbTop.ref})`;
     if ((nF || nM) && d && d.v <= 0) $('#lvlSub').textContent += ` · Verdachtsfall: kein Südüberdruck (Lugano – Zürich ${d.v < 0 ? '−' : '±'}${f1(Math.abs(d.v))} hPa)`; }
   renderOutlookHead(rows.map(x => x.sid).filter(Boolean));
 
