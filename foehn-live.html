@@ -592,7 +592,7 @@ window.heroScene = (function () {
   const lerp = (a, b, f) => a + (b - a) * f;
   const rgb = x => x.startsWith('rgb') ? x.match(/\d+/g).map(Number) : x.match(/\w\w/g).map(h => parseInt(h, 16));
   const mix = (c1, c2, f) => { const a = rgb(c1), b = rgb(c2); return 'rgb(' + a.map((v, i) => Math.round(lerp(v, b[i], f))).join(',') + ')'; };
-  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, cowT: 3, chairT: 2, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
+  const S = { k: 0, w: 0, t: 0, parts: [], bin: 0, lid: true, cowT: 3, xmasT: 4, chairT: 2, walkT: 1, foehn: 0, typ: 'none', snow: false, cl: 0, wet: 0 };
   let u = 1.3, Wl = 900, Hl = 300, G = 280, dpr = 1, Z = 1, things = [], ridge = [];
   const add = p => S.parts.push(Object.assign({ rot: 0, vr: 0, life: 9999, seed: Math.random() * 9 }, p));
   const wetTyp = () => S.typ === 'gueller' || S.typ === 'dimmer';
@@ -614,6 +614,12 @@ window.heroScene = (function () {
     DAY.moon = (((now - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588) / 29.530588;   // Mondphase 0 Neumond … .5 Vollmond
   }
   let stars = [];
+  const xmasZeit = () => {
+    if (window.DEMO_XMAS != null) return window.DEMO_XMAS;
+    const d = new Intl.DateTimeFormat('de-CH', { timeZone: 'Europe/Zurich', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+    const m = +d.find(x => x.type === 'month').value, t = +d.find(x => x.type === 'day').value;
+    return m === 12 || (m === 1 && t <= 6);
+  };
 
   // Welt aus der Grösse aufbauen: links (logisch) = Süden = rechts am Bildschirm
   function size() {
@@ -665,6 +671,8 @@ window.heroScene = (function () {
     }
     if (k >= 5) { S.chairT -= f / 60; if (S.chairT < 0) { S.chairT = 6 + Math.random() * 4; add({ ty: 'chair', x: -30, y: G - 20, vx: w * .7, vy: 0, vr: .04 }); } }
     if (k >= 6) { S.cowT -= f / 60; if (S.cowT < 0) { S.cowT = 9 + Math.random() * 4; add({ ty: 'cow', x: -40, y: G - 120 + Math.random() * 40, vx: 1.5, vy: 0, vr: .012 }); } }
+    // Weihnachtszeit (1. Dezember bis 6. Januar, Datum in Vaduz): ab orkanartigem Föhn fliegt ein geschmückter Christbaum vorbei
+    if (k >= 4 && xmasZeit()) { S.xmasT -= f / 60; if (S.xmasT < 0) { S.xmasT = 10 + Math.random() * 5; add({ ty: 'xmas', x: -40, y: G - 95 + Math.random() * 30, vx: 1.2 + (k - 4) * .25, vy: 0, vr: .01 + Math.random() * .01 }); } }
     if (S.cl > .3) {   // Regen oder Schnee von oben und – bei Wind – von der Seite
       const vx = S.snow ? w * 1.1 + .15 : w * 1.1 + .4, vy = S.snow ? .7 : 3.7, top = Wl, side = G * vx / vy;
       const n = (S.snow ? 1.2 : 2.2) * S.cl * (S.typ === 'dimmer' ? 1.6 : 1) / Z * (top + side) / 310 * f;
@@ -690,7 +698,7 @@ window.heroScene = (function () {
     const w = S.w;
     for (const p of S.parts) {
       p.life -= f;
-      const drag = { snow: .03, rain: 0, leaf: .05, paper: .05, smoke: .04, tile: .02, lid: .02, chair: .03, cow: 0, bag: .02, pot: .02 }[p.ty];
+      const drag = { snow: .03, rain: 0, leaf: .05, paper: .05, smoke: .04, tile: .02, lid: .02, chair: .03, cow: 0, xmas: 0, bag: .02, pot: .02 }[p.ty];
       p.vx += ((p.ty === 'bag' || p.ty === 'pot' ? w * .55 : w * 1.1) + (p.ty === 'smoke' ? 0 : .15) - p.vx) * drag * f;
       if (p.ty === 'leaf' || p.ty === 'paper') p.vy += (.02 + Math.sin(S.t * 4 + p.seed) * .035) * f;
       else if (p.ty === 'tile' || p.ty === 'lid') p.vy += .045 * f;
@@ -698,7 +706,7 @@ window.heroScene = (function () {
       else if (p.ty === 'chair') { p.y = G - 16 - Math.abs(Math.sin(S.t * 1.8 + p.seed)) * 20; p.vy = 0; }
       else if (p.ty === 'bag') { p.y = G - 7 - Math.abs(Math.sin(S.t * 2.2 + p.seed)) * 6; p.vy = 0; p.rot = Math.sin(S.t * 2.2 + p.seed) * .3; }
       else if (p.ty === 'pot') { p.y = G - 6; p.vy = 0; p.vr = p.vx / 6; }
-      else if (p.ty === 'cow') p.y += Math.sin(S.t * 1.3 + p.seed) * .25 * f;
+      else if (p.ty === 'cow' || p.ty === 'xmas') p.y += Math.sin(S.t * 1.3 + p.seed) * .25 * f;
       else if (p.ty === 'snow') p.x += Math.sin(S.t * 2 + p.seed) * .3 * f;
       p.x += p.vx * f; p.y += p.vy * f; p.rot += p.vr * f;
       if ((p.ty === 'rain' || p.ty === 'snow') && p.y > G + 3 + p.seed) p.life = 0;
@@ -857,7 +865,7 @@ window.heroScene = (function () {
     // Teilchen
     for (const p of S.parts) {
       if (p.ty === 'rain') { c.strokeStyle = 'rgba(70,110,160,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); continue; }
-      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); if (p.ty !== 'smoke' && p.ty !== 'cow') c.scale(Z, Z);
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); if (p.ty !== 'smoke' && p.ty !== 'cow' && p.ty !== 'xmas') c.scale(Z, Z);
       if (p.ty === 'snow') blob(0, 0, 1.5, '#fff');
       else if (p.ty === 'smoke') blob(0, 0, p.size, `rgba(255,255,255,${Math.max(0, p.life / 140) * .8})`);
       else if (p.ty === 'leaf') { c.fillStyle = p.col; c.beginPath(); c.ellipse(0, 0, 3.2, 1.6, 0, 0, 7); c.fill(); }
@@ -867,6 +875,15 @@ window.heroScene = (function () {
       else if (p.ty === 'chair') { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -14); c.lineTo(-6, 6); c.moveTo(-6, -2); c.lineTo(7, -2); c.lineTo(7, 6); c.stroke(); }
       else if (p.ty === 'bag') { c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(0, 0, 7, 6, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2, -5); c.lineTo(0, -9); c.lineTo(2, -5); c.fill(); }
       else if (p.ty === 'pot') { c.fillStyle = '#c4622d'; c.beginPath(); c.moveTo(-5, -5); c.lineTo(5, -5); c.lineTo(3.5, 5); c.lineTo(-3.5, 5); c.fill(); c.fillStyle = '#a84f22'; c.fillRect(-6, -6, 12, 2.5); blob(0, -10, 3, '#e04a6a'); }
+      else if (p.ty === 'xmas') {   // Christbaum mit Kugeln, Lichtern und Stern
+        c.fillStyle = '#7a4a2a'; c.fillRect(-2.5, 10, 5, 6); c.fillStyle = '#b8432f'; c.fillRect(-6, 15, 12, 5);
+        [[10, 13, 11], [1, 10.5, 10], [-8, 8, 9], [-16, 5, 8]].forEach(([yb, wd, h], j) => { c.fillStyle = j % 2 ? '#1f6b34' : '#237a3b'; c.beginPath(); c.moveTo(-wd, yb); c.lineTo(0, yb - h - 3); c.lineTo(wd, yb); c.fill(); });
+        c.strokeStyle = '#e8c547'; c.lineWidth = 1; c.beginPath(); c.moveTo(-9, 6); c.quadraticCurveTo(0, 10, 8, 3); c.moveTo(-6, -3); c.quadraticCurveTo(1, 1, 7, -6); c.stroke();
+        [[-7, 8, '#d62b2b'], [6, 7, '#2b62d6'], [-3, 1, '#e8c547'], [4, -1, '#d62b2b'], [-4, -8, '#2b62d6'], [2, -12, '#e8c547'], [9, 9, '#e8c547'], [-10, 9, '#2b62d6']].forEach(([bx, by, col]) => { c.fillStyle = col; c.beginPath(); c.arc(bx, by, 1.6, 0, 7); c.fill(); });
+        const gl = .5 + .5 * Math.sin(t * 6 + p.seed);
+        c.fillStyle = `rgba(255,236,150,${.5 + .5 * gl})`; for (const [lx, ly] of [[-5, 4], [3, 4], [0, -5], [-2, -13], [5, -8]]) c.fillRect(lx - .6, ly - .6, 1.2, 1.2);
+        c.fillStyle = '#ffd43b'; c.beginPath(); for (let a = 0; a < 10; a++) { const r = a % 2 ? 1.8 : 4.2, an = -Math.PI / 2 + a * Math.PI / 5; c.lineTo(Math.cos(an) * r, -26 + Math.sin(an) * r); } c.fill();
+      }
       else if (p.ty === 'cow') {
         c.strokeStyle = '#333'; c.lineWidth = 2;
         c.beginPath(); for (const lx of [-9, -4, 5, 10]) { c.moveTo(lx, 5); c.lineTo(lx + Math.sin(t * 10 + lx) * 2, 13); } c.stroke();
