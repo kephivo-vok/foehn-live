@@ -35,6 +35,7 @@ DAY = 86400
 RAND = 12 * 3600            # 12 Stunden vor und nach Föhn behalten
 SICHER = RAND + 3600        # erst ausdünnen, wenn auch verspätete MeteoSchweiz-Werte da sind
 BEHALTEN = 50 * 3600        # die letzten 48 Stunden (plus Reserve) immer vollständig behalten
+BOEIG_KMH = 40              # ab dieser Live-Böe die letzte Stunde aus dem Windbird-Archiv holen (Böenspitzen)
 WB_STUNDEN = 48             # so weit zurück Windbird-Werte aus dem Archiv nachtragen
 EXTRA = ['SAE', 'PMA', 'VLS', 'ILZ', 'DIS', 'AND', 'SBE', 'GRO']   # Berg-, Kamm- und Südstationen ohne Föhnindex
 BOX = dict(s=46.80, n=47.68, w=9.12, e=9.88)   # wie CFG.box in foehn-live.html
@@ -102,6 +103,11 @@ class Speicher:
         """Noch veränderbar: nicht endgültig, oder eben erst endgültig geworden (liegt noch im Arbeitsordner)"""
         return d['_arbeit'] or not self.endgueltig(d['tag'])
 
+    def wert(self, sid, t):
+        d = self.tag(tag_von(t)); k = (t - d['t0']) // TEN
+        a = d['s'].get(sid)
+        return a[k] if a and 0 <= k < 144 and a[k] else None
+
     def setzen(self, sid, t, e, nur_leer=False):
         if self.endgueltig(tag_von(t)):
             return                          # abgeschlossene Tage nicht wieder auffüllen
@@ -157,7 +163,7 @@ def slot_von(t):
 def windbirds(S, zustand, jetzt, owm=OWM):
     """Windbirds im Kartenausschnitt: aktueller Wert jedes Laufs, fehlende Stunden aus dem Archiv nachtragen"""
     j = holen(owm + '/live-with-meta/all')
-    liste = []
+    liste, boeig = [], []
     for d in j.get('data') or []:
         L = d.get('location') or {}
         la, lo = L.get('latitude'), L.get('longitude')
@@ -175,7 +181,32 @@ def windbirds(S, zustand, jetzt, owm=OWM):
         s = slot_von(t)
         if not S.endgueltig(tag_von(s)):
             S.tag(tag_von(s))['wb'][sid] = [name, round(la, 4), round(lo, 4)]
-        S.setzen(sid, s, [i0(m.get('wind_heading')), i0(m['wind_speed_avg']), i0(m.get('wind_speed_max')), -1])
+        e = [i0(m.get('wind_heading')), i0(m['wind_speed_avg']), i0(m.get('wind_speed_max')), -1]
+        alt = S.wert(sid, s)                        # Böe: Höchstwert im 10-Minuten-Intervall behalten (1.1.2027)
+        if alt and alt[2] is not None and (e[2] is None or alt[2] > e[2]):
+            e[2] = alt[2]
+        S.setzen(sid, s, e)
+        if (e[2] or 0) >= BOEIG_KMH:
+            boeig.append((d['id'], sid, name, round(la, 4), round(lo, 4)))
+    # Bei kräftigen Böen (Wunsch vom 1.1.2027): die letzte gute Stunde aus dem Archiv holen und die höchste Böe je
+    # 10-Minuten-Intervall übernehmen. Der Live-Wert ist nur eine Momentaufnahme je Lauf; so gehen Spitzen zwischen
+    # zwei Läufen (z. B. 99 km/h an St. Katrinabrunna) nicht verloren – für Verlauf, Spitzenböe und ntfy-Meldungen.
+    for wid, sid, name, la, lo in boeig:
+        try:
+            ab = time.strftime('%Y-%m-%dT%H:%M', time.gmtime(jetzt - 75 * 60))
+            h = holen('%s/archive/%d?start=%s&stop=now' % (owm, wid, ab), timeout=20)
+        except Exception as e:
+            print('Windbird %s: Archiv (letzte Stunde) nicht erreichbar (%s)' % (name, e))
+            continue
+        mx = {}
+        for r in h.get('data') or []:
+            if len(r) < 7 or r[5] is None:
+                continue
+            q = slot_von(iso_t(r[0])); mx[q] = max(mx.get(q, 0), r[5])
+        for q, v in mx.items():
+            alt = S.wert(sid, q)
+            if alt and (alt[2] is None or i0(v) > alt[2]):
+                S.setzen(sid, q, [alt[0], alt[1], i0(v), alt[3] if len(alt) > 3 else -1])
     # Archiv: höchstens alle 6 Stunden je Windbird, wenn in den letzten 48 Stunden Werte fehlen
     zuletzt = zustand.setdefault('wb_archiv48', {})   # eigener Schlüssel: seit dem 48-h-Fenster neu zählen
     zustand.pop('wb_archiv', None)
