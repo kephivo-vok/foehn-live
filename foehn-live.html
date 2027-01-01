@@ -65,7 +65,12 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #perSt div>span{min-width:0}#perSt .nw{white-space:normal;display:inline-block;max-width:100%}#perSt .chip{flex-shrink:0}#perSt .fc{display:block}   /* Ausblick (orange/rot) immer auf eigener Zeile unter der grauen Zeile */#perSt .fc.soon{color:#9a5b00}#perSt .fc.on{color:#a1122a}
 @media(max-width:600px){#lvl{align-items:flex-start;gap:12px}#lvlDot{width:34px;height:34px;margin-top:4px;box-shadow:0 0 0 4px rgba(0,0,0,.06)}#perSt .fc{display:block}#perSt .fc::before{content:none}#perSt .dsk{display:none}}
 .popFc{font-size:12px;color:#5a6b7c;margin:2px 0 4px}.popFc.soon{color:#9a5b00}.popFc.on{color:#a1122a}
-#perSt small{color:#5a6b7c;font-size:13px;line-height:1.45}#perSt .fc[title]{cursor:pointer}#perSt .fcx{display:block;font-size:13px;color:#5a6b7c;margin-top:2px}
+#perSt small{color:#5a6b7c;font-size:13px;line-height:1.45}
+/* Trenner «·» vor jedem Eintrag; am Zeilenanfang hängt er links hinaus und ist abgeschnitten – so endet keine Zeile mit «·» */
+#perSt .slw{display:block;overflow:hidden}#perSt .sl{display:block;margin-left:-.9em}
+#perSt .it+.it::before{content:'·';margin:0 .35em 0 .1em}
+#perSt .sl .it{position:relative;display:inline-block;padding-left:.9em;max-width:100%;white-space:normal;vertical-align:top}
+#perSt .sl .it::before{content:'·';position:absolute;left:.05em;top:0;margin:0}#perSt .fc[title]{cursor:pointer}#perSt .fcx{display:block;font-size:13px;color:#5a6b7c;margin-top:2px}
 #perSt b.tmx{font-weight:600;border-radius:4px;padding:0 4px}
 .figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:start}
 .fig{background:rgba(12,40,70,.42);-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px}
@@ -1504,7 +1509,7 @@ const foehnBei = (abbr, t) => { const v = refFoehn(abbr, t); return v == null ? 
 function dayMaxTxt(abbr) {
   const m = dayMaxGust(abbr); if (!m) return '';
   const bg = vlCol(m.v, VL_SCALE.fx), dark = m.v >= 75, z = foehnBei(abbr, m.t);
-  return `&nbsp;· <span class="nw">Tagesmax <b class="tmx" style="background:${bg};color:${dark ? '#fff' : '#0f1d2b'}">${r0(m.v)}&nbsp;km/h</b> ${hm(m.t)}${z ? ' ' + z : ''}</span>`;
+  return ` <span class="nw it">Tagesmax <b class="tmx" style="background:${bg};color:${dark ? '#fff' : '#0f1d2b'}">${r0(m.v)}&nbsp;km/h</b> ${hm(m.t)}${z ? ' ' + z : ''}</span>`;
 }
 function renderHero() {
   const rows = []; let best = -1, nOn = 0, nAll = 0, worst = null;
@@ -1512,7 +1517,7 @@ function renderHero() {
   const labNow = (abbr, idx) => { const n = smnNow(abbr); return foehnLabel(idx, gust10(abbr), n.L && n.L.t, abbr); };
   // Böenspitze der letzten 10 Minuten und Zeit der Messung (bei Wetterring-Minutenwerten: gleitende 10 Minuten)
   // dazu die höchste Böe des heutigen Tages (Ortszeit) mit Zeit, gefärbt nach der Böenskala des Föhnverlaufs
-  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? `&nbsp;· <span class="nw">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g}&nbsp;· <span class="nw">${hm(n.L.t)}</span>${dayMaxTxt(abbr)}`; };
+  const now10 = abbr => { const n = smnNow(abbr); if (!n.L || !n.fresh) return ''; const g = n.L.FX != null ? ` <span class="nw it">Böe<span class="dsk"> 10 min</span> ${r0(n.L.FX * 3.6)} km/h</span>` : ''; return `${g} <span class="nw it">${hm(n.L.t)}</span>${dayMaxTxt(abbr)}`; };
   // Föhnsturm bezieht sich auf die aktuelle Böe: höchste Böe der letzten 10 Minuten (Wetterring minütlich gleitend)
   const gust10 = abbr => { const n = smnNow(abbr); return n.fresh && n.L && n.L.FX != null ? n.L.FX * 3.6 : null; };
   // Ausblick je Station schlank: Beginn bzw. Ende und Böen-Spanne sichtbar; Ensemble-Zeitraum und Erfahrungswert im Hinweis
@@ -1527,7 +1532,7 @@ function renderHero() {
     const L = labNow(m.abbr, v);
     if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${rowFc(m.abbr, so)}</small></span>${labelChip(L)}</div>`, sid: m.abbr });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small class="slw"><span class="sl"><span class="nw it"><span class="dsk">Föhnindex </span>${n.off ? 'MeteoSchweiz' : 'berechnet'}</span>${now10(m.abbr)}${rowFc(m.abbr, so)}</span></small></span>${labelChip(L)}</div>`, sid: m.abbr });
   }
   const fs = foehnSt().filter(fresh); let wl = -1, wg = null;
   for (const s of fs) { wl = Math.max(wl, level(s.live.avg, s.live.max, s.live.dir, s, s.live.date)); wg = Math.max(wg ?? 0, s.live.max); }
@@ -1539,7 +1544,7 @@ function renderHero() {
     countTal({ alt: 520 }, ok.calc.idx);
     const L = labNow('balzers-oksaboda', ok.calc.idx); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
-    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b>${qMark('balzers-oksaboda')}<br><small><span class="nw"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${rowFc('balzers-oksaboda', so)}</small></span>${labelChip(L)}</div>`, sid: 'balzers-oksaboda' });
+    rows.push({ L, lat: 47.0675, h: `<div><span><b>Balzers Oksaboda</b>${qMark('balzers-oksaboda')}<br><small class="slw"><span class="sl"><span class="nw it"><span class="dsk">Föhnindex </span>Wetterring</span>${now10('balzers-oksaboda')}${rowFc('balzers-oksaboda', so)}</span></small></span>${labelChip(L)}</div>`, sid: 'balzers-oksaboda' });
   } else if (foehnSt().length) {
     const L = foehnLabel(wbIdx(wl), wg); if (rank(L) > rank(worst)) worst = L;
     const so = foehnOutlook();
@@ -1552,7 +1557,7 @@ function renderHero() {
     const L = labNow(m.abbr, n.calc.idx); if (rank(L) > rank(worst)) worst = L;
     const so = stationOutlook(m.lat, m.lon, m.alt, m.name);
     const src = DD_DEFEKT[m.abbr] ? `<span class="dsk">Föhnindex </span>Wetterring<span class="dsk"> (Ersatzregel, Windrichtung defekt)</span>` : `<span class="dsk">Föhnindex </span>Wetterring${m.wc.prov ? '<span class="dsk"> (vorläufige Grenzwerte)</span>' : ''}`;
-    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small><span class="nw">${src}</span>${now10(m.abbr)}${rowFc(m.abbr, so)}</small></span>${labelChip(L)}</div>`, sid: m.abbr });
+    rows.push({ L, lat: m.lat, h: `<div><span><b>${esc(m.name)}</b>${qMark(m.abbr)}<br><small class="slw"><span class="sl"><span class="nw it">${src}</span>${now10(m.abbr)}${rowFc(m.abbr, so)}</span></small></span>${labelChip(L)}</div>`, sid: m.abbr });
   }
   // Windbirds mit Referenzstation (St. Katrinabrunna, Churerstrasse, Wangs, Chur 80 m): bestätigter Föhnsturm usw. zählt
   // für die Stufe oben und das Dorf mit, mit Hinweis (Wunsch vom 1.1.2027); nicht in der Liste und nicht in der Zählung
@@ -2364,7 +2369,7 @@ function outlookShort(o, since) {
   if (o.now) return { t: `Föhn erwartet (Modell: ab sofort)`, on: false, soon: true };
   return { t: `Föhn ab ${whenShort(o.start)}${o.ch2 ? ' (ICON-CH2)' : ''}`, on: false, soon: true };
 }
-const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).map((t, i, A) => String(t).split(', ').map((u, j, B) => `<span class="nw">${esc(u).replace(/ (%|km\/h|Uhr)/g, '&nbsp;$1')}${j < B.length - 1 ? ',' : i < A.length - 1 ? '&nbsp;·' : ''}</span>`).join(' ')).join(' ')}</span>` : '';
+const fcSpan = (x, title) => x ? `<span class="fc${x.on ? ' on' : x.soon ? ' soon' : ''}"${title ? ` title="${esc(title)}"` : ''}>${(x.p || [x.t]).flatMap(t => String(t).split(', ')).map(u => `<span class="nw it">${esc(u).replace(/ (%|km\/h|Uhr)/g, '&nbsp;$1')}</span>`).join(' ')}</span>` : '';
 function profNowIdx() {
   if (!PROF) return -1;
   const now = NOW(); let best = 0, dmin = Infinity;
