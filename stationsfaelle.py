@@ -39,7 +39,7 @@ H = 3600
 START_SLOTS = F.START_SLOTS          # 30 Minuten Föhn am Stück eröffnen einen Fall
 END_GAP = F.END_GAP                  # 2 Stunden ohne Föhn beenden ihn
 STURM = F.STURM_KMH                  # 75, 100, 120, 140 km/h
-FENSTER = F.ORKAN_FENSTER            # «wiederholt»: mindestens zwei 10-Minuten-Werte über der Schwelle in den letzten 60 Minuten
+FENSTER = F.ORKAN_FENSTER            # «wiederholt»: mindestens zwei 10-Minuten-Werte über der Schwelle in den letzten 30 Minuten
 NAMEN = F.STNAMES                    # Stationen mit Föhnindex: id -> (Name, Netz)
 DP_A, DP_B = 'LUG', ('SMA', 'KLO')   # Druckdifferenz Lugano – Zürich-Fluntern (ersatzweise Kloten)
 

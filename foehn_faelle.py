@@ -250,11 +250,11 @@ def mx(a, b):
 
 
 # Böen in km/h (wie STORM in foehn-live.html): Föhnsturm, orkanartiger Föhn, Föhnorkan, extremer Föhnorkan.
-# Föhnorkan und extremer Föhnorkan nur bei wiederholten Böen: in den letzten 60 Minuten mindestens zwei 10-Minuten-Werte
+# Föhnorkan und extremer Föhnorkan nur bei wiederholten Böen: in den letzten 30 Minuten mindestens zwei 10-Minuten-Werte
 # über der Schwelle (an derselben oder an verschiedenen Stationen), einer davon an der Station selbst; die Stufe bleibt,
-# bis der ältere Wert 60 Minuten alt ist (Wunsch vom 1.1.2027). Gleiche Regel in foehn-live.html und stationsfaelle.py.
+# bis der ältere Wert 30 Minuten alt ist (Wunsch vom 1.1.2027). Gleiche Regel in foehn-live.html und stationsfaelle.py.
 STURM_KMH = (75, 100, 120, 140)
-ORKAN_FENSTER = 3600
+ORKAN_FENSTER = 1800
 ORK = []          # [(t, sid, böe km/h)] aller 10-Minuten-Werte über 120 km/h, gesetzt von orkan_ereignisse()
 
 
