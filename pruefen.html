@@ -72,6 +72,17 @@ const ORDER = ['GUT', 'ARH', 'STG', 'OBR', 'ruggell', 'schellenberg', 'gamprin',
 const NAMEN = { GUT: 'Güttingen', ARH: 'Altenrhein', STG: 'St. Gallen', OBR: 'Oberriet / Kriessern', VAD: 'Vaduz', RAG: 'Bad Ragaz', CHU: 'Chur', steg: 'Steg',
   'balzers-oksaboda': 'Balzers Oksaboda', 'balzers-maels': 'Balzers Mäls', 'triesen-langgasse': 'Triesen Langgasse', triesenberg: 'Triesenberg',
   'vaduz-landes-gymn': 'Vaduz Landes-Gymn.', mauren: 'Mauren', gamprin: 'Gamprin', ruggell: 'Ruggell', schellenberg: 'Schellenberg' };
+// Breitengrade (für die Einordnung der Windbirds von Norden nach Süden)
+const LAT = { GUT: 47.6017, ARH: 47.4836, STG: 47.4255, OBR: 47.3766, ruggell: 47.2394, schellenberg: 47.2339, gamprin: 47.2200, mauren: 47.2116,
+  'vaduz-landes-gymn': 47.1555, VAD: 47.1275, triesenberg: 47.1140, steg: 47.1076, 'triesen-langgasse': 47.1012, 'balzers-oksaboda': 47.0658,
+  'balzers-maels': 47.0619, RAG: 47.0166, CHU: 46.8706 };
+// Windbirds (Wunsch vom 2.1.2027): Föhn geschätzt aus Windrichtung und -stärke wie auf der Hauptseite. Mit eigener Regel gilt eine
+// vermutete Phase nur, wenn die Referenzstation ab 1 Stunde vor bis 2 Stunden nach ihrem Beginn Föhn oder Föhnmischluft misst;
+// die übrigen nur, solange Chur oder Bad Ragaz Föhn oder Föhnmischluft messen.
+const WB_REGELN = { w1398: { sek: [135, 270], refs: ['balzers-oksaboda', 'balzers-maels'] }, w1732: { sek: [135, 270], refs: ['balzers-oksaboda', 'balzers-maels'] },
+  w1533: { sek: [90, 180], refs: ['RAG'] }, w1500: { sek: [135, 235], refs: ['CHU'] }, w2027: { sek: [45, 135], refs: ['RAG'] } };
+const WB_SEK = [135, 235], WB_FREI = ['CHU', 'RAG'];
+let WB = {};                                                          // Windbirds aus dem Verlauf: id -> { name, lat }
 const ICOL = ['#cfd8df', '#f2c14e', '#d9372b'];                       // Föhnindex 0 / 1 / 2 (automatisch)
 const SEKTOR = [135, 235];                                            // Föhnsektor Süd, nur zur Orientierung
 const hm = t => new Date(t).toLocaleTimeString('de-CH', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -106,15 +117,40 @@ const handZu = c => HAND[c.id] || (c.liechtenstein || []).map(id => HAND[id]).fi
 function speichere() { try { localStorage.setItem(KEY(FALL.id), JSON.stringify(WAHL)); } catch (e) {} }
 
 async function ladeVerlauf(t0, t1) {
-  D = {};
+  D = {}; WB = {};
   const tage = new Set(); for (let t = t0 - 864e5; t <= t1 + 864e5; t += 864e5) tage.add(new Date(t).toISOString().slice(0, 10));
   await Promise.all([...tage].map(async d => {
     try {
       const j = await getJSON('verlauf/' + d + '.json'), base = j.t0 * 1000;
+      for (const [id, w] of Object.entries(j.wb || {})) WB[id] = { name: String(w[0]).trim(), lat: w[1] };
       for (const [sid, a] of Object.entries(j.s || {})) a.forEach((e, k) => { if (e) { const t = base + k * TEN; if (t >= t0 && t <= t1) (D[sid] ||= new Map()).set(t, e); } });
     } catch (e) { /* Tag fehlt */ }
   }));
+  for (const id of Object.keys(D)) if (/^w\d+$/.test(id)) wbSchaetzen(id);
 }
+// Windbird: Föhnschätzung je 10-Minuten-Wert als Index eintragen (2 = Föhn geschätzt und bestätigt, sonst 0)
+function wbSchaetzen(id) {
+  const m = D[id], rg = WB_REGELN[id], sek = rg ? rg.sek : WB_SEK;
+  const ref = (refs, t) => Math.max(-1, ...refs.map(r => { const e = D[r] && D[r].get(t); return e && e[3] != null ? e[3] : -1; }));
+  const ts = [...m.keys()].sort((a, b) => a - b);
+  const sch = t => { const e = m.get(t); return e && e[1] != null && e[0] != null && e[0] >= sek[0] && e[0] <= sek[1] && (e[1] >= 12 || (e[2] || 0) >= 30); };
+  const on = new Set();
+  if (rg) {   // vermutete Phasen (Lücken bis 30 Minuten überbrückt), je Phase bestätigt oder nicht
+    const ph = []; for (const t of ts) if (sch(t)) { const l = ph[ph.length - 1]; if (l && t - l[1] <= 4 * TEN) l[1] = t; else ph.push([t, t]); }
+    for (const [b, e] of ph) { let ok = false; for (let t = b - 6 * TEN; t <= b + 2 * 36e5 && !ok; t += TEN) ok = ref(rg.refs, t) >= 1;
+      if (ok) for (const t of ts) if (t >= b && t <= e && sch(t)) on.add(t); }
+  } else for (const t of ts) if (sch(t) && ref(WB_FREI, t) >= 1) on.add(t);
+  for (const t of ts) { const e = m.get(t).slice(); e[3] = on.has(t) ? 2 : 0; m.set(t, e); }
+}
+// alle Stationen mit Daten, von Norden nach Süden; Windbirds nach ihrem Breitengrad eingereiht
+function liste() {
+  const ids = ORDER.filter(id => D[id] && D[id].size);
+  for (const id of Object.keys(WB).filter(id => D[id] && D[id].size).sort((a, b) => WB[b].lat - WB[a].lat)) {
+    const i = ids.findIndex(x => (LAT[x] ?? (WB[x] || {}).lat ?? 0) < WB[id].lat); ids.splice(i < 0 ? ids.length : i, 0, id);
+  }
+  return ids;
+}
+const stName = id => NAMEN[id] || (WB[id] || {}).name || id;
 // Automatik: Föhnphasen (Index 2) im Fenster des Falls; eine Pause von mindestens einer Stunde ohne Föhn trennt zwei Phasen.
 // beginn = Ende des ersten 10-Minuten-Werts mit Föhn (Beginn der Phase also beginn − 10 min), ende = letzter Wert mit Föhn
 const PAUSE = 36e5;
@@ -199,14 +235,14 @@ function stHtml(s) {
 }
 function stationen() {
   const im = new Map((FALL.stationen || []).map(s => [s.id, s]));
-  const all = ORDER.filter(id => D[id] && D[id].size).map(id => im.get(id) || { id, name: NAMEN[id] || id, netz: /^[A-Z]{3}$/.test(id) ? 'MeteoSchweiz' : 'Wetterring', foehn_h: 0, mischluft_h: 0 });
-  const mit = all.filter(s => (s.foehn_h || 0) + (s.mischluft_h || 0) > 0 || WAHL[s.id]), ohne = all.filter(s => !mit.includes(s));
+  const all = liste().map(id => im.get(id) || { id, name: stName(id), netz: /^[A-Z]{3}$/.test(id) ? 'MeteoSchweiz' : /^w\d+$/.test(id) ? 'Windbird, Föhn geschätzt' : 'Wetterring', foehn_h: 0, mischluft_h: 0 });
+  const mit = all.filter(s => (s.foehn_h || 0) + (s.mischluft_h || 0) > 0 || WAHL[s.id] || (/^w\d+$/.test(s.id) && autoPh(s.id).length)), ohne = all.filter(s => !mit.includes(s));
   return { mit, ohne };
 }
 // Ausbreitung im Tal: je Station (Norden oben) die automatische Einstufung als Band, dazu Beginn und Ende;
 // von Hand gesetzte Zeiten als grüne bzw. rote Striche
 function ausbreitung() {
-  const ids = ORDER.filter(id => D[id] && D[id].size), im = new Map((FALL.stationen || []).map(s => [s.id, s]));
+  const ids = liste(), im = new Map((FALL.stationen || []).map(s => [s.id, s]));
   if (!ids.length) { $('#ausb').innerHTML = ''; return; }
   const W = Math.max(320, Math.min(1060, $('#box').clientWidth || 700)), narrow = W < 560, pl = narrow ? 100 : 150, pr = narrow ? 76 : 110, rh = 20, top = 4;
   const H = top + ids.length * rh + 24, X = t => pl + (t - T0) / (T1 - T0) * (W - pl - pr);
@@ -219,7 +255,7 @@ function ausbreitung() {
   }
   const beg = [];
   ids.forEach((id, j) => {
-    const y = top + j * rh, name = (im.get(id) || {}).name || NAMEN[id] || id, a = auto(id), w = WAHL[id] || {};
+    const y = top + j * rh, name = (im.get(id) || {}).name || stName(id), a = auto(id), w = WAHL[id] || {};
     o += `<text x="${pl - 6}" y="${y + 14}" text-anchor="end" font-size="${narrow ? 11 : 12}" fill="var(--ink)">${esc(narrow && name.length > 14 ? name.slice(0, 13) + '…' : name)}</text>`;
     o += `<rect x="${pl}" y="${y + 3}" width="${W - pl - pr}" height="${rh - 6}" fill="var(--card)"/>`;
     for (const [t, e] of D[id]) if (e[3] >= 1) { const x0 = Math.max(pl, X(t - TEN)); o += `<rect x="${x0.toFixed(1)}" y="${y + 3}" width="${Math.max(0, X(t) - x0 + .4).toFixed(1)}" height="${rh - 6}" fill="${ICOL[e[3]]}"/>`; }
@@ -248,7 +284,7 @@ function render() {
   $('#fuss').hidden = false;
   $('#leg').innerHTML = `<span><i style="background:var(--ff);opacity:.6"></i>Mittelwind</span><span><i style="background:var(--fx);height:3px"></i>Böe</span><span><i style="background:var(--ink);border-radius:50%;width:6px;height:6px"></i>Windrichtung (rot hinterlegt: Süd 135–235°)</span>` +
     `<span><i style="background:#c0392b;height:3px"></i>θ potenzielle Temperatur</span><span><i style="background:#e67e22;height:3px"></i>θe (mit Feuchte)</span><span><i style="background:#2a7fbf;height:3px"></i>relative Feuchte</span>` +
-    `<span><i style="background:${ICOL[1]}"></i>/<i style="background:${ICOL[2]};margin-left:3px"></i>Föhnmischluft / Föhn (automatisch)</span><span><i style="background:#5a6b7c;height:3px"></i>gestrichelt: automatischer Beginn/Ende</span>`;
+    `<span><i style="background:${ICOL[1]}"></i>/<i style="background:${ICOL[2]};margin-left:3px"></i>Föhnmischluft / Föhn (automatisch, bei Windbirds geschätzt und bestätigt)</span><span><i style="background:#5a6b7c;height:3px"></i>gestrichelt: automatischer Beginn/Ende</span>`;
 }
 function zeitAus(svg, ev) {
   const r = svg.getBoundingClientRect(), W = +svg.dataset.w, pl = +svg.dataset.pl, pr = +svg.dataset.pr;
