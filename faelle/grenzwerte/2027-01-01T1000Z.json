@@ -1,0 +1,341 @@
+{
+ "id": "2027-01-01T10:00Z",
+ "beginn": "2027-01-01T10:00Z",
+ "ende": "2027-01-01T22:20Z",
+ "vorlaeufig": false,
+ "verdacht": false,
+ "ohne_suedueberdruck_h": 0.0,
+ "ausgewertet_ab": null,
+ "erstellt": "2027-01-02T00:20Z",
+ "kriterien": {
+  "boe_kmh": 30,
+  "mittel_kmh": 18,
+  "anteil_pct": 10
+ },
+ "wetterring": [
+  {
+   "id": "balzers-oksaboda",
+   "name": "Balzers Oksaboda",
+   "grenzwerte": {
+    "sektor": [
+     50,
+     220
+    ],
+    "hauptrichtung": 120,
+    "feuchte": 52,
+    "dth": -2.8,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 12.5,
+   "erkannt_pct": 100,
+   "foehn_pct": 95,
+   "gebremst_pct": {
+    "dth": 0,
+    "uu": 0,
+    "dd": 0
+   },
+   "beobachtet": {
+    "richtung": [
+     171,
+     197,
+     207
+    ],
+    "feuchte": [
+     31,
+     46,
+     49
+    ],
+    "dth": [
+     -2.3,
+     -1.4,
+     0.1
+    ],
+    "mittel_kmh": [
+     20,
+     42
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "balzers-maels",
+   "name": "Balzers Mäls",
+   "grenzwerte": {
+    "sektor": [
+     50,
+     220
+    ],
+    "hauptrichtung": 120,
+    "feuchte": 52,
+    "dth": -2.8,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 12.5,
+   "erkannt_pct": 97,
+   "foehn_pct": 85,
+   "gebremst_pct": {
+    "dth": 0,
+    "uu": 3,
+    "dd": 0
+   },
+   "beobachtet": {
+    "richtung": [
+     113,
+     137,
+     177
+    ],
+    "feuchte": [
+     41,
+     54,
+     56
+    ],
+    "dth": [
+     -3.1,
+     -2.5,
+     -0.5
+    ],
+    "mittel_kmh": [
+     17,
+     26
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "triesen-langgasse",
+   "name": "Triesen Langgasse",
+   "grenzwerte": {
+    "sektor": [
+     60,
+     260
+    ],
+    "hauptrichtung": 170,
+    "feuchte": 50,
+    "dth": -2.8,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 11.0,
+   "erkannt_pct": 94,
+   "foehn_pct": 83,
+   "gebremst_pct": {
+    "dth": 3,
+    "uu": 6,
+    "dd": 5
+   },
+   "beobachtet": {
+    "richtung": [
+     126,
+     150,
+     257
+    ],
+    "feuchte": [
+     36,
+     54,
+     69
+    ],
+    "dth": [
+     -5.1,
+     -2.2,
+     0.8
+    ],
+    "mittel_kmh": [
+     8,
+     23
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "triesenberg",
+   "name": "Triesenberg",
+   "grenzwerte": {
+    "sektor": [
+     60,
+     260
+    ],
+    "hauptrichtung": 170,
+    "feuchte": 55,
+    "dth": -2.0,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "hinweis": "Windrichtung defekt, Ersatzregel aktiv – keine Prüfung der Grenzwerte."
+  },
+  {
+   "id": "vaduz-landes-gymn",
+   "name": "Vaduz Landes-Gymn.",
+   "grenzwerte": {
+    "sektor": null,
+    "hauptrichtung": null,
+    "feuchte": null,
+    "dth": null,
+    "ff_kmh": null,
+    "boe_kmh": null
+   },
+   "hinweis": "Keine Grenzwerte, daher keine Prüfung."
+  },
+  {
+   "id": "mauren",
+   "name": "Mauren",
+   "grenzwerte": {
+    "sektor": [
+     120,
+     280
+    ],
+    "hauptrichtung": 240,
+    "feuchte": 50,
+    "dth": -2.8,
+    "ff_kmh": 11,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 9.7,
+   "erkannt_pct": 100,
+   "foehn_pct": 95,
+   "gebremst_pct": {
+    "dth": 0,
+    "uu": 0,
+    "dd": 0
+   },
+   "beobachtet": {
+    "richtung": [
+     238,
+     246,
+     265
+    ],
+    "feuchte": [
+     30,
+     41,
+     45
+    ],
+    "dth": [
+     -2.7,
+     -1.9,
+     0.8
+    ],
+    "mittel_kmh": [
+     16,
+     30
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  },
+  {
+   "id": "gamprin",
+   "name": "Gamprin",
+   "grenzwerte": {
+    "sektor": null,
+    "hauptrichtung": null,
+    "feuchte": null,
+    "dth": null,
+    "ff_kmh": null,
+    "boe_kmh": null
+   },
+   "hinweis": "Keine Grenzwerte, daher keine Prüfung."
+  },
+  {
+   "id": "ruggell",
+   "name": "Ruggell",
+   "grenzwerte": {
+    "sektor": null,
+    "hauptrichtung": null,
+    "feuchte": null,
+    "dth": null,
+    "ff_kmh": null,
+    "boe_kmh": null
+   },
+   "hinweis": "Keine Grenzwerte, daher keine Prüfung."
+  },
+  {
+   "id": "schellenberg",
+   "name": "Schellenberg",
+   "grenzwerte": {
+    "sektor": [
+     170,
+     230
+    ],
+    "hauptrichtung": 190,
+    "feuchte": 55,
+    "dth": -2.0,
+    "ff_kmh": 12,
+    "boe_kmh": 22
+   },
+   "foehnzeit_h": 9.2,
+   "erkannt_pct": 95,
+   "foehn_pct": 84,
+   "gebremst_pct": {
+    "dth": 5,
+    "uu": 5,
+    "dd": 2
+   },
+   "beobachtet": {
+    "richtung": [
+     192,
+     200,
+     212
+    ],
+    "feuchte": [
+     44,
+     61,
+     64
+    ],
+    "dth": [
+     -2.7,
+     -2.1,
+     0.9
+    ],
+    "mittel_kmh": [
+     10,
+     21
+    ]
+   },
+   "vorschlaege": [],
+   "ausserhalb_h": 0.0,
+   "bewertung": "passt"
+  }
+ ],
+ "meteoschweiz": [
+  {
+   "id": "GUT",
+   "name": "Güttingen",
+   "werte": 75,
+   "gleich_pct": 100,
+   "foehn_h_berechnet": 0.0,
+   "foehn_h_offiziell": 0.0
+  },
+  {
+   "id": "STG",
+   "name": "St. Gallen",
+   "werte": 75,
+   "gleich_pct": 100,
+   "foehn_h_berechnet": 2.3,
+   "foehn_h_offiziell": 2.3
+  },
+  {
+   "id": "VAD",
+   "name": "Vaduz",
+   "werte": 75,
+   "gleich_pct": 95,
+   "foehn_h_berechnet": 9.0,
+   "foehn_h_offiziell": 9.0
+  },
+  {
+   "id": "CHU",
+   "name": "Chur",
+   "werte": 75,
+   "gleich_pct": 64,
+   "foehn_h_berechnet": 4.7,
+   "foehn_h_offiziell": 6.3
+  }
+ ]
+}
