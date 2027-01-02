@@ -3,7 +3,9 @@
 
 Das Issue enthält einen JSON-Block:
   {"fall": "2026-12-30T14:50Z", "geprueft": "...", "stationen": {"VAD": {"beginn": "...Z", "ende": "...Z"},
+   "RAG": {"beginn": "...Z", "ende": "...Z", "phasen": [{"beginn": "...Z", "ende": "...Z"}, ...]},
    "GUT": {"kein_foehn": true}}, "bemerkung": "..."}
+Bei mehreren Föhnphasen an einer Station stehen sie unter «phasen», «beginn»/«ende» sind dann erster Beginn und letztes Ende.
 Er wird in faelle/handeinstufung.json unter der Fall-ID gespeichert (eine neuere Einstufung desselben Falls ersetzt
 die ältere). Diese Datei dient später dem Vergleich mit der automatischen Einstufung (Grenzwerte, Föhnindex).
 
@@ -30,6 +32,15 @@ def pruefen(d):
         for k in ('beginn', 'ende'):
             if w.get(k) and ZEIT.match(str(w[k])):
                 e[k] = w[k]
+        # mehrere Föhnphasen an einer Station (seit 2.1.2027): [{"beginn": ..., "ende": ...}, ...]
+        ph = [{k: p[k] for k in ('beginn', 'ende') if p.get(k) and ZEIT.match(str(p[k]))}
+              for p in (w.get('phasen') or []) if isinstance(p, dict)]
+        ph = [p for p in ph if p.get('beginn')][:20]
+        if len(ph) > 1:
+            e['phasen'] = ph
+            e.setdefault('beginn', ph[0]['beginn'])
+            if ph[-1].get('ende'):
+                e.setdefault('ende', ph[-1]['ende'])
         if w.get('automatik'):
             e['automatik'] = True
         if e:
