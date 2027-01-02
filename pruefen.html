@@ -122,7 +122,7 @@ async function ladeVerlauf(t0, t1) {
   await Promise.all([...tage].map(async d => {
     try {
       const j = await getJSON('verlauf/' + d + '.json'), base = j.t0 * 1000;
-      for (const [id, w] of Object.entries(j.wb || {})) WB[id] = { name: String(w[0]).trim(), lat: w[1] };
+      for (const [id, w] of Object.entries(j.wb || {})) WB[id] = { name: String(w[0]).trim().replace(/^Föhn-Messstation\s+/, '').replace(/\s+\d+\s*m$/, ''), lat: w[1] };
       for (const [sid, a] of Object.entries(j.s || {})) a.forEach((e, k) => { if (e) { const t = base + k * TEN; if (t >= t0 && t <= t1) (D[sid] ||= new Map()).set(t, e); } });
     } catch (e) { /* Tag fehlt */ }
   }));
