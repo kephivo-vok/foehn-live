@@ -38,6 +38,7 @@ BEHALTEN = 50 * 3600        # die letzten 48 Stunden (plus Reserve) immer vollst
 BOEIG_KMH = 40              # ab dieser Live-Böe die letzte Stunde aus dem Windbird-Archiv holen (Böenspitzen)
 WB_STUNDEN = 48             # so weit zurück Windbird-Werte aus dem Archiv nachtragen
 EXTRA = ['SAE', 'PMA', 'VLS', 'ILZ', 'DIS', 'AND', 'SBE', 'GRO']   # Berg-, Kamm- und Südstationen ohne Föhnindex
+HANG = ['steg']            # Wetterring-Hangstationen ohne Föhnindex (nicht in den Föhnfällen, aber im Verlauf und auf «Föhnfall prüfen»)
 BOX = dict(s=46.80, n=47.68, w=9.12, e=9.88)   # wie CFG.box in foehn-live.html
 OWM = 'https://api.openwindmap.org/v1'
 
@@ -347,6 +348,8 @@ def main():
     zustand = lesen(zpfad) or {}
 
     data, idx = F.laden(a.daten, EXTRA)
+    for sid in HANG:
+        data[sid] = F.parse_csv(os.path.join(a.daten, 'wetterring-data', sid + '.csv'))
     n = eintragen(S, data, idx, jetzt - 2 * DAY)
     print('Verlauf: %d Werte MeteoSchweiz/Wetterring' % n)
     if not a.ohne_windbirds:
