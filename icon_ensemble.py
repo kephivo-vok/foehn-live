@@ -462,13 +462,25 @@ def main():
     log.info('Ensemble gespeichert: %s (%d von %d Stunden)', a.out, n_ok, len(leads))
 
     if a.archiv:
+        # Böe je Lauf und Stunde, nur in Stunden mit Föhn in diesem Lauf (sonst 0), für die Prüfung der Böen-Spanne
+        # (verifikation.py); Stationen ohne Föhn in allen Läufen entfallen
+        ensfx = None
+        if not a.ohne_ens_archiv:
+            ensfx = {}
+            for sid in arch_st:
+                mm, mfx = out_st[sid]['m'], out_st[sid].get('mfx') or []
+                rows = [[(mfx[j][k] or 0) if j < len(mfx) and k < len(mfx[j]) and mm[j][k] == '1' else 0
+                         for k in range(len(mm[j]))] for j in range(len(mm))]
+                if any(x for r in rows for x in r):
+                    ensfx[sid] = rows
         archivieren(a.archiv, ref_iso, times, ausblick, None if a.ohne_ens_archiv else arch_st,
-                    {sid: v['w'] for sid, v in out_st.items() if v.get('w')})
+                    {sid: v['w'] for sid, v in out_st.items() if v.get('w')}, ensfx)
     return 0
 
 
-def archivieren(archiv, ref_iso, times, ausblick, arch_st, wind=None):
-    """Ensemble (Mitglieder) und Wind des Kontrolllaufs (Mittelwind, Böe in km/h) im Prognose-Archiv beim Lauf ergänzen."""
+def archivieren(archiv, ref_iso, times, ausblick, arch_st, wind=None, ensfx=None):
+    """Ensemble (Mitglieder), Wind des Kontrolllaufs (Mittelwind, Böe in km/h) und Böen der Läufe in ihren Föhnstunden
+    (ensfx, km/h, 0 = kein Föhn) im Prognose-Archiv beim Lauf ergänzen."""
     try:
         path = os.path.join(archiv, ref_iso[:7] + '.json')
         arch = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
@@ -477,6 +489,8 @@ def archivieren(archiv, ref_iso, times, ausblick, arch_st, wind=None):
             e['ens'] = arch_st
         if wind:
             e['wind'] = wind
+        if ensfx:
+            e['ensfx'] = ensfx
         os.makedirs(archiv, exist_ok=True)
         with open(path + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(dict(sorted(arch.items())), f, ensure_ascii=False, separators=(',', ':'))

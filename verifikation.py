@@ -29,6 +29,11 @@ der mittlere Mittelwind und die Föhnstufe (Föhn, Föhnsturm > 75, orkanartig >
 extremer Föhnorkan mehrmals > 140 km/h) gegen den letzten Lauf mind. 3 h vor Föhnbeginn (Mittelwind in den
 gemessenen Föhnstunden, Spitzenböe auch ±2 h daneben); bei ICON-CH2 zusätzlich je Vorlauftag.
 
+Böen-Spanne (Feld "spanne", ab Läufen mit archivierten Ensemble-Böen, seit 2.1.2027): je abgeschlossener Föhnphase, ob
+die gemessene Spitzenböe in der Spanne der Ensemble-Böen lag (wie «Böen 120–140 km/h» auf der Seite: je Lauf mit Föhn
+die höchste Böe seiner Föhnstunden in der Phase ±2 h, 10. bis 90. Perzentil, auf 10 km/h gerundet), aus dem letzten Lauf
+mind. 3 h vor Föhnbeginn; "lage": in, unter oder ueber.
+
 Nur Python-Standardbibliothek. Aufruf:
   python3 verifikation.py --prognosen faelle/prognosen --archiv faelle/archiv --out site/verifikation.json
 """
@@ -139,6 +144,51 @@ def wind_laeufe(prog_dir):
             out.append((ref_t, st))
     out.sort(key=lambda x: x[0])
     return out
+
+
+def ens_laeufe(prog_dir):
+    """-> [(ref_unix, {station: {stundenbeginn_unix: [Böe je Lauf, 0 = kein Föhn]}})] aus dem Feld "ensfx" des Prognose-Archivs"""
+    out = []
+    for p in sorted(glob.glob(os.path.join(prog_dir, '*.json'))):
+        for ref, r in lade_json(p, {}).items():
+            ex = r.get('ensfx')
+            if not ex:
+                continue
+            try:
+                ref_t, t0 = t_iso(ref), t_iso(r['t0'])
+            except (KeyError, ValueError):
+                continue
+            st = {}
+            for sid, rows in ex.items():
+                n = max((len(x) for x in rows), default=0)
+                st[sid] = {t0 + k * H - H: [x[k] if k < len(x) else 0 for x in rows] for k in range(n)}
+            out.append((ref_t, st))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def spanne_modell(pred_e, b, e):
+    """Böen-Spanne des Ensembles wie auf der Seite: je Lauf mit Föhn die höchste Böe seiner Föhnstunden in der gemessenen
+    Föhnphase (auch ±2 h daneben), davon 10. bis 90. Perzentil, auf 10 km/h gerundet; mind. 3 Läufe mit Föhn."""
+    mx = {}
+    for t, gs in pred_e.items():
+        if b - 2 * H <= t < e + 2 * H:
+            for j, g in enumerate(gs):
+                if g:
+                    mx[j] = max(mx.get(j, 0), g)
+    v = sorted(mx.values())
+    if len(v) < 3:
+        return None
+
+    def q(f):
+        x = (len(v) - 1) * f
+        i = int(x)
+        return v[i] + (v[min(i + 1, len(v) - 1)] - v[i]) * (x - i)
+    r10 = lambda x: int(round(x / 10.0)) * 10
+    lo, hi = r10(q(.1)), r10(q(.9))
+    if hi <= lo:
+        hi = lo + 10
+    return {'lo': lo, 'hi': hi, 'n': len(v)}
 
 
 def stufe(boeen):
@@ -299,16 +349,16 @@ def letzter_lauf(laeufe, bis, sid):
     return None, None
 
 
-def auswerten(laeufe, mess, namen, jetzt, m10=None, stufen=None, tage=0, wl=None, w10=None):
+def auswerten(laeufe, mess, namen, jetzt, m10=None, stufen=None, tage=0, wl=None, w10=None, el=None):
     """tage > 0 (ICON-CH2): zusätzlich Beurteilung je Vorlauftag 1…tage (Lauf mind. (Tag−1)·24 h vor Föhnbeginn).
     wl/w10: Wind der Läufe und gemessener Wind – Stärke je abgeschlossener Föhnphase (Böe, Mittelwind, Stufe)."""
     STUFEN = stufen or globals()['STUFEN']
-    wl, w10 = wl or [], w10 or {}
+    wl, w10, el = wl or [], w10 or {}, el or []
     res = {}
     for sid in sorted(set(mess) | {s for _, st in laeufe for s in st}):
         serie = mess.get(sid, {})
         stunden = {'%d-%d' % s: [0, 0, 0, 0] for s in STUFEN}      # Treffer, Fehlalarm, verpasst, richtig ohne
-        staerke = []
+        staerke, spanne = [], []
         for ref, st in laeufe:
             for t, p in st.get(sid, {}).items():
                 m = serie.get(t)
@@ -402,9 +452,16 @@ def auswerten(laeufe, mess, namen, jetzt, m10=None, stufen=None, tage=0, wl=None
                                 ev['tage'] = jt
                         if 'p' in ev or 'tage' in ev:
                             staerke.append(ev)
-        if any(sum(v) for v in stunden.values()) or beginn or ende or staerke:
+                        # Böen-Spanne des Ensembles (letzter Lauf mind. 3 h vor Föhnbeginn): lag die gemessene Spitzenböe darin?
+                        r4, p4 = letzter_lauf(el, b - VORLAUF_MIN, sid)
+                        sp = spanne_modell(p4, b, e) if r4 is not None else None
+                        if sp:
+                            fx = round(max(mfx))
+                            spanne.append({'gemessen': [iso(b10), iso(e10)], 'fx': fx, 'lauf': iso(r4), 'vorlauf_h': round((b - r4) / H, 1),
+                                           **sp, 'lage': 'unter' if fx < sp['lo'] else 'ueber' if fx > sp['hi'] else 'in'})
+        if any(sum(v) for v in stunden.values()) or beginn or ende or staerke or spanne:
             res[sid] = {'name': namen.get(sid, sid), 'stunden': stunden, 'beginn': beginn[-60:], 'ende': ende[-60:],
-                        'beurteilung': urteil[-60:], 'staerke': staerke[-60:]}
+                        'beurteilung': urteil[-60:], 'staerke': staerke[-60:], 'spanne': spanne[-60:]}
     return res
 
 
@@ -423,6 +480,7 @@ def main():
     m10 = verlauf10(ordner)
     w10 = wind10(ordner)
     wl = wind_laeufe(a.prognosen)
+    el = ens_laeufe(a.prognosen)
     jetzt = int(time.time())
     out = {
         'stand': iso(jetzt),
@@ -434,7 +492,7 @@ def main():
         'modell': 'ICON-CH2' if a.modell == 'ch2' else 'ICON-CH1',
         'stufen': ['%d-%d' % x for x in (STUFEN_CH2 if a.modell == 'ch2' else STUFEN)],
         'stationen': auswerten(laeufe, mess, namen, jetzt, m10, STUFEN_CH2 if a.modell == 'ch2' else None,
-                               5 if a.modell == 'ch2' else 0, wl, w10) if laeufe else {},
+                               5 if a.modell == 'ch2' else 0, wl, w10, el) if laeufe else {},
     }
     d = os.path.dirname(a.out)
     if d:
