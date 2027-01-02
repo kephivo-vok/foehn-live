@@ -235,7 +235,8 @@ def main():
         res = json.load(open(a.out, encoding='utf-8'))
         archivieren(a.archiv, res['ref_time'], res['times'], None,
                     None if a.ohne_ens_archiv else {k: v['m'] for k, v in res['stationen'].items()},
-                    {k: v['w'] for k, v in res['stationen'].items() if v.get('w')})
+                    {k: v['w'] for k, v in res['stationen'].items() if v.get('w')},
+                    None if a.ohne_ens_archiv else ens_boeen(res['stationen'], res['stationen']))
         return 0
 
     sec = json.load(open(a.schnitt, encoding='utf-8'))
@@ -464,18 +465,23 @@ def main():
     if a.archiv:
         # Böe je Lauf und Stunde, nur in Stunden mit Föhn in diesem Lauf (sonst 0), für die Prüfung der Böen-Spanne
         # (verifikation.py); Stationen ohne Föhn in allen Läufen entfallen
-        ensfx = None
-        if not a.ohne_ens_archiv:
-            ensfx = {}
-            for sid in arch_st:
-                mm, mfx = out_st[sid]['m'], out_st[sid].get('mfx') or []
-                rows = [[(mfx[j][k] or 0) if j < len(mfx) and k < len(mfx[j]) and mm[j][k] == '1' else 0
-                         for k in range(len(mm[j]))] for j in range(len(mm))]
-                if any(x for r in rows for x in r):
-                    ensfx[sid] = rows
+        ensfx = None if a.ohne_ens_archiv else ens_boeen(out_st, arch_st)
         archivieren(a.archiv, ref_iso, times, ausblick, None if a.ohne_ens_archiv else arch_st,
                     {sid: v['w'] for sid, v in out_st.items() if v.get('w')}, ensfx)
     return 0
+
+
+def ens_boeen(stationen, ids):
+    """Böe je Lauf und Stunde (km/h), nur in Stunden mit Föhn in diesem Lauf, sonst 0; Stationen ohne Föhn entfallen"""
+    out = {}
+    for sid in ids:
+        v = stationen.get(sid) or {}
+        mm, mfx = v.get('m') or [], v.get('mfx') or []
+        rows = [[(mfx[j][k] or 0) if j < len(mfx) and k < len(mfx[j]) and mm[j][k] == '1' else 0
+                 for k in range(len(mm[j]))] for j in range(len(mm))]
+        if any(x for r in rows for x in r):
+            out[sid] = rows
+    return out
 
 
 def archivieren(archiv, ref_iso, times, ausblick, arch_st, wind=None, ensfx=None):
